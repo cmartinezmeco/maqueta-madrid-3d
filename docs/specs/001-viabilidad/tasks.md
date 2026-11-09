@@ -32,7 +32,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 27–29 · RNF: 2
   Hecho cuando: Carlos tiene credenciales funcionando y el informe está guardado en la carpeta de la spec.
 
-- [ ] **T7. Sondeo de la EMT.** `tools/emt/probe.py`: llamadas reales, respuestas guardadas sin datos personales y cálculo de peticiones por minuto para cubrir la red.
+- [x] **T7. Sondeo de la EMT.** `tools/emt/probe.py`: llamadas reales, respuestas guardadas sin datos personales y cálculo de peticiones por minuto para cubrir la red.
   RF: 27–31 · RNF: 2
   Hecho cuando: hay respuestas reales guardadas y una respuesta clara a si hay posiciones, cuántas peticiones harían falta y si caben en el límite gratuito.
 
