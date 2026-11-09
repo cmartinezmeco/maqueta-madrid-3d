@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
 Cada tarea va en su rama, con los tests primero y un commit al terminar.
 
-- [ ] **T1. Script de captura.** Base del repo (`.gitignore`, `docs/credits.md` con Renfe) y `tools/capture/` con sus tests. Prueba manual de 5 min con parada y relanzamiento, y lanzamiento de la captura real.
+- [x] **T1. Script de captura.** Base del repo (`.gitignore`, `docs/credits.md` con Renfe) y `tools/capture/` con sus tests. Prueba manual de 5 min con parada y relanzamiento, y lanzamiento de la captura real.
   RF: 1–11 · RNF: 3, 5, 6, 10
   Hecho cuando: tests en verde; la prueba manual muestra descargas correctas, "sin cambios", resumen, parada limpia con Ctrl+C y continuación sin sobrescribir; la captura real está en marcha.
 
