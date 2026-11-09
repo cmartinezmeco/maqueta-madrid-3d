@@ -25,7 +25,9 @@ ARRIVALS_BODY = {
 
 
 class EmtError(RuntimeError):
-    pass
+    def __init__(self, message: str, code: str | None = None):
+        super().__init__(message)
+        self.code = code
 
 
 def load_env(path: Path) -> dict[str, str]:
@@ -42,7 +44,15 @@ def check_response(body: dict) -> None:
     """The API answers HTTP 200 even on errors: the outcome is the JSON `code`."""
     code = str(body.get("code"))
     if code not in OK_CODES:
-        raise EmtError(f"EMT API error code {code}: {body.get('description', '')[:120]}")
+        raise EmtError(f"EMT API error code {code}: {body.get('description', '')[:120]}", code=code)
+
+
+def parse_json_body(raw: bytes) -> dict:
+    """Error pages from a proxy may not be JSON; report them as an API error, not a crash."""
+    try:
+        return json.loads(raw or b"{}")
+    except json.JSONDecodeError as exc:
+        raise EmtError(f"EMT API answered with a non-JSON body: {raw[:80]!r}") from exc
 
 
 def parse_arrivals(body: dict) -> list[dict]:
@@ -97,6 +107,7 @@ class EmtClient:
         self.env = env
         self.token: str | None = None
         self.api_counter: dict = {}
+        self.app_login_code: str | None = None  # set when the app credentials are rejected
 
     def _request(self, method: str, path: str, headers: dict, body: dict | None = None) -> dict:
         data = json.dumps(body).encode() if body is not None else None
@@ -108,7 +119,7 @@ class EmtClient:
             with urllib.request.urlopen(request, timeout=20) as response:
                 payload = json.load(response)
         except urllib.error.HTTPError as exc:
-            payload = json.loads(exc.read() or b"{}")
+            payload = parse_json_body(exc.read())
         check_response(payload)
         return payload
 
@@ -118,8 +129,9 @@ class EmtClient:
             try:
                 self._store_login(self._request("GET", "/v3/mobilitylabs/user/login/", headers))
                 return
-            except EmtError:
-                pass  # app pending moderation: fall back to the account
+            except EmtError as exc:
+                # Code 84 while the app is pending moderation: fall back to the account.
+                self.app_login_code = exc.code or "unknown"
         headers = {"email": self.env.get("EMT_EMAIL", ""), "password": self.env.get("EMT_PASSWORD", "")}
         self._store_login(self._request("GET", "/v3/mobilitylabs/user/login/", headers))
 

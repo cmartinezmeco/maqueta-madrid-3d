@@ -41,6 +41,8 @@ def probe_line(client: EmtClient, line: str, out: Path, stamp: str) -> list[dict
 def main(lines: list[str]) -> None:
     client = EmtClient(load_env(REPO / ".env"))
     client.login()
+    if client.app_login_code:
+        print(f"App credentials rejected (code {client.app_login_code}); using the account quota")
     start_counter = client.api_counter
     out = REPO / "data" / "emt"
     out.mkdir(parents=True, exist_ok=True)

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from emt import (
+    EmtClient,
     EmtError,
     buses_by_stop,
     check_response,
@@ -12,6 +13,7 @@ from emt import (
     lines_within_quota,
     load_env,
     parse_arrivals,
+    parse_json_body,
 )
 
 FIXTURE = Path(__file__).resolve().parents[3] / "test" / "fixtures" / "emt" / "arrives-stop85-all-20261109T094002Z.json"
@@ -90,3 +92,43 @@ def test_lines_within_quota():
     assert lines_within_quota(20_000, 12, 60) == math.floor(20_000 / (12 * 1440))
     assert lines_within_quota(20_000, 12, 120) == math.floor(20_000 / (12 * 720))
     assert lines_within_quota(20_000, 0, 60) == 0
+
+
+def test_error_keeps_the_json_code():
+    with pytest.raises(EmtError) as caught:
+        check_response({"code": "84"})
+    assert caught.value.code == "84"
+
+
+def login_payload(daily_use):
+    return {"code": "00", "data": [{"accessToken": "t", "apiCounter": {"current": 1, "dailyUse": daily_use}}]}
+
+
+def test_rejected_app_login_is_recorded_and_falls_back_to_the_account():
+    calls = []
+
+    def fake_request(method, path, headers, body=None):
+        calls.append(sorted(headers))
+        if "XClientId" in headers:
+            raise EmtError("EMT API error code 84: ", code="84")
+        return login_payload(20000)
+
+    client = EmtClient({"EMT_CLIENT_ID": "id", "EMT_PASS_KEY": "key", "EMT_EMAIL": "a", "EMT_PASSWORD": "b"})
+    client._request = fake_request
+    client.login()
+    assert client.app_login_code == "84"
+    assert client.api_counter == {"current": 1, "dailyUse": 20000}
+    assert len(calls) == 2
+
+
+def test_accepted_app_login_records_nothing():
+    client = EmtClient({"EMT_CLIENT_ID": "id", "EMT_PASS_KEY": "key"})
+    client._request = lambda *args, **kwargs: login_payload(150000)
+    client.login()
+    assert client.app_login_code is None
+    assert client.api_counter["dailyUse"] == 150000
+
+
+def test_non_json_error_body_becomes_an_emt_error():
+    with pytest.raises(EmtError):
+        parse_json_body(b"<html>Bad gateway</html>")
