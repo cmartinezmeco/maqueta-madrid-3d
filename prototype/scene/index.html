@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>Escena de prueba · Maqueta Madrid 3D</title>
+    <link rel="stylesheet" href="/node_modules/maplibre-gl/dist/maplibre-gl.css" />
+    <style>
+      html, body, #map { margin: 0; height: 100%; }
+      body { font: 14px/1.35 system-ui, sans-serif; background: #e9e6df; }
+      .banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2;
+        background: #b3261e; color: #fff; padding: 4px 10px; border-radius: 4px; font-weight: 700; letter-spacing: .04em; }
+      .panel { position: absolute; left: 8px; bottom: 28px; z-index: 2; max-width: min(92vw, 360px);
+        background: rgba(255,255,255,.94); color: #111; padding: 8px 10px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+      .panel button { font: inherit; padding: 6px 10px; margin-top: 4px; }
+      .panel pre { white-space: pre-wrap; margin: 6px 0 0; font-size: 12px; }
+      .fps { font-size: 20px; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div class="banner">DATOS DE PRUEBA · trenes simulados</div>
+    <div class="panel">
+      <div><span class="fps" id="fps">–</span> fps · decodificación: <span id="decode">–</span></div>
+      <button id="measure">Medir 15 s</button>
+      <pre id="result">Mueve la cámara durante la medición.</pre>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
