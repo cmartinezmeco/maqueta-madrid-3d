@@ -47,6 +47,22 @@ Mediciones en dispositivos reales, con fecha y versión, para comparar entre ver
 - Mediana del fps medio: **41,7**. Peor tramo de 1 s: **29–32**. **Veredicto: sí.** Visualmente, claramente más nítida que ×1.
 - **Posible sesgo:** las sesiones a resolución nativa fueron las primeras tras abrir la página (mapa aún cargándose); las de ×1 y ×1,5, posteriores y sin recargar, con buena parte del mapa en caché. Pendiente: repetir la resolución nativa con la caché caliente para separar ambos efectos.
 
+### Resolución nativa (×1,875) con la caché caliente
+
+Para separar el efecto de la carga del mapa del de la resolución: sin recargar entre sesiones, con el mapa ya en caché.
+
+| Sesión | fps medio | Peor tramo de 1 s | Memoria JS | Notas |
+|---|---|---|---|---|
+| 1 (11:34) | 46,8 | 30 | 215 MB | Retiro, pocos edificios |
+| 2 (11:34) | 42,2 | 19 | 215 MB | Pueblo Nuevo, vista amplia con muchísimos edificios |
+| 3 (11:34) | 39,3 | 29 | 215 MB | Príncipe Pío, vista amplia |
+
+- Mediana del fps medio: **42,2**. El peor tramo de 1 s cae a **19** en una de las tres. **Veredicto: no.**
+- La carga inicial del mapa empeoraba las primeras sesiones, pero no lo explica todo: con la caché caliente, la resolución nativa sigue cayendo en vistas amplias con muchos edificios. En esa misma zona, a ×1, el peor tramo fue 26.
+- La memoria JS sube a 215 MB a resolución nativa, frente a 125 MB a ×1 y ×1,5.
+
 ### Conclusión
 
-En un móvil de gama de entrada a media como el Vivo Y28, la escena con edificios en 3D y 100 trenes llega a 30 fps estables **si se dibuja a resolución ×1**. A la resolución nativa (×1,875), la media llega, pero hay tirones de hasta 19 fps al mover la cámara. Para la v1: resolución adaptativa, ×1 en móviles por defecto.
+- **Veredicto de la pregunta 3: sí, con resolución limitada.** El Vivo Y28 mantiene la escena (edificios en 3D, 100 trenes y la decodificación real en segundo plano) por encima de 30 fps de media y sin bajar de 24 en el peor segundo, a ×1 y a ×1,5. A la resolución nativa (×1,875) falla en vistas amplias con muchos edificios y al cargar el mapa.
+- **Para la v1:** resolución adaptativa, con ×1,5 como tope en móviles y bajando a ×1 cuando el peor tramo de fps cae. El cambio se hace con la cámara quieta y con margen entre bajar y subir, para que no oscile. Además, hay que cuidar la carga inicial del mapa.
+- **Limitación de este análisis:** cada sesión recorrió zonas distintas, así que la comparación entre resoluciones no está del todo controlada. En la v1, las medidas de rendimiento usarán un recorrido de cámara automático y fijo.
