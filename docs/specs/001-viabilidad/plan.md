@@ -154,3 +154,13 @@ Servicio externo sin cuenta: OpenFreeMap (teselas). Servicio con cuenta: EMT Mob
 | EMT | 27–31 |
 | Escena 3D | 32–36 |
 | Documentación | 38 (y RNF-10) |
+
+## Decisiones para la arquitectura de la v1
+
+Surgen durante el análisis y se trasladarán a `docs/viability.md`.
+
+- **Último estado válido ante huecos de Madrid o del feed.** SI en horario de servicio la ingesta recibe un feed sin trenes de Madrid, o un feed que no avanza, ENTONCES no publica una instantánea vacía: vuelve a publicar la última válida, marcada como antigua y con su hora de origen.
+  - Hasta 3 min sin datos nuevos: se muestran los trenes con el último estado válido, sin aviso.
+  - Desde 3 min: aviso de "datos con retraso", con los trenes congelados y en gris.
+  - A los 10 min: aviso de "Conexión perdida con Renfe" y se retiran los trenes.
+  - Motivo: el 09/11/2026 Madrid desapareció 32 s del feed mientras el resto seguía; publicar ese vacío haría parpadear la red entera. Coincide con las reglas de frescura del proyecto (3 min dudoso, 10 min desaparece).
