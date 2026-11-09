@@ -1,0 +1,261 @@
+import json
+from datetime import datetime, timezone
+
+import polars as pl
+import pytest
+
+from analysis.metrics import (
+    capture_gaps,
+    feed_gaps,
+    load_log,
+    odd_timestamps,
+    publication_intervals,
+    time_band,
+    vehicle_absences,
+    vehicle_staleness,
+    with_band,
+)
+
+
+def utc(*args) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc)
+
+
+def ts(*args) -> int:
+    return int(utc(*args).timestamp())
+
+
+# --- load_log -------------------------------------------------------------
+
+
+def test_load_log_splits_attempts_and_events_and_skips_corrupt_lines(tmp_path):
+    path = tmp_path / "log.jsonl"
+    lines = [
+        json.dumps({"event": "start", "at": "2026-11-09T08:00:00Z", "interval_s": 15}),
+        json.dumps({"feed": "alerts", "started_at": "2026-11-09T08:00:00Z", "result": "ok",
+                    "status": 200, "bytes": 10, "header_ts": 1, "changed": True,
+                    "path": "a.pb", "duration_ms": 50.0, "sha256": "x", "error": None}),
+        '{"feed": "alerts", "started_at": "2026-11-09T08:00:15Z", "resu',
+        json.dumps({"feed": "alerts", "started_at": "2026-11-09T08:00:30Z", "result": "network_error",
+                    "status": None, "bytes": 0, "header_ts": None, "changed": None,
+                    "path": None, "duration_ms": 10000.0, "sha256": None, "error": "timed out"}),
+        json.dumps({"event": "stop", "at": "2026-11-09T08:01:00Z", "reason": "SIGINT"}),
+    ]
+    path.write_text("\n".join(lines) + "\n")
+
+    attempts, events = load_log(path)
+    assert attempts.height == 2
+    assert attempts["result"].to_list() == ["ok", "network_error"]
+    assert attempts["started_at"].dtype == pl.Datetime("us", "UTC")
+    assert events["event"].to_list() == ["start", "stop"]
+
+
+# --- time bands -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "when, band",
+    [
+        (utc(2026, 11, 9, 6, 30), "peak"),  # Monday 07:30 Madrid (CET)
+        (utc(2026, 11, 9, 8, 29), "peak"),  # 09:29
+        (utc(2026, 11, 9, 8, 30), "offpeak"),  # 09:30
+        (utc(2026, 11, 9, 16, 0), "peak"),  # 17:00
+        (utc(2026, 11, 9, 19, 0), "offpeak"),  # 20:00
+        (utc(2026, 11, 9, 23, 30), "night"),  # Tuesday 00:30
+        (utc(2026, 11, 10, 4, 29), "night"),  # 05:29
+        (utc(2026, 11, 10, 4, 30), "offpeak"),  # 05:30
+        (utc(2026, 11, 8, 7, 30), "offpeak"),  # Sunday 08:30: no peak at weekends
+        (utc(2026, 7, 6, 5, 30), "peak"),  # Monday 07:30 Madrid in summer time (CEST)
+    ],
+)
+def test_time_band(when, band):
+    assert time_band(when) == band
+
+
+def test_with_band_matches_scalar_version():
+    times = [utc(2026, 11, 9, 6, 30), utc(2026, 11, 9, 23, 30), utc(2026, 7, 6, 5, 30)]
+    df = with_band(pl.DataFrame({"t": times}), "t")
+    assert df["band"].to_list() == [time_band(t) for t in times]
+
+
+def test_with_band_accepts_unix_seconds():
+    df = with_band(pl.DataFrame({"t": [ts(2026, 11, 9, 6, 30)]}), "t")
+    assert df["band"].to_list() == ["peak"]
+
+
+# --- capture gaps ---------------------------------------------------------
+
+
+def attempts_frame(rows):
+    return pl.DataFrame(
+        rows, schema={"feed": pl.Utf8, "started_at": pl.Datetime("us", "UTC"),
+                      "result": pl.Utf8, "header_ts": pl.Int64},
+        orient="row",
+    )
+
+
+def test_capture_gaps_finds_periods_without_attempts():
+    rows = [("vehicle_positions", utc(2026, 11, 9, 8, 0, s), "ok", 0) for s in (0, 15, 30)]
+    rows += [("vehicle_positions", utc(2026, 11, 9, 9, 0, 0), "ok", 0)]  # laptop asleep for ~1 h
+    rows += [("alerts", utc(2026, 11, 9, 8, 30, 0), "ok", 0)]  # other feeds are ignored
+    gaps = capture_gaps(attempts_frame(rows), interval_s=15)
+    assert gaps.height == 1
+    assert gaps["gap_start"][0] == utc(2026, 11, 9, 8, 0, 30)
+    assert gaps["gap_end"][0] == utc(2026, 11, 9, 9, 0, 0)
+    assert gaps["duration_s"][0] == 3570
+
+
+def test_failed_attempts_are_not_capture_gaps():
+    rows = [("vehicle_positions", utc(2026, 11, 9, 8, 0, s), r, None)
+            for s, r in ((0, "ok"), (15, "network_error"), (30, "network_error"), (45, "ok"))]
+    assert capture_gaps(attempts_frame(rows), interval_s=15).height == 0
+
+
+# --- publication intervals and feed gaps ---------------------------------
+
+
+def test_publication_intervals_use_source_timestamps_and_drop_repeats():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 0), "ok", base),
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 15), "ok", base),  # not republished yet
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 30), "ok", base + 20),
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 45), "network_error", None),
+        ("vehicle_positions", utc(2026, 11, 9, 8, 1, 0), "ok", base + 60),
+    ]
+    attempts = attempts_frame(rows)
+    intervals = publication_intervals(attempts, capture_gaps(attempts, 15))
+    assert intervals["interval_s"].to_list() == [20, 40]
+    assert intervals["observed"].to_list() == [True, True]
+    assert intervals["backwards"].to_list() == [False, False]
+
+
+def test_intervals_spanning_a_capture_gap_are_not_observed():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 0), "ok", base),
+        ("vehicle_positions", utc(2026, 11, 9, 9, 0, 0), "ok", base + 3600),
+    ]
+    attempts = attempts_frame(rows)
+    intervals = publication_intervals(attempts, capture_gaps(attempts, 15))
+    assert intervals["observed"].to_list() == [False]
+
+
+def test_timestamp_going_backwards_is_flagged():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 0), "ok", base + 20),
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 15), "ok", base),
+        ("vehicle_positions", utc(2026, 11, 9, 8, 0, 30), "ok", base + 40),
+    ]
+    attempts = attempts_frame(rows)
+    intervals = publication_intervals(attempts, capture_gaps(attempts, 15))
+    assert intervals["backwards"].to_list() == [True, False]
+
+
+def intervals_frame(values, start, band="offpeak", in_service=True, observed=True):
+    rows, t = [], start
+    for v in values:
+        rows.append({"feed": "vehicle_positions", "start_ts": t, "end_ts": t + v,
+                     "interval_s": v, "observed": observed, "backwards": False,
+                     "band": band, "in_service": in_service})
+        t += v
+    return pl.DataFrame(rows)
+
+
+def test_feed_gap_is_more_than_twice_the_band_median():
+    start = ts(2026, 11, 9, 11, 0)
+    intervals = intervals_frame([20] * 20 + [41, 40], start)
+    gaps = feed_gaps(intervals)
+    assert gaps["interval_s"].to_list() == [41]
+
+
+def test_frozen_feed_is_a_gap():
+    start = ts(2026, 11, 9, 11, 0)
+    intervals = intervals_frame([20] * 30 + [900], start)
+    assert feed_gaps(intervals)["interval_s"].to_list() == [900]
+
+
+def test_no_gaps_outside_service_or_when_not_observed():
+    start = ts(2026, 11, 9, 1, 0)
+    night = intervals_frame([20] * 10 + [600], start, band="night", in_service=False)
+    unobserved = intervals_frame([20] * 10 + [600], start + 10_000, observed=False)
+    assert feed_gaps(pl.concat([night, unobserved])).height == 0
+
+
+def test_feed_gap_median_is_per_band():
+    start = ts(2026, 11, 9, 6, 0)
+    peak = intervals_frame([20] * 10 + [45], start, band="peak")
+    offpeak = intervals_frame([30] * 10 + [45], start + 1000, band="offpeak")
+    gaps = feed_gaps(pl.concat([peak, offpeak]))
+    assert gaps["band"].to_list() == ["peak"]
+
+
+# --- per-vehicle freshness -----------------------------------------------
+
+
+def positions_frame(rows):
+    return pl.DataFrame(
+        rows, schema={"header_ts": pl.Int64, "vehicle_id": pl.Utf8, "vehicle_ts": pl.Int64},
+        orient="row",
+    )
+
+
+def test_vehicle_staleness_episodes():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [(base + 20 * i, "A", base + 20 * i - 5) for i in range(5)]  # fresh
+    # Vehicle B stops updating: same vehicle_ts while the header keeps moving.
+    rows += [(base + 20 * i, "B", base) for i in range(0, 40)]
+    rows += [(base + 20 * 40, "B", base + 20 * 40 - 3)]  # updates again
+    episodes = vehicle_staleness(positions_frame(rows))
+    assert episodes.height == 1
+    row = episodes.row(0, named=True)
+    assert row["vehicle_id"] == "B"
+    assert row["max_age_s"] == 20 * 39
+    assert row["level"] == "gone"  # more than 10 min
+
+
+def test_staleness_between_three_and_ten_minutes_is_doubtful():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [(base + 20 * i, "C", base) for i in range(12)]  # up to 220 s old
+    episodes = vehicle_staleness(positions_frame(rows))
+    assert episodes["level"].to_list() == ["doubtful"]
+    assert episodes["max_age_s"].to_list() == [220]
+
+
+def test_vehicle_absences_ignore_end_of_service_and_capture_gaps():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [(base, "A", base), (base + 20, "A", base + 20)]
+    rows += [(base + 20 + 400, "A", base + 420)]  # missing ~6.5 min, comes back
+    rows += [(base + 20 + 400 + 3600, "A", base + 4020)]  # gone 1 h: end of service
+    rows += [(base, "B", base), (base + 1500, "B", base + 1500)]  # absence overlaps a capture gap
+    capture = pl.DataFrame({
+        # Overlaps B's absence (base..base+1500) but not A's (base+20..base+420).
+        "gap_start": [datetime.fromtimestamp(base + 600, timezone.utc)],
+        "gap_end": [datetime.fromtimestamp(base + 1400, timezone.utc)],
+        "duration_s": [800],
+    })
+    absences = vehicle_absences(positions_frame(rows), capture)
+    assert absences["vehicle_id"].to_list() == ["A"]
+    assert absences["duration_s"].to_list() == [400]
+    assert absences["level"].to_list() == ["doubtful"]
+
+
+# --- odd timestamps ----------------------------------------------------------
+
+
+def test_odd_timestamps_future_and_too_old():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [
+        (base, "ok", base - 5),
+        (base, "future", base + 30),
+        (base, "old", base - 601),
+        (base, "limit", base - 600),
+        (base, "missing", None),
+    ]
+    odd = odd_timestamps(positions_frame(rows))
+    assert dict(zip(odd["vehicle_id"], odd["reason"])) == {
+        "future": "future",
+        "old": "too_old",
+        "missing": "missing",
+    }
