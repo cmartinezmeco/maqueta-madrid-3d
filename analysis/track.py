@@ -229,3 +229,76 @@ def track_share(classified: pl.DataFrame) -> dict:
         "on_track_pct_without_depots": pct(without_depots),
         "by_category": dict(classified.group_by("category").len().iter_rows()),
     }
+
+
+# --- Renfe shapes against OpenStreetMap rails -----------------------------------
+
+
+def osm_rail_segments(overpass: dict, include_service: bool = False) -> np.ndarray:
+    """Projected segments of `railway=rail` ways from an Overpass `out geom` response.
+
+    By default only running lines are kept (ways without a `service` tag); yards,
+    sidings, spurs and crossovers are added with `include_service=True`.
+    """
+    parts = []
+    for way in overpass.get("elements", []):
+        tags = way.get("tags", {})
+        if tags.get("railway") != "rail" or (tags.get("service") and not include_service):
+            continue
+        geometry = way.get("geometry") or []
+        if len(geometry) < 2:
+            continue
+        x, y = project([p["lat"] for p in geometry], [p["lon"] for p in geometry])
+        parts.append(np.column_stack([x[:-1], y[:-1], x[1:], y[1:]]))
+    return np.vstack(parts) if parts else np.empty((0, 4))
+
+
+def densify(segments: np.ndarray, step_m: float = 10.0) -> np.ndarray:
+    """Points every `step_m` along consecutive segments, including both ends."""
+    points = []
+    for x1, y1, x2, y2 in segments:
+        n = max(1, math.ceil(math.hypot(x2 - x1, y2 - y1) / step_m))
+        t = np.arange(n) / n
+        points.append(np.column_stack([x1 + t * (x2 - x1), y1 + t * (y2 - y1)]))
+    if not points:
+        return np.empty((0, 2))
+    points.append(segments[-1:, 2:4])
+    return np.vstack(points)
+
+
+def shape_offsets(
+    shapes: pl.DataFrame,
+    line_shapes: dict[str, list[str]],
+    rail_segments: np.ndarray,
+    box: tuple[float, float, float, float],
+    step_m: float = 10.0,
+) -> pl.DataFrame:
+    """Distance from points every `step_m` along each line's shapes to the nearest OSM rail.
+
+    `box` is (south, west, north, east) in degrees; only shape points inside it are kept.
+    """
+    south, west, north, east = box
+    (x_min, x_max), (y_min, y_max) = project([south, north], [west, east])
+    segments = _shape_segments(shapes)
+    index = SegmentIndex(rail_segments)
+    frames = []
+    for line, ids in line_shapes.items():
+        for shape_id in ids:
+            if shape_id not in segments:
+                continue
+            pts = densify(segments[shape_id], step_m)
+            inside = (pts[:, 0] >= x_min) & (pts[:, 0] <= x_max) & (pts[:, 1] >= y_min) & (pts[:, 1] <= y_max)
+            pts = pts[inside]
+            if len(pts) == 0:
+                continue
+            frames.append(pl.DataFrame({
+                "line": line,
+                "shape_id": shape_id,
+                "x_m": pts[:, 0],
+                "y_m": pts[:, 1],
+                "dist_m": index.distance(pts[:, 0], pts[:, 1]),
+            }))
+    if not frames:
+        return pl.DataFrame(schema={"line": pl.Utf8, "shape_id": pl.Utf8, "x_m": pl.Float64,
+                                    "y_m": pl.Float64, "dist_m": pl.Float64})
+    return pl.concat(frames)

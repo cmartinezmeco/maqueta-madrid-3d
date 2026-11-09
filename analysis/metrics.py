@@ -333,3 +333,78 @@ def union_seconds(starts, ends) -> int:
     if current_end is not None:
         total += current_end - current_start
     return int(total)
+
+
+# --- real coordinate freshness -------------------------------------------------
+
+STOPPED = "STOPPED_AT"
+
+
+def _coordinate_changes(positions: pl.DataFrame) -> pl.DataFrame:
+    return (
+        positions.drop_nulls(["vehicle_id", "header_ts", "lat", "lon"])
+        .unique(["vehicle_id", "header_ts"], keep="first")
+        .sort("vehicle_id", "header_ts")
+        .with_columns(
+            (
+                (pl.col("lat") != pl.col("lat").shift(1).over("vehicle_id"))
+                | (pl.col("lon") != pl.col("lon").shift(1).over("vehicle_id"))
+            )
+            .fill_null(True)
+            .alias("moved")
+        )
+    )
+
+
+def coordinate_change_intervals(positions: pl.DataFrame) -> pl.DataFrame:
+    """Seconds between real coordinate changes of trains that are not stopped at a station."""
+    changes = _coordinate_changes(positions).filter(pl.col("moved"))
+    return (
+        changes.with_columns(
+            (pl.col("header_ts") - pl.col("header_ts").shift(1).over("vehicle_id")).alias("interval_s")
+        )
+        .drop_nulls("interval_s")
+        .filter(pl.col("status") != STOPPED)
+        .select("vehicle_id", "header_ts", "status", "interval_s")
+    )
+
+
+def position_change_staleness(positions: pl.DataFrame) -> pl.DataFrame:
+    """Runs where a moving train keeps the same coordinates for more than 3 min.
+
+    The vehicle timestamp is renewed on every publication even when the position
+    is not, so this measures how old the coordinates really are. Time stopped
+    at a station resets the clock.
+    """
+    aged = (
+        _coordinate_changes(positions)
+        .with_columns(
+            pl.when(pl.col("moved") | (pl.col("status") == STOPPED))
+            .then(pl.col("header_ts"))
+            .otherwise(None)
+            .forward_fill()
+            .over("vehicle_id")
+            .alias("ref_ts")
+        )
+        .with_columns((pl.col("header_ts") - pl.col("ref_ts")).alias("age_s"))
+        .with_columns(((pl.col("status") != STOPPED) & (pl.col("age_s") > DOUBTFUL_S)).alias("stale"))
+        .with_columns(
+            (pl.col("stale") != pl.col("stale").shift(1).over("vehicle_id"))
+            .fill_null(True)
+            .cum_sum()
+            .over("vehicle_id")
+            .alias("run")
+        )
+    )
+    return (
+        aged.filter(pl.col("stale"))
+        .group_by("vehicle_id", "run")
+        .agg(
+            pl.col("header_ts").min().alias("start_ts"),
+            pl.col("header_ts").max().alias("end_ts"),
+            pl.col("age_s").max().alias("max_age_s"),
+        )
+        .with_columns(_level("max_age_s").alias("level"))
+        .drop("run")
+        .sort("vehicle_id", "start_ts")
+    )

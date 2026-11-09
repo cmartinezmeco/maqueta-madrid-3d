@@ -185,3 +185,46 @@ def test_track_share_excludes_unassigned_and_reports_with_and_without_depots():
     assert share["counted"] == 21  # no_line is excluded
     assert share["on_track_pct"] == pytest.approx(100 * 19 / 21)
     assert share["on_track_pct_without_depots"] == pytest.approx(100 * 19 / 20)
+
+
+# --- Renfe shapes against OpenStreetMap rails -----------------------------------
+
+from analysis.track import densify, osm_rail_segments, shape_offsets  # noqa: E402
+
+
+def overpass(ways):
+    return {"elements": [
+        {"type": "way", "id": i, "tags": tags, "geometry": [{"lat": a, "lon": o} for a, o in pts]}
+        for i, (tags, pts) in enumerate(ways)
+    ]}
+
+
+def test_osm_rail_segments_main_tracks_only_by_default():
+    data = overpass([
+        ({"railway": "rail"}, [(LAT0, east(0)), (LAT0, east(100)), (LAT0, east(200))]),
+        ({"railway": "rail", "service": "yard"}, [(north(50), east(0)), (north(50), east(100))]),
+    ])
+    assert osm_rail_segments(data).shape == (2, 4)
+    assert osm_rail_segments(data, include_service=True).shape == (3, 4)
+
+
+def test_densify_samples_every_step_including_both_ends():
+    points = densify(np.array([[0.0, 0.0, 100.0, 0.0]]), step_m=10)
+    assert points.shape == (11, 2)
+    assert points[0].tolist() == [0.0, 0.0]
+    assert points[-1].tolist() == [100.0, 0.0]
+
+
+def test_shape_offsets_inside_the_box_only():
+    shapes = pl.DataFrame({
+        "shape_id": ["10_C1"] * 2,
+        "shape_pt_lat": [LAT0, LAT0],
+        "shape_pt_lon": [east(0), east(2000)],
+        "shape_pt_sequence": ["1", "2"],
+    })
+    rails = osm_rail_segments(overpass([({"railway": "rail"}, [(north(12), east(-500)), (north(12), east(3000))])]))
+    box = (LAT0 - 0.01, east(-1), LAT0 + 0.01, east(1000))  # south, west, north, east: first km only
+    out = shape_offsets(shapes, {"C1": ["10_C1"]}, rails, box, step_m=10)
+    assert out["line"].unique().to_list() == ["C1"]
+    assert out.height == pytest.approx(101, abs=2)
+    assert out["dist_m"].to_numpy() == pytest.approx(12, abs=0.2)

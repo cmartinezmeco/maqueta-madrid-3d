@@ -26,3 +26,4 @@ Formato, frecuencia y particularidades de cada fuente. La licencia y la atribuci
 - Consecuencia: la comparación con los trazados de Renfe solo mide coherencia con la propia fuente. Si esos trazados se apartan de las vías reales (la C1 tiene pocos puntos), los trenes también se apartarán.
 - La marca de tiempo de cada tren se renueva con cada publicación (cada 20 s), pero sus coordenadas no siempre: en los trenes en marcha cambian cada 39 s de mediana, y el 10 % tarda más de 3 min.
 - Los trenes en marcha están de mediana a 1,2 km de la parada que indica `stop_id`; los que llegan o están parados, a menos de 30 m.
+- **Trazados de Renfe frente a las vías reales (OpenStreetMap, rectángulo de la M-30, 09/11/2026):** cada 10 m de trazado, la vía de OSM más cercana está a 1,9 m de mediana; el 83 % de los puntos queda a 15 m o menos, el percentil 95 está en 42 m y el máximo en 258 m (C5). La C1 es la más fiel (máximo 9 m) y la C5 la que más se aparta (percentil 95: 162 m).

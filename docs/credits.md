@@ -10,3 +10,11 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 - **Atribución:** "Origen de los datos: Renfe Operadora", con la fecha de última actualización de los datos cuando se muestren.
 - **Condiciones a respetar:** no desnaturalizar la información, no sugerir que Renfe respalda el proyecto y no eliminar los metadatos de fecha y condiciones.
 - **En el repositorio:** algunas instantáneas reales en `test/fixtures/renfe/`, con la fecha de captura en el nombre, para los tests.
+
+## OpenStreetMap: vías de tren
+
+- **Qué:** geometría de las vías (`railway=rail`) dentro de un rectángulo que contiene la M-30, para compararla con los trazados de Renfe (spec 001, RF-39).
+- **Dónde:** [OpenStreetMap](https://www.openstreetmap.org/), descargado una vez con la API pública [Overpass](https://overpass-api.de/).
+- **Licencia:** [ODbL 1.0](https://www.openstreetmap.org/copyright). Una base de datos derivada que se publique debe ir también con ODbL.
+- **Atribución:** "© OpenStreetMap contributors", con enlace a https://www.openstreetmap.org/copyright.
+- **En el repositorio:** nada; la descarga se queda en `data/osm/`.

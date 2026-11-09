@@ -330,3 +330,48 @@ def test_dropout_spanning_a_capture_gap_is_not_observed():
 def test_union_seconds_does_not_count_overlaps_twice():
     assert union_seconds([0, 5, 30], [10, 20, 40]) == 30
     assert union_seconds([], []) == 0
+
+
+# --- real coordinate freshness -------------------------------------------------
+
+from analysis.metrics import coordinate_change_intervals, position_change_staleness  # noqa: E402
+
+
+def moving_frame(rows):
+    return pl.DataFrame(rows, schema={"header_ts": pl.Int64, "vehicle_id": pl.Utf8, "vehicle_ts": pl.Int64,
+                                      "lat": pl.Float64, "lon": pl.Float64, "status": pl.Utf8}, orient="row")
+
+
+def test_train_whose_coordinates_keep_changing_is_fresh():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [(base + 20 * i, "A", base + 20 * i, 40.0 + i * 1e-4, -3.7, "IN_TRANSIT_TO") for i in range(30)]
+    assert position_change_staleness(moving_frame(rows)).height == 0
+
+
+def test_frozen_coordinates_while_moving_are_stale_even_if_vehicle_ts_is_fresh():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [(base + 20 * i, "A", base + 20 * i, 40.0, -3.7, "IN_TRANSIT_TO") for i in range(16)]  # 300 s
+    rows += [(base + 20 * 16, "A", base + 20 * 16, 40.001, -3.7, "IN_TRANSIT_TO")]
+    episodes = position_change_staleness(moving_frame(rows))
+    assert episodes["max_age_s"].to_list() == [300]
+    assert episodes["level"].to_list() == ["doubtful"]
+
+
+def test_long_frozen_coordinates_are_gone_level():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [(base + 20 * i, "A", base + 20 * i, 40.0, -3.7, "INCOMING_AT") for i in range(37)]  # 720 s
+    assert position_change_staleness(moving_frame(rows))["level"].to_list() == ["gone"]
+
+
+def test_dwell_at_a_station_does_not_count():
+    base = ts(2026, 11, 9, 8, 0)
+    rows = [(base + 20 * i, "A", base + 20 * i, 40.0, -3.7, "STOPPED_AT") for i in range(30)]  # 10 min
+    rows += [(base + 20 * (30 + i), "A", base + 20 * (30 + i), 40.0, -3.7, "IN_TRANSIT_TO") for i in range(3)]
+    assert position_change_staleness(moving_frame(rows)).height == 0
+
+
+def test_coordinate_change_intervals_for_moving_trains():
+    base = ts(2026, 11, 9, 8, 0)
+    coords = [40.0, 40.0, 40.1, 40.1, 40.1, 40.2]
+    rows = [(base + 20 * i, "A", base + 20 * i, c, -3.7, "IN_TRANSIT_TO") for i, c in enumerate(coords)]
+    assert coordinate_change_intervals(moving_frame(rows))["interval_s"].to_list() == [40, 60]
