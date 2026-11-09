@@ -4,9 +4,11 @@ Mediciones en dispositivos reales, con fecha y versión, para comparar entre ver
 
 ## Spec 001 · Escena 3D de prueba (09/11/2026)
 
-**Dispositivo:** Vivo Y28, Chrome para Android, pantalla de 384×723 px CSS a ×1,875. Ahorro de batería desactivado. Conectado por Wi-Fi a la escena servida desde el portátil.
+**Dispositivo:** Vivo Y28, Chrome para Android, pantalla de 384×723 px CSS a ×1,875. Ahorro de batería desactivado. Batería en torno al 60 % (por encima del 50 %, según recuerda Carlos; no se anotó en cada sesión). Conectado por Wi-Fi a la escena servida desde el portátil.
 
-**Escena:** MapLibre GL 5.24 + deck.gl 9.4. Mapa base y edificios en 3D de OpenFreeMap (estilo "liberty"), 100 trenes de prueba sobre los trazados de Renfe, y un Web Worker que decodifica un ciclo real de feeds de Renfe cada 20 s.
+**Escena:** MapLibre GL 5.24 + deck.gl 9.4. Mapa base y edificios en 3D de OpenFreeMap (estilo "liberty"), 100 trenes de prueba sobre los trazados de Renfe, y un Web Worker que decodifica un ciclo real de feeds de Renfe cada 20 s. El Worker arranca siempre, también en las variantes.
+
+**Área y trenes visibles:** el mapa deja moverse por un rectángulo que contiene la M-30 (de −3,76 a −3,62 de longitud y de 40,35 a 40,50 de latitud), algo más amplio que ella, y varias sesiones se hicieron fuera de la M-30. Los 100 trenes se reparten por los trazados completos de las 13 líneas, que llegan hasta Guadalajara o Aranjuez, así que dentro del rectángulo hay de media unos 31 (calculado con la parte de cada trazado que cae dentro).
 
 **Sesión:** 15 s moviendo la cámara (arrastrar, girar, acercar y alejar).
 
@@ -20,8 +22,8 @@ Mediciones en dispositivos reales, con fecha y versión, para comparar entre ver
 
 - Mediana del fps medio: **36,2** (objetivo ≥ 30: cumple).
 - Peor tramo de 1 s: **19–20** en las tres (objetivo ≥ 24: no cumple). **Veredicto: no.**
-- La primera decodificación tras recargar costó 422 ms (JIT en frío); las siguientes, 30–50 ms. Va en un hilo aparte, así que no bloquea el dibujo.
-- Tiempo hasta el primer tren: 9,4 s y 31,2 s (tras recargar). Incluye la carga del mapa base desde internet.
+- La primera decodificación tras recargar costó 422 ms (JIT en frío), y por eso la mediana de la sesión 3 sube a 97 ms. Sin recargar, la mediana es de 44–46 ms, con un máximo de 49. Va en un hilo aparte, así que no bloquea el dibujo.
+- Tiempo hasta el primer tren: 9,4 s y 31,2 s (tras recargar, sin vaciar la caché). Incluye la carga del mapa base desde internet. En las variantes no se anotó.
 - Peso descargado: **no medible** con este método, porque las teselas de OpenFreeMap no exponen su tamaño a la página (cabecera `Timing-Allow-Origin`).
 
 ### Variante ligera: resolución ×1 (`?dpr=1`), edificios, 100 trenes (RF-36)
@@ -32,7 +34,8 @@ Mediciones en dispositivos reales, con fecha y versión, para comparar entre ver
 | 2 (11:26) | 44,1 | 31 | 125 MB | sin recargar; Arturo Soria |
 | 3 (11:26) | 41,0 | 26 | 125 MB | sin recargar; Pueblo Nuevo |
 
-- Mediana del fps medio: **41,2** (cumple ≥ 30). Peor tramo de 1 s: **26–31** (cumple ≥ 24). **Veredicto: sí.**
+- Mediana del fps medio: **41,2** (cumple ≥ 30). Peor tramo de 1 s: **26–31** (cumple ≥ 24). **Esta variante cumple.**
+- La decodificación estaba en marcha, pero sus tiempos no se apuntaron en estas tablas.
 - Frente a la escena a resolución nativa: unos +5 fps de media y unos +8 en el peor tramo. Dibujar unas 3,5 veces menos píxeles elimina los tirones.
 - Limitaciones: las tres sesiones se hicieron sin recargar la página entre ellas, y la cámara se movió por barrios fuera del centro (también con muchos edificios).
 
@@ -44,7 +47,7 @@ Mediciones en dispositivos reales, con fecha y versión, para comparar entre ver
 | 2 (11:31) | 40,5 | 29 | 125 MB | sin recargar; Cementerio Sur, A-42 |
 | 3 (11:31) | 45,6 | 29 | 125 MB | sin recargar; Plaza del Carmen (centro) |
 
-- Mediana del fps medio: **41,7**. Peor tramo de 1 s: **29–32**. **Veredicto: sí.** Visualmente, claramente más nítida que ×1.
+- Mediana del fps medio: **41,7**. Peor tramo de 1 s: **29–32**. **Esta variante cumple.** Visualmente, claramente más nítida que ×1.
 - **Posible sesgo:** las sesiones a resolución nativa fueron las primeras tras abrir la página (mapa aún cargándose); las de ×1 y ×1,5, posteriores y sin recargar, con buena parte del mapa en caché. Pendiente: repetir la resolución nativa con la caché caliente para separar ambos efectos.
 
 ### Resolución nativa (×1,875) con la caché caliente
@@ -63,6 +66,7 @@ Para separar el efecto de la carga del mapa del de la resolución: sin recargar 
 
 ### Conclusión
 
-- **Veredicto de la pregunta 3: sí, con resolución limitada.** El Vivo Y28 mantiene la escena (edificios en 3D, 100 trenes y la decodificación real en segundo plano) por encima de 30 fps de media y sin bajar de 24 en el peor segundo, a ×1 y a ×1,5. A la resolución nativa (×1,875) falla en vistas amplias con muchos edificios y al cargar el mapa.
+- **Veredicto de la pregunta 3 (RF-35): no** con la escena completa. A la resolución nativa (×1,875), el Vivo Y28 cae por debajo de 24 fps en vistas amplias con muchos edificios y al cargar el mapa.
+- **Hasta dónde llega (RF-36):** a ×1 y a ×1,5, con los mismos edificios, trenes y decodificación, se mantiene por encima de 30 fps de media y sin bajar de 24 en el peor segundo.
 - **Para la v1:** resolución adaptativa, con ×1,5 como tope en móviles y bajando a ×1 cuando el peor tramo de fps cae. El cambio se hace con la cámara quieta y con margen entre bajar y subir, para que no oscile. Además, hay que cuidar la carga inicial del mapa.
 - **Limitación de este análisis:** cada sesión recorrió zonas distintas, así que la comparación entre resoluciones no está del todo controlada. En la v1, las medidas de rendimiento usarán un recorrido de cámara automático y fijo.

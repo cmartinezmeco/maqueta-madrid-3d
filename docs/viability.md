@@ -8,21 +8,25 @@ Este documento responde a tres preguntas antes de empezar la v1: si el feed de R
 
 | Pieza | Veredicto | Cifra | Umbral |
 |---|---|---|---|
-| Tamaño | **Sí** | 16,6 KB por actualización (posiciones + viajes, comprimido) | ≤ 200 KB |
+| Tamaño | **Sí** | 16,6 KiB por actualización (posiciones + viajes de toda España, comprimido); solo Madrid, 2,3 KiB | ≤ 200 KB |
 | Frecuencia | **Sí** | publicación cada 20 s (mediana; p95 de 22 s) | ≤ 60 s |
 | Huecos | **Sí** *(provisional)* | 0,9 % del servicio capturado | ≤ 5 % |
 | Posiciones en la vía | **Sí** | 100 % a menos de 1 m del trazado de Renfe | ≥ 95 % a ≤ 50 m |
-| CPU de la ingesta | **Sí** *(falta confirmarlo desplegado)* | en frío: p95 0,87 ms, máximo 1,2 ms; en caliente: máximo 2,9 ms | con margen ×2: p95 ≤ 7 ms y máximo ≤ 10 ms |
-| EMT | **No** (toda la red) | solo hay posiciones a través de las llegadas a parada; con la cuota caben 0 de 229 líneas por minuto | posiciones, cuota y licencia |
-| 3D en el móvil | **Sí, con resolución limitada** | a ×1,5: 41,7 fps de mediana y peor segundo de 29 | ≥ 30 fps y peor segundo ≥ 24 |
+| CPU de la ingesta | **Sí** *(falta confirmarlo desplegado)* | tiempo de reloj (cota superior de la CPU): en frío, p95 0,87 ms y máximo 1,2 ms; en caliente, máximo 2,9 ms | con margen ×2: p95 ≤ 7 ms y máximo ≤ 10 ms |
+| EMT | **No** (toda la red) | solo hay posiciones a través de las llegadas a parada; toda la red pide unas 3.200 peticiones por instantánea y la cuota da unas 14 por minuto | posiciones, cuota y licencia |
+| 3D en el móvil | **No** con la escena completa; **sí** a ×1,5 (variante de RF-36) | completa: 36,2 fps de mediana, pero peor segundo de 19–20; a ×1,5: 41,7 fps y peor segundo de 29 | ≥ 30 fps y peor segundo ≥ 24 |
 
 ## Pregunta 1: Renfe
 
 ### Lo que se mide bien
-- **Tamaño.** El feed de toda España ocupa unos 30 KB (posiciones), 25 KB (viajes) y 48 KB (avisos) por instantánea. La parte de Madrid es unos 6, 5 y 3 KB. Comprimido, un visitante descarga como mucho 16,6 KB por actualización.
+- **Tamaño.** El feed de toda España ocupa unos 30 KB (posiciones), 25 KB (viajes) y 48 KB (avisos) por instantánea. La parte de Madrid es unos 6, 5 y 3 KB. Comprimido, un visitante descarga como mucho 16,6 KiB por actualización: posiciones y viajes de toda España, porque la ingesta guarda los feeds tal cual. Como referencia, una instantánea solo de Madrid comprimida ocuparía 2,3 KiB como mucho (banco de la ingesta, 500 ciclos). Sobre esos mismos ciclos, el banco da un máximo de 16,7 KiB por actualización; la cifra de la tabla es la del notebook, sobre toda la captura.
 - **Frecuencia.** Renfe publica cada 20 s, como declara, en los tres feeds y en todas las franjas capturadas. Ninguna marca de tiempo ha ido hacia atrás.
 - **Posiciones.** Renfe ya coloca cada tren sobre el trazado de su línea en el GTFS estático: el 100 % de 28.939 posiciones queda a menos de 1 m. No son coordenadas GPS en bruto.
-- **CPU.** La ingesta no decodifica los feeds (ver la arquitectura), y comprobar la cabecera y preparar el guardado cuesta menos de 1 ms en frío. Generar la instantánea de Madrid en el servidor costaba ~15 ms en frío, por encima del límite de 10 ms, y por eso se descartó ([investigación de Cloudflare](specs/001-viabilidad/research-cloudflare.md)).
+- **CPU.** La ingesta no decodifica los feeds (ver la arquitectura), y comprobar la cabecera y preparar el guardado cuesta menos de 1 ms en frío.
+  - **Las cifras son tiempo de reloj, no CPU de hilo.** En el portátil, el reloj de CPU de hilo avanza a saltos de unos 4 ms: cada medida da 0 o un salto entero (en frío, mediana 0 y p95 4,05 ms). Con el margen ×2, ese p95 serían 8,1 ms, por encima de 7, pero es un salto del reloj y no trabajo real. Como el trabajo es de un solo hilo y no espera a nada, su CPU no puede superar su tiempo de reloj, así que el tiempo de reloj se usa como cota superior.
+  - **En frío** se midieron 15 arranques de proceso sobre los 5 ciclos más grandes, no los 500 ciclos; en caliente sí se recorrieron los 500.
+  - **El portátil no es Cloudflare.** Los Workers corren en V8 como Node, pero en otros procesadores y con su propia forma de contar la CPU. El margen ×2 cubre una máquina más lenta, no un modelo de cálculo distinto. La cifra válida será la que den los registros de Cloudflare al desplegar.
+- **Instantánea en el servidor (descartada).** Generar la instantánea de Madrid en el servidor costaba ~15 ms en frío, por encima del límite de 10 ms, y por eso se descartó ([investigación de Cloudflare](specs/001-viabilidad/research-cloudflare.md)).
 
 ### Lo que hay que tener en cuenta en la v1
 - **Huecos de Madrid.** A veces el feed sigue publicándose, pero sin ningún tren de Madrid, durante 10–30 s: 4 veces en 2,3 h. La cabecera avanza con normalidad, así que solo se detecta mirando el contenido. Solución: el último estado válido (ver la arquitectura).
@@ -34,9 +38,12 @@ Este documento responde a tres preguntas antes de empezar la v1: si el feed de R
 ## Pregunta 2: EMT
 
 - La API de MobilityLabs **no tiene posiciones de toda la red**. Cada consulta a una parada devuelve los 2 próximos autobuses de cada línea, con su posición, su número y su distancia.
-- Ver todos los autobuses de una línea cuesta unas 14 peticiones por actualización. Con la cuota de la cuenta (20.000 al día), caben 0 líneas con una actualización por minuto, 1 línea cada 2 min o 4 líneas cada 5 min. Una app aprobada tendría más cuota (pendiente de moderación).
+- Ver todos los autobuses de una línea cuesta unas 14 peticiones por actualización (medido en las líneas 27 y 34). Toda la red, 229 líneas, serían unas **3.200 peticiones por instantánea**.
+- Con la cuota de la cuenta (20.000 al día, unas 14 por minuto), caben 0 líneas con una actualización por minuto, 1 línea cada 2 min o 4 líneas cada 5 min.
+- **Las credenciales de la app no funcionan todavía.** La app está pendiente de moderación y su login devuelve el código 84 (HTTP 404; con `X-ClientId` con guion, 403). Por eso todas las cifras usan la cuota de la cuenta.
+- **Aunque se aprobara, no cambia el veredicto.** Según terceros, una app tiene 150.000 peticiones al día, unas 104 por minuto: 30 veces menos de lo que pide toda la red cada minuto.
 - La EMT envía posiciones GTFS-RT de toda la red a Google Maps, pero ese feed no es público.
-- Las condiciones de uso permiten copiar y difundir los datos, con la atribución "Powered by EMT de Madrid".
+- Las condiciones de uso permiten copiar los datos en servidores propios y difundirlos, con la atribución "Powered by EMT de Madrid". No hablan de caché ni de republicar en tiempo real, y la licencia del catálogo es ambigua, así que una instantánea pública parece permitida, pero no está confirmado.
 - **Conclusión:** no hay autobuses en la v1. Más adelante, cualquiera de estas opciones o una mezcla: unas pocas líneas reales, toda la red **estimada** por horario (GTFS estático del CRTM) o pedir a la EMT acceso a su feed cuando haya una versión pública que enseñar.
 
 Detalle en la [investigación de la EMT](specs/001-viabilidad/research-emt.md).
@@ -44,9 +51,10 @@ Detalle en la [investigación de la EMT](specs/001-viabilidad/research-emt.md).
 ## Pregunta 3: escena 3D en el Vivo Y28
 
 - Escena: edificios en 3D de OpenFreeMap, 100 trenes de prueba y la decodificación real de los feeds de Renfe en segundo plano cada 20 s.
-- A la resolución nativa (×1,875), la media llega (36–42 fps), pero hay tirones de hasta 19 fps en vistas amplias con muchos edificios y mientras carga el mapa.
-- A ×1,5 y a ×1 se cumple el objetivo: 41–42 fps de media, con el peor segundo entre 26 y 32.
-- Decodificar los trenes de Madrid cuesta en el móvil unos 20–50 ms, y unos 420 ms la primera vez. Como va en un Web Worker, no frena el dibujo.
+- **Veredicto según RF-35: no.** A la resolución nativa (×1,875), la media llega (36–42 fps), pero hay tirones de hasta 19 fps en vistas amplias con muchos edificios y mientras carga el mapa.
+- **Variantes más ligeras (RF-36):** a ×1,5 y a ×1 se cumple el objetivo, con 41–42 fps de media y el peor segundo entre 26 y 32. Es decir, el móvil llega si se limita la resolución, y la v1 se diseña así (ver la arquitectura).
+- Decodificar los trenes de Madrid cuesta en el móvil unos 45 ms (hasta 49), y 422 ms la primera vez tras recargar. Como va en un Web Worker, no frena el dibujo.
+- **Lo que se midió no es exactamente la escena de RF-32.** El mapa deja moverse por un rectángulo más amplio que la M-30, y varias sesiones se hicieron fuera de ella. Los 100 trenes se reparten por los trazados completos de las líneas, que llegan hasta Guadalajara o Aranjuez, así que dentro de ese rectángulo hay de media unos 31.
 
 Detalle en [docs/performance.md](performance.md).
 
@@ -82,8 +90,11 @@ Navegador ── Web Worker: decodifica, filtra Madrid, corrige retrasos,
 ## Limitaciones de este análisis
 
 - **Captura provisional:** 2,3 h de un lunes por la mañana. Faltan la noche y la punta de la mañana (pendiente del martes 10/11/2026). Se evitaron el 11 y el 12 de noviembre por la huelga y los paros anunciados en el propio feed de avisos.
-- **La CPU se ha medido en un portátil** (i7-13620H), no en Cloudflare. Se aplica un margen ×2.
+- **La CPU se ha medido en un portátil** (i7-13620H), no en Cloudflare, con tiempo de reloj como cota superior y solo 15 arranques en frío. Se aplica un margen ×2.
 - **Las medidas del móvil se hicieron a mano**, recorriendo zonas distintas en cada sesión, y la comparación entre resoluciones no está del todo controlada. En la v1 se usará un recorrido de cámara automático y fijo.
+- **Condiciones del móvil anotadas a medias:** la batería estaba en torno al 60 % según recuerda Carlos, pero no se anotó en cada sesión. En las variantes, la decodificación estaba en marcha (la escena siempre la arranca), pero no se apuntaron sus tiempos. El tiempo hasta el primer tren se midió tras recargar, sin vaciar la caché.
+- **La escena medida no es exactamente la de RF-32:** había unos 31 trenes de media en la zona navegable, no 100, y el área recorrida iba más allá de la M-30. La v1 tendrá que volver a medir con sus trenes reales dentro de la M-30.
 - **El peso descargado de la escena no se ha podido medir:** las teselas de OpenFreeMap no exponen su tamaño a la página.
-- **La cuota de la EMT** es la de la cuenta personal; la de una app aprobada no se ha podido comprobar.
+- **La cuota de la EMT** es la de la cuenta personal; la de una app aprobada no se ha podido comprobar (login con código 84 mientras está en moderación).
+- **El coste por línea de la EMT sale de solo 2 líneas** (27 y 34). Otras líneas pueden necesitar más o menos paradas, así que las 3.200 peticiones para toda la red son una estimación.
 - **Las ausencias de trenes** se han medido en una sola mañana; su patrón (C3/C4, Atocha–Villaverde Bajo) hay que confirmarlo con la captura completa.
