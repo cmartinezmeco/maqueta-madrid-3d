@@ -28,7 +28,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 13, 24–26 · RNF: 9
   Hecho cuando: tests en verde; el banco da mediana, p95 y máximo en caliente y en frío sobre ≥ 500 ciclos, incluido el 1 % más grande, y el tamaño de lo que descarga un visitante.
 
-- [ ] **T6. Investigación y alta en la EMT.** Informe del researcher (endpoints, posiciones, límites, licencia); guía de alta para Carlos; `.env` local.
+- [x] **T6. Investigación y alta en la EMT.** Informe del researcher (endpoints, posiciones, límites, licencia); guía de alta para Carlos; `.env` local.
   RF: 27–29 · RNF: 2
   Hecho cuando: Carlos tiene credenciales funcionando y el informe está guardado en la carpeta de la spec.
 

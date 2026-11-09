@@ -52,3 +52,12 @@ La API no tiene un endpoint de posiciones de toda la red. Las coordenadas de cad
 ## 7. Alta
 - **[V]** Portal de desarrolladores: https://mobilitylabs.emtmadrid.es/en/portal/portaldesarrolladores → "Sign up free". Para la cuota mayor: "Create an EMTing APP" (`/en/doc/new-app`).
 - Sin verificar: los campos del formulario, si hay confirmación por correo o aprobación manual, y cómo se obtienen el X-ClientId y el passKey.
+
+## Comprobado con una cuenta real (09/11/2026)
+
+- **Alta:** registro en el portal y creación de la app con el formulario "Nueva Aplicación" (nombre, categoría, enlaces, descripción, idioma). El icono es obligatorio. Al guardar, la app queda "Pendiente de moderación", y en su ficha aparecen el X-ClientId (36 caracteres) y la passKey (128).
+- **Login con la cuenta** (`GET /v3/mobilitylabs/user/login/` con las cabeceras `email` y `password`): HTTP 200, `code` "00", `tokenSecExpiration` 86399 s. `apiCounter.dailyUse` es **20.000** peticiones al día.
+  - Texto de licencia devuelto: "Please mention EMT Madrid MobilityLabs as data source."
+  - El propio servicio indica que, para ampliar la cuota, hay que usar el X-ClientId y la passKey de una app registrada.
+- **Login con la app pendiente de moderación** (cabeceras `XClientId`, sin guion, y `passKey`): HTTP 404 con `code` "84" y sin descripción. Con `X-ClientId`, con guion, da 403 y el mismo código. El código 84 no está documentado; lo probable es que la app no esté activa hasta pasar la moderación.
+- **Cuidado:** el campo `description` de la respuesta del login incluye el usuario y el token de sesión. No debe imprimirse ni guardarse en registros.
