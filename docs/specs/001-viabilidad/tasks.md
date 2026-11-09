@@ -24,7 +24,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 19, 39 · RNF: 9, 10
   Hecho cuando: tests en verde; hay una cifra de frescura real de coordenadas y una distribución de distancias Renfe–OSM por línea.
 
-- [ ] **T5. Núcleo de la ingesta y medición de CPU.** `ingest/` en TypeScript: `buildSnapshot` con tests (pasará al navegador), lector de cabecera y `checkFeed` con tests, y el banco de medida de la ingesta sin decodificar sobre la captura.
+- [x] **T5. Núcleo de la ingesta y medición de CPU.** `ingest/` en TypeScript: `buildSnapshot` con tests (pasará al navegador), lector de cabecera y `checkFeed` con tests, y el banco de medida de la ingesta sin decodificar sobre la captura.
   RF: 13, 24–26 · RNF: 9
   Hecho cuando: tests en verde; el banco da mediana, p95 y máximo en caliente y en frío sobre ≥ 500 ciclos, incluido el 1 % más grande, y el tamaño de lo que descarga un visitante.
 
