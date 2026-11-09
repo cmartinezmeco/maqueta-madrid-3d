@@ -27,19 +27,21 @@ map.addControl(
   }),
 );
 
+// Interleaved: trains are drawn in the map's own WebGL context, so buildings can hide them.
 const overlay = new MapboxOverlay({ interleaved: true, layers: [] });
 map.addControl(overlay);
 
 // --- frame timing -------------------------------------------------------------
+// Counted with requestAnimationFrame, i.e. the frames the browser actually shows.
+// (The map alone only redraws while the camera moves; the trains animate every frame.)
 const renderTimes: number[] = [];
 let session: number[] | null = null;
 let firstTrainMs: number | null = null;
-map.on("render", () => {
-  const now = performance.now();
+function countFrame(now: number) {
   renderTimes.push(now);
   while (renderTimes.length && renderTimes[0] < now - 1000) renderTimes.shift();
   session?.push(now);
-});
+}
 setInterval(() => ($("fps").textContent = String(renderTimes.length)), 500);
 
 // --- decoding worker ------------------------------------------------------------
@@ -62,8 +64,9 @@ map.on("load", async () => {
   const trains = makeTestTrains(paths, TRAIN_COUNT, 2026);
   const t0 = performance.now();
 
-  const frame = () => {
-    const seconds = (performance.now() - t0) / 1000;
+  const frame = (now: number) => {
+    countFrame(now);
+    const seconds = (now - t0) / 1000;
     overlay.setProps({
       layers: [
         new ColumnLayer({

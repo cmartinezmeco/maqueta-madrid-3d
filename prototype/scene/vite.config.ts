@@ -13,6 +13,7 @@ export default defineConfig({
     // The worker reuses ingest/src/snapshot.ts; make it use this project's copy of the bindings.
     alias: { "gtfs-realtime-bindings": here("node_modules/gtfs-realtime-bindings") },
   },
-  optimizeDeps: { include: ["gtfs-realtime-bindings"] },
+  // maplibre-gl is pinned to v5: deck.gl 9.4 reads MapLibre internals that changed in v6.
+  optimizeDeps: { include: ["gtfs-realtime-bindings", "maplibre-gl"] },
   worker: { format: "es" },
 });
