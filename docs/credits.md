@@ -25,3 +25,10 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 - **Dónde:** [EMT MobilityLabs](https://mobilitylabs.emtmadrid.es/), API `https://openapi.emtmadrid.es`. Requiere una cuenta personal; las credenciales no se publican.
 - **Condiciones:** [condiciones de uso](https://mobilitylabs.emtmadrid.es/sip/terms-of-use). Permiten el uso comercial y no comercial, copiar los datos en servidores propios y difundirlos; prohíben manipularlos o falsearlos.
 - **Atribución:** "Powered by EMT de Madrid", con enlace a https://www.emtmadrid.es/. El servicio pide además mencionar "EMT Madrid MobilityLabs" como fuente.
+
+## OpenFreeMap: mapa base y edificios
+
+- **Qué:** teselas vectoriales y estilo "liberty" (calles, edificios en 3D) para la escena de prueba de la spec 001.
+- **Dónde:** [OpenFreeMap](https://openfreemap.org/), sin cuenta ni clave. Las teselas se piden desde el navegador de quien abre la escena.
+- **Licencia:** los datos son de OpenStreetMap ([ODbL](https://www.openstreetmap.org/copyright)), con esquema de [OpenMapTiles](https://openmaptiles.org/).
+- **Atribución:** "OpenFreeMap © OpenMapTiles Data from OpenStreetMap". El estilo la añade solo en el control de atribución del mapa.
