@@ -18,6 +18,15 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 - **Licencia:** [ODbL 1.0](https://www.openstreetmap.org/copyright). Una base de datos derivada que se publique debe ir también con ODbL.
 - **Atribución:** "© OpenStreetMap contributors", con enlace a https://www.openstreetmap.org/copyright.
 - **En el repositorio:** nada; la descarga se queda en `data/osm/`.
+- **También:** contornos de edificios y partes de edificio (`building`, `building:part`) dentro de la M-30, para calcular sus alturas con el LiDAR del IGN. Una base de datos derivada que se publique (contornos con alturas) irá con ODbL.
+
+## IGN: LiDAR del PNOA (alturas de los edificios)
+
+- **Qué:** nubes de puntos LiDAR de la tercera cobertura del PNOA (vuelo de Madrid de 2024, nivel de clasificación NPC02), para medir la altura de cada edificio dentro de la M-30.
+- **Dónde:** [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/lidar-tercera-cobertura), hojas de 1×1 km en LAZ. La descarga es manual (la web tiene reCAPTCHA y un máximo de 20 ficheros por cesta).
+- **Licencia:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), según la [licencia de productos del IGN](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf) (Orden FOM/2807/2015).
+- **Atribución:** «Obra derivada de PNOA 2024 CC-BY scne.es», visible junto al mapa. Si se publica un conjunto de datos derivado, la misma frase va en sus metadatos.
+- **En el repositorio:** nada; los ficheros se quedan en `data/lidar/pnoa-2024/`.
 
 ## EMT Madrid: autobuses (MobilityLabs)
 
