@@ -164,3 +164,6 @@ Surgen durante el análisis y se trasladarán a `docs/viability.md`.
   - Desde 3 min: aviso de "datos con retraso", con los trenes congelados y en gris.
   - A los 10 min: aviso de "Conexión perdida con Renfe" y se retiran los trenes.
   - Motivo: el 09/11/2026 Madrid desapareció 32 s del feed mientras el resto seguía; publicar ese vacío haría parpadear la red entera. Coincide con las reglas de frescura del proyecto (3 min dudoso, 10 min desaparece).
+- **Trenes sobre las vías reales mediante referenciación lineal.** Los trazados de Renfe se apartan de las vías de OpenStreetMap en algunos tramos (percentil 95 de 42 m dentro de la M-30, hasta 258 m en la C5). En la v1, el recorrido de cada línea será su relación de ruta de OpenStreetMap. La posición de Renfe se traslada como fracción recorrida entre dos estaciones consecutivas, del trazado de Renfe al de OSM.
+  - Descartado: dibujar las vías con el trazado de Renfe (quedarían desplazadas respecto a calles y edificios).
+  - Descartado: pegar el tren a la vía de OSM más cercana (en zonas con muchas vías saltaría a otra línea o a una playa de vías).
