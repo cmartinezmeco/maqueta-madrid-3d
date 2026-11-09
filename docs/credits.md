@@ -23,8 +23,10 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 
 - **Qué:** llegadas a parada en tiempo real (con la posición del autobús), paradas y líneas. En la spec 001 solo se usan unas pocas llamadas de prueba.
 - **Dónde:** [EMT MobilityLabs](https://mobilitylabs.emtmadrid.es/), API `https://openapi.emtmadrid.es`. Requiere una cuenta personal; las credenciales no se publican.
+- **Licencia:** no hay una licencia abierta clara. Lo que rige son las condiciones de uso. El OpenAPI declara "MIT license" sin aclarar a qué se aplica, y según terceros el catálogo de datos la marca como "Other (Not Open)".
 - **Condiciones:** [condiciones de uso](https://mobilitylabs.emtmadrid.es/sip/terms-of-use). Permiten el uso comercial y no comercial, copiar los datos en servidores propios y difundirlos; prohíben manipularlos o falsearlos.
 - **Atribución:** "Powered by EMT de Madrid", con enlace a https://www.emtmadrid.es/. El servicio pide además mencionar "EMT Madrid MobilityLabs" como fuente.
+- **En el repositorio:** una respuesta real de llegadas a parada en `test/fixtures/emt/`, con la fecha en el nombre, para los tests. Contiene solo los campos `code` y `data`, sin datos de la cuenta. El resto de respuestas del sondeo se queda en `data/emt/`, fuera de git.
 
 ## OpenFreeMap: mapa base y edificios
 
