@@ -27,6 +27,7 @@ La API no tiene un endpoint de posiciones de toda la red. Las coordenadas de cad
   - todas las paradas: unas 11.000;
   - unas 5 paradas por sentido y línea: unas 2.300;
   - frente a una cuota de 14 a 104 por minuto (punto 5).
+  - Medido después con la cuenta real (líneas 27 y 34): unas 14 peticiones por línea, incluido un margen para el movimiento de los autobuses. Para 229 líneas son unas **3.200**, la cifra que usa [viability.md](../../viability.md). La estimación de 2.300 se queda corta.
 
 ## 3. GTFS-RT
 - **[V]** La EMT envía posiciones en GTFS-RT a Google Maps desde el 17/03/2025, "para todas las líneas". No se da ninguna URL pública. ([nota de la EMT](https://www.emtmadrid.es/Noticias/Madrid-cuenta-con-la-posicion-de-los-autobuses-de.aspx))

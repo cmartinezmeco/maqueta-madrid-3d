@@ -33,5 +33,8 @@ Formato, frecuencia y particularidades de cada fuente. La licencia y la atribuci
 - API MobilityLabs con cuenta personal (detalle en [la investigación de la spec 001](specs/001-viabilidad/research-emt.md)). Cuota comprobada: 20.000 peticiones al día con la cuenta; la de una app registrada sería mayor, pero aún no se ha podido comprobar.
 - **No hay posiciones de toda la red.** La posición de cada autobús (GeoJSON `[lon, lat]`), su número y su distancia vienen en las llegadas a parada, que devuelven los **2 próximos autobuses** de cada línea. `arrives/all/` devuelve todas las líneas de una parada en una sola petición.
 - Sondeo del 09/11/2026 (líneas 27 y 34, unas 140 peticiones): bastaban de 3 a 5 paradas por sentido para ver todos los autobuses. Con margen para su movimiento, son unas 14 peticiones por línea e instantánea.
+  - Toda la red (229 líneas): unas 3.200 peticiones por instantánea. Es una estimación a partir de solo 2 líneas.
   - Con 20.000 al día: ninguna línea con una instantánea por minuto, 1 línea cada 2 min y 4 líneas cada 5 min.
+  - Ni con la cuota de una app aprobada (150.000 al día según terceros, unas 104 por minuto) se llegaría a toda la red.
+- Las credenciales de la app devuelven el código 84 mientras está pendiente de moderación; `tools/emt/probe.py` lo avisa y usa la cuota de la cuenta.
 - Hay que comprobar siempre el campo `code` del JSON: la API responde HTTP 200 también con errores.
