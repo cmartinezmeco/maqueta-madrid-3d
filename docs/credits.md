@@ -18,3 +18,10 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 - **Licencia:** [ODbL 1.0](https://www.openstreetmap.org/copyright). Una base de datos derivada que se publique debe ir también con ODbL.
 - **Atribución:** "© OpenStreetMap contributors", con enlace a https://www.openstreetmap.org/copyright.
 - **En el repositorio:** nada; la descarga se queda en `data/osm/`.
+
+## EMT Madrid: autobuses (MobilityLabs)
+
+- **Qué:** llegadas a parada en tiempo real (con la posición del autobús), paradas y líneas. En la spec 001 solo se usan unas pocas llamadas de prueba.
+- **Dónde:** [EMT MobilityLabs](https://mobilitylabs.emtmadrid.es/), API `https://openapi.emtmadrid.es`. Requiere una cuenta personal; las credenciales no se publican.
+- **Condiciones:** [condiciones de uso](https://mobilitylabs.emtmadrid.es/sip/terms-of-use). Permiten el uso comercial y no comercial, copiar los datos en servidores propios y difundirlos; prohíben manipularlos o falsearlos.
+- **Atribución:** "Powered by EMT de Madrid", con enlace a https://www.emtmadrid.es/. El servicio pide además mencionar "EMT Madrid MobilityLabs" como fuente.

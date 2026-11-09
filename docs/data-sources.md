@@ -27,3 +27,11 @@ Formato, frecuencia y particularidades de cada fuente. La licencia y la atribuci
 - La marca de tiempo de cada tren se renueva con cada publicación (cada 20 s), pero sus coordenadas no siempre: en los trenes en marcha cambian cada 39 s de mediana, y el 10 % tarda más de 3 min.
 - Los trenes en marcha están de mediana a 1,2 km de la parada que indica `stop_id`; los que llegan o están parados, a menos de 30 m.
 - **Trazados de Renfe frente a las vías reales (OpenStreetMap, rectángulo de la M-30, 09/11/2026):** cada 10 m de trazado, la vía de OSM más cercana está a 1,9 m de mediana; el 83 % de los puntos queda a 15 m o menos, el percentil 95 está en 42 m y el máximo en 258 m (C5). La C1 es la más fiel (máximo 9 m) y la C5 la que más se aparta (percentil 95: 162 m).
+
+## EMT Madrid (autobuses)
+
+- API MobilityLabs con cuenta personal (detalle en [la investigación de la spec 001](specs/001-viabilidad/research-emt.md)). Cuota comprobada: 20.000 peticiones al día con la cuenta; la de una app registrada sería mayor, pero aún no se ha podido comprobar.
+- **No hay posiciones de toda la red.** La posición de cada autobús (GeoJSON `[lon, lat]`), su número y su distancia vienen en las llegadas a parada, que devuelven los **2 próximos autobuses** de cada línea. `arrives/all/` devuelve todas las líneas de una parada en una sola petición.
+- Sondeo del 09/11/2026 (líneas 27 y 34, unas 140 peticiones): bastaban de 3 a 5 paradas por sentido para ver todos los autobuses. Con margen para su movimiento, son unas 14 peticiones por línea e instantánea.
+  - Con 20.000 al día: ninguna línea con una instantánea por minuto, 1 línea cada 2 min y 4 líneas cada 5 min.
+- Hay que comprobar siempre el campo `code` del JSON: la API responde HTTP 200 también con errores.

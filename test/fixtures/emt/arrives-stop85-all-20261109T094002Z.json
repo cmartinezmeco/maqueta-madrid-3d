@@ -1,0 +1,261 @@
+{
+ "code": "00",
+ "data": [
+  {
+   "Arrive": [
+    {
+     "line": "C2",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "CIRCULAR 2",
+     "deviation": 0,
+     "bus": 5524,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.701775146923852,
+       40.40501514260517
+      ]
+     },
+     "estimateArrive": 309,
+     "DistanceBus": 267,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "34",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "CIBELES",
+     "deviation": 0,
+     "bus": 552,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.716458983584442,
+       40.397231365567244
+      ]
+     },
+     "estimateArrive": 333,
+     "DistanceBus": 1196,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "119",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ATOCHA",
+     "deviation": 0,
+     "bus": 219,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.714652166130338,
+       40.39797228062158
+      ]
+     },
+     "estimateArrive": 472,
+     "DistanceBus": 1537,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "36",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ATOCHA",
+     "deviation": 0,
+     "bus": 754,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.719820619188537,
+       40.407498759176654
+      ]
+     },
+     "estimateArrive": 554,
+     "DistanceBus": 2002,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "C03",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ARGÜELLES",
+     "deviation": 0,
+     "bus": 160,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.711247067761187,
+       40.406331116752256
+      ]
+     },
+     "estimateArrive": 572,
+     "DistanceBus": 988,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "27",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "PLAZA CASTILLA",
+     "deviation": 0,
+     "bus": 576,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.692406522335416,
+       40.40849506705908
+      ]
+     },
+     "estimateArrive": 640,
+     "DistanceBus": 1120,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "41",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ATOCHA",
+     "deviation": 0,
+     "bus": 779,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.7206212725871475,
+       40.415160418029295
+      ]
+     },
+     "estimateArrive": 796,
+     "DistanceBus": 2718,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "C2",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "CIRCULAR 2",
+     "deviation": 0,
+     "bus": 5528,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.7156088368132023,
+       40.408191578229946
+      ]
+     },
+     "estimateArrive": 909,
+     "DistanceBus": 1150,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "34",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "CIBELES",
+     "deviation": 0,
+     "bus": 564,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.747537208421655,
+       40.378530037961305
+      ]
+     },
+     "estimateArrive": 1259,
+     "DistanceBus": 5106,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "27",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "PLAZA CASTILLA",
+     "deviation": 0,
+     "bus": 542,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.6892638291130657,
+       40.43544169369546
+      ]
+     },
+     "estimateArrive": 1360,
+     "DistanceBus": 4009,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "C03",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ARGÜELLES",
+     "deviation": 0,
+     "bus": 162,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.694849106580044,
+       40.42711098961041
+      ]
+     },
+     "estimateArrive": 1652,
+     "DistanceBus": 4397,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "119",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ATOCHA",
+     "deviation": 0,
+     "bus": 245,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.732799004632767,
+       40.40232712260594
+      ]
+     },
+     "estimateArrive": 1723,
+     "DistanceBus": 5815,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "36",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ATOCHA",
+     "deviation": 0,
+     "bus": 805,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.7546243808967024,
+       40.40028579461739
+      ]
+     },
+     "estimateArrive": 1760,
+     "DistanceBus": 6065,
+     "positionTypeBus": "0"
+    },
+    {
+     "line": "41",
+     "stop": "85",
+     "isHead": "False",
+     "destination": "ATOCHA",
+     "deviation": 0,
+     "bus": 819,
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -3.732687946539025,
+       40.42902142391653
+      ]
+     },
+     "estimateArrive": 2039,
+     "DistanceBus": 6262,
+     "positionTypeBus": "0"
+    }
+   ]
+  }
+ ]
+}
