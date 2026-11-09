@@ -24,9 +24,9 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 19, 39 · RNF: 9, 10
   Hecho cuando: tests en verde; hay una cifra de frescura real de coordenadas y una distribución de distancias Renfe–OSM por línea.
 
-- [ ] **T5. Núcleo de la ingesta y medición de CPU.** `ingest/` en TypeScript: `buildSnapshot` con tests y el banco de medida sobre la captura.
+- [ ] **T5. Núcleo de la ingesta y medición de CPU.** `ingest/` en TypeScript: `buildSnapshot` con tests (pasará al navegador), lector de cabecera y `checkFeed` con tests, y el banco de medida de la ingesta sin decodificar sobre la captura.
   RF: 13, 24–26 · RNF: 9
-  Hecho cuando: tests en verde; el banco da mediana, p95 y máximo sobre ≥ 500 instantáneas, incluido el 1 % más grande, y el tamaño de la instantánea de Madrid.
+  Hecho cuando: tests en verde; el banco da mediana, p95 y máximo en caliente y en frío sobre ≥ 500 ciclos, incluido el 1 % más grande, y el tamaño de lo que descarga un visitante.
 
 - [ ] **T6. Investigación y alta en la EMT.** Informe del researcher (endpoints, posiciones, límites, licencia); guía de alta para Carlos; `.env` local.
   RF: 27–29 · RNF: 2
@@ -36,7 +36,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 27–31 · RNF: 2
   Hecho cuando: hay respuestas reales guardadas y una respuesta clara a si hay posiciones, cuántas peticiones harían falta y si caben en el límite gratuito.
 
-- [ ] **T8. Escena 3D y medidor.** `prototype/scene/`: mapa con edificios dentro de la M-30, 100 trenes de prueba, medidor con `fpsStats` probado; acceso desde el móvil por la Wi-Fi; créditos de OpenStreetMap.
+- [ ] **T8. Escena 3D y medidor.** `prototype/scene/`: mapa con edificios dentro de la M-30, 100 trenes de prueba, decodificación de feeds reales en un Web Worker, medidor con `fpsStats` probado; acceso desde el móvil por la Wi-Fi; créditos de OpenStreetMap.
   RF: 32–34 · RNF: 10
   Hecho cuando: tests del medidor en verde; la escena se abre en el Vivo Y28 y el medidor muestra resultados.
 

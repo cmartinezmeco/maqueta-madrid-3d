@@ -1,6 +1,6 @@
 # 001 · Análisis de viabilidad
 
-Estado: aprobada · v5 (hueco de Madrid, frescura de coordenadas y vías de OSM) · Fase 0 (antes de la v1)
+Estado: aprobada · v6 (ingesta sin decodificar) · Fase 0 (antes de la v1)
 
 ## Contexto y objetivo
 
@@ -63,7 +63,7 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 ### Pregunta 1: feed de Renfe
 
 - **RF-12.** EL SISTEMA calculará, para cada feed, el tamaño por instantánea (mínimo, mediana, percentil 95 y máximo) del feed completo y de la parte de Madrid.
-- **RF-13.** EL SISTEMA dará veredicto "sí" en **tamaño** SI el máximo de la instantánea de Madrid que leerían los visitantes no supera 200 KB.
+- **RF-13.** EL SISTEMA dará veredicto "sí" en **tamaño** SI el máximo de lo que descarga un visitante en cada actualización (los feeds de posiciones y de viajes tal cual, comprimidos para la transferencia) no supera 200 KB. Como referencia, se informará también del tamaño que tendría una instantánea solo con Madrid.
 - **RF-14.** EL SISTEMA calculará el intervalo de publicación de los feeds de posiciones y de viajes a partir de su marca de tiempo de origen (no de la hora de descarga), con su distribución por franja.
 - **RF-15.** EL SISTEMA dará veredicto "sí" en **frecuencia** SI la mediana del intervalo de publicación del feed de posiciones, en horario de servicio, es de 60 s o menos.
 - **RF-16.** EL SISTEMA identificará los huecos del feed en los feeds de posiciones y de viajes, y los huecos de Madrid en el de posiciones, e informará de su número, duración, franja y número de veces al día. Fuera del horario de servicio no se cuentan huecos.
@@ -74,8 +74,8 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 - **RF-21.** EL SISTEMA medirá la distancia de cada posición de Madrid al trazado de referencia. Cada par (vehículo, marca de tiempo de la posición) se cuenta una sola vez. Se considera que una posición **cae en la vía** si está a 50 m o menos de cualquier trazado del núcleo; aparte se informa de la distancia al trazado de su propia línea.
 - **RF-22.** EL SISTEMA dará veredicto "sí" en **posiciones** SI al menos el 95 % de las posiciones contadas según RF-21 cae en la vía.
 - **RF-23.** SI una posición no se puede asociar a una línea, o está en una cochera, ENTONCES EL SISTEMA la contará aparte y no la incluirá en el porcentaje de RF-22. Las posiciones fuera de la vía se clasificarán, en lo posible, por causa (estación, error evidente, línea mal asignada, desconocida).
-- **RF-24.** EL SISTEMA medirá el tiempo de CPU de todo el trabajo que haría la ingesta en cada ciclo (leer los feeds, quedarse con Madrid y generar la instantánea que leerán los visitantes) sobre al menos 500 instantáneas, que incluyan el 1 % más grande de la captura. Dará mediana, percentil 95 y máximo.
-- **RF-25.** EL SISTEMA dará veredicto "sí" en **CPU** SI el percentil 95 es de 7 ms o menos y el máximo no supera 10 ms. `docs/viability.md` explicará en qué se diferencia la máquina de medida del servicio de ingesta y cómo se ha tenido en cuenta.
+- **RF-24.** EL SISTEMA medirá el tiempo de CPU del trabajo de la ingesta en cada ciclo (comprobar la cabecera de cada feed y preparar el guardado de sus bytes sin decodificarlos) sobre al menos 500 ciclos, que incluyan el 1 % más grande de la captura. Lo medirá en caliente y en la primera ejecución de un proceso nuevo (en frío), y dará mediana, percentil 95 y máximo.
+- **RF-25.** EL SISTEMA dará veredicto "sí" en **CPU** SI, tanto en caliente como en frío, el percentil 95 es de 7 ms o menos y el máximo no supera 10 ms. `docs/viability.md` explicará en qué se diferencia la máquina de medida del servicio de ingesta y cómo se ha tenido en cuenta.
 - **RF-26.** SI el veredicto de CPU es "no", ENTONCES `docs/viability.md` propondrá al menos una alternativa gratuita y estimará si resolvería el problema.
 
 ### Pregunta 2: API de la EMT
@@ -90,8 +90,8 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 
 - **RF-32.** EL SISTEMA ofrecerá una escena 3D de prueba con los edificios en volumen del interior de la M-30 y unos 100 trenes de prueba moviéndose a la vez, marcados de forma visible como datos de prueba.
 - **RF-33.** CUANDO Carlos abra la escena desde su móvil en la misma red Wi-Fi que el portátil, EL SISTEMA la servirá desde el portátil. La escena puede pedir mapa y edificios a servicios gratuitos de internet; no se despliega nada.
-- **RF-34.** EL SISTEMA mostrará en la escena los fps actuales y permitirá grabar una sesión de 15 s moviendo la cámara. Al terminar mostrará: fps medio, fps del peor tramo de 1 s, tiempo desde que se abre la dirección con la caché vacía hasta ver el primer tren, peso total descargado y, si el navegador la expone, la memoria usada (si no, "no disponible").
-- **RF-35.** EL SISTEMA dará veredicto "sí" en **3D** SI, en 3 sesiones según RF-34 en el Vivo Y28, sin ahorro de energía y con más del 50 % de batería, la mediana de los fps medios es de 30 o más y ninguna sesión tiene un tramo de 1 s por debajo de 24 fps.
+- **RF-34.** EL SISTEMA mostrará en la escena los fps actuales y permitirá grabar una sesión de 15 s moviendo la cámara. Al terminar mostrará: fps medio, fps del peor tramo de 1 s, tiempo desde que se abre la dirección con la caché vacía hasta ver el primer tren, peso total descargado y, si el navegador la expone, la memoria usada (si no, "no disponible"). Durante la sesión, la escena decodificará en segundo plano feeds reales de la captura al ritmo de publicación (cada 20 s) y mostrará cuánto tarda cada decodificación.
+- **RF-35.** EL SISTEMA dará veredicto "sí" en **3D** SI, en 3 sesiones según RF-34 en el Vivo Y28, sin ahorro de energía, con más del 50 % de batería y con la decodificación de RF-34 en marcha, la mediana de los fps medios es de 30 o más y ninguna sesión tiene un tramo de 1 s por debajo de 24 fps.
 - **RF-36.** SI el veredicto de 3D es "no", ENTONCES EL SISTEMA medirá al menos una variante más ligera (menos área de edificios, menos trenes o menos efectos) para saber hasta dónde llega el móvil.
 
 ### Resultado
@@ -149,6 +149,8 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 - MEMORY.md recoge las respuestas a las tres dudas abiertas y la arquitectura definitiva en "Decisiones tomadas".
 
 ## Dudas resueltas
+
+- Arquitectura de la ingesta (09/11/2026): el servicio de ingesta no decodifica los feeds; guarda los bytes tal cual tras comprobar su cabecera, y la decodificación se hace en el navegador. Motivo: generar la instantánea de Madrid costaba ~16 ms de CPU en frío frente a un límite de 10 ms, y lo previsible es que cada ejecución programada arranque en frío ([research-cloudflare.md](research-cloudflare.md)).
 
 Ver [research-renfe.md](research-renfe.md).
 

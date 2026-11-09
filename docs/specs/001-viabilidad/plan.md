@@ -76,16 +76,16 @@ RF: 12–23, 37. RNF: 4, 5, 7, 9.
 
 ## 3. CPU de la ingesta (`ingest/`)
 
-Archivos:
-- `ingest/src/snapshot.ts`: función pura `buildSnapshot(vehiclePositions, tripUpdates, alerts, now) -> Snapshot`. Decodifica, filtra Madrid y produce la instantánea compacta.
-- `ingest/bench/cpu.ts`: recorre al menos 500 juegos de instantáneas de la captura, incluido el 1 % más grande, y mide con `process.cpuUsage()` y `performance.now()`. Saca mediana, p95 y máximo (RF-24).
+**Cambio del 09/11/2026:** la ingesta no decodifica. Generar la instantánea de Madrid costaba ~1 ms en caliente, pero ~16 ms en la primera llamada de un proceso nuevo (JIT y preparación de protobufjs), y es previsible que cada ejecución programada arranque en frío ([research-cloudflare.md](research-cloudflare.md)).
 
-Formato de instantánea propuesto, solo para medir (no es el formato definitivo de la v1): JSON con `generatedAt`, `sourceTimestamp` y una lista de trenes `{id, line, lat, lon, ts, status, stopId, delay?}`, con las coordenadas redondeadas a 5 decimales (≈1 m). Su tamaño es el que se usa en RF-13.
+- `ingest/src/header.ts`: `readHeaderTimestamp(bytes)`, el mismo lector mínimo de cabecera que la captura, en TypeScript. Función pura.
+- `ingest/src/passthrough.ts`: `checkFeed(bytes, now)`. Decide si un feed se publica: legible, con marca de tiempo, que no vaya hacia atrás respecto a la anterior y que no esté en el futuro. Devuelve qué guardar (bytes y metadatos) sin tocar el contenido.
+- `ingest/bench/cpu.ts`: mide `checkFeed` de los tres feeds por ciclo, en caliente (por lotes) y en frío (procesos nuevos), sobre ≥ 500 ciclos de la captura.
+- `ingest/src/snapshot.ts` (`buildSnapshot`) se conserva y pasará a la web: es la lógica que hará el navegador. Su coste en el móvil se mide en la escena 3D (T8/T9).
 
-Decodificador: `gtfs-realtime-bindings` de npm, basado en `protobufjs`.
-Alternativa (no descartada, en reserva): un decodificador propio que solo lea los campos necesarios. Se prueba únicamente si la primera opción no cabe en 10 ms (RF-26).
+Descartado: generar la instantánea de Madrid en el Worker (no cabe en frío) y un decodificador propio en el Worker (más código delicado para un problema que desaparece si no se decodifica).
 
-El portátil no es el servicio de ingesta. En `docs/viability.md` se anotará la CPU del portátil y se aplicará un margen conservador de ×2 sobre lo medido antes de compararlo con el límite (RF-25). Verificar en el servicio real queda para la v1, cuando se monte.
+El portátil no es el servicio de ingesta: se aplica un margen ×2 a lo medido y se confirmará desplegado al empezar la v1, con los registros de CPU por invocación del plan gratuito.
 
 RF: 13, 24–26. RNF: 9.
 
@@ -103,6 +103,7 @@ RF: 27–31. RNF: 2.
 - Vite + TypeScript + MapLibre GL JS + deck.gl.
 - Mapa base y edificios en 3D (extrusión por altura) de **OpenFreeMap**: teselas vectoriales gratuitas de OpenStreetMap, sin clave ni cuenta. Se limita la vista al interior de la M-30.
 - 100 trenes de prueba: cajas que recorren trazados reales del GTFS estático a velocidad constante, con un cartel visible "DATOS DE PRUEBA" (RF-32, principio 3).
+- Un Web Worker decodifica cada 20 s un juego real de feeds de la captura con `buildSnapshot` y la escena muestra cuánto tarda (RF-34).
 - Medidor propio: fps instantáneo, grabación de 15 s, peor tramo de 1 s, tiempo hasta el primer tren, peso descargado (`performance.getEntriesByType('resource')`) y memoria si existe `performance.memory`. Si no, se muestra "no disponible" (RF-34).
 - Para abrirla desde el móvil: `vite --host`, por la Wi-Fi de casa (RF-33). En WSL hará falta redirigir el puerto desde Windows; lo dejo explicado en la tarea.
 - La lógica del medidor (`fpsStats(frameTimes)`) es una función pura con tests en Vitest. El resto de la escena no lleva tests, porque es desechable.
