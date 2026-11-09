@@ -262,3 +262,74 @@ def odd_timestamps(positions: pl.DataFrame, max_age_s: int = GONE_S) -> pl.DataF
         .otherwise(None)
     )
     return positions.with_columns(reason.alias("reason")).filter(pl.col("reason").is_not_null())
+
+
+# --- service hours and Madrid dropouts ---------------------------------------
+
+SERVICE_START = 5 * 60 + 30  # 05:30
+SERVICE_END = 30  # 00:30 of the next calendar day
+
+
+def with_in_service(df: pl.DataFrame, column: str, out: str = "in_service") -> pl.DataFrame:
+    """Flag rows inside the fixed service hours (05:30 to 00:30, Madrid time)."""
+    col = pl.col(column)
+    dtype = df.schema[column]
+    if dtype.is_integer():
+        col = pl.from_epoch(col, time_unit="s").dt.replace_time_zone("UTC")
+    elif getattr(dtype, "time_zone", None) is None:
+        col = col.dt.replace_time_zone("UTC")
+    local = col.dt.convert_time_zone(MADRID_TZ)
+    minutes = local.dt.hour().cast(pl.Int32) * 60 + local.dt.minute().cast(pl.Int32)
+    return df.with_columns(((minutes >= SERVICE_START) | (minutes < SERVICE_END)).alias(out))
+
+
+def madrid_dropouts(snapshots: pl.DataFrame, gaps: pl.DataFrame) -> pl.DataFrame:
+    """Runs of position snapshots with no Madrid vehicle during service hours.
+
+    `snapshots` has one row per distinct snapshot: `header_ts` and `madrid_count`.
+    A dropout lasts from its first empty snapshot to the next snapshot after it;
+    `closed` is False if the capture ended while it was still empty.
+    """
+    flagged = (
+        with_in_service(snapshots.sort("header_ts"), "header_ts")
+        .with_columns(
+            ((pl.col("madrid_count") == 0) & pl.col("in_service")).alias("empty"),
+            pl.col("header_ts").shift(-1).alias("next_ts"),
+        )
+        .with_columns((pl.col("empty") != pl.col("empty").shift(1)).fill_null(True).cum_sum().alias("run"))
+    )
+    runs = (
+        flagged.filter(pl.col("empty"))
+        .group_by("run")
+        .agg(
+            pl.col("header_ts").min().alias("start_ts"),
+            pl.col("header_ts").max().alias("last_empty_ts"),
+            pl.col("next_ts").last().alias("next_ts"),
+            pl.len().alias("snapshots"),
+        )
+        .with_columns(
+            pl.col("next_ts").is_not_null().alias("closed"),
+            pl.coalesce("next_ts", "last_empty_ts").alias("end_ts"),
+        )
+        .with_columns((pl.col("end_ts") - pl.col("start_ts")).alias("duration_s"))
+        .sort("start_ts")
+    )
+    overlap = _overlaps_any(runs["start_ts"].to_numpy(), runs["end_ts"].to_numpy(), gaps)
+    return runs.with_columns(pl.Series("observed", ~overlap)).select(
+        "start_ts", "end_ts", "duration_s", "snapshots", "closed", "observed"
+    )
+
+
+def union_seconds(starts, ends) -> int:
+    """Total length covered by a set of intervals, counting overlaps once."""
+    total, current_start, current_end = 0, None, None
+    for start, end in sorted(zip(starts, ends)):
+        if current_end is None or start > current_end:
+            if current_end is not None:
+                total += current_end - current_start
+            current_start, current_end = start, end
+        else:
+            current_end = max(current_end, end)
+    if current_end is not None:
+        total += current_end - current_start
+    return int(total)

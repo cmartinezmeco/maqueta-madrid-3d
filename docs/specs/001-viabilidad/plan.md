@@ -57,6 +57,8 @@ Funciones puras en `analysis/` (Python), probadas con pytest:
 - `time_band(ts_utc) -> "punta" | "valle" | "noche"`: con la zona Europe/Madrid y laborables (RNF-5).
 - `is_madrid(trip_id, route_id) -> bool`: prefijo `10` del núcleo, contrastado con `route_short_name` C-1…C-10 del GTFS estático.
 - `publication_intervals(header_ts) -> Series` y `feed_gaps(intervals, band, in_service)` (RF-14, RF-16).
+- `with_in_service(df, col)`: horario de servicio fijo de 5:30 a 0:30, hora de Madrid.
+- `madrid_dropouts(snapshots)`: rachas de instantáneas de posiciones sin vehículos de Madrid dentro del horario de servicio (hueco de Madrid, RF-16).
 - `vehicle_staleness(positions)`: intervalos por vehículo, umbrales de 3 y 10 min, fin de servicio a los 30 min (RF-19).
 - `odd_timestamps(positions)` (RF-20).
 - `distance_to_shapes(points, shapes)`: proyección local a metros (equirectangular centrada en Madrid, error despreciable a esta escala) y distancia punto-segmento vectorizada con NumPy (RF-21–23).

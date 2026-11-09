@@ -259,3 +259,74 @@ def test_odd_timestamps_future_and_too_old():
         "old": "too_old",
         "missing": "missing",
     }
+
+
+# --- service hours and Madrid dropouts ---------------------------------------
+
+from analysis.metrics import madrid_dropouts, union_seconds, with_in_service  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "when, expected",
+    [
+        (utc(2026, 11, 9, 4, 29), False),  # 05:29 Madrid
+        (utc(2026, 11, 9, 4, 30), True),  # 05:30
+        (utc(2026, 11, 9, 22, 0), True),  # 23:00
+        (utc(2026, 11, 9, 23, 29), True),  # 00:29 next day: still the same service day
+        (utc(2026, 11, 9, 23, 30), False),  # 00:30
+        (utc(2026, 7, 6, 3, 30), True),  # 05:30 in summer time
+    ],
+)
+def test_service_hours_are_fixed_by_the_clock(when, expected):
+    df = with_in_service(pl.DataFrame({"t": [int(when.timestamp())]}), "t")
+    assert df["in_service"].to_list() == [expected]
+
+
+def snapshots_frame(start, counts, step=20):
+    return pl.DataFrame({"header_ts": [start + step * i for i in range(len(counts))],
+                         "madrid_count": counts})
+
+
+NO_GAPS = pl.DataFrame(schema={"gap_start": pl.Datetime("us", "UTC"),
+                               "gap_end": pl.Datetime("us", "UTC"), "duration_s": pl.Int64})
+
+
+def test_madrid_dropout_like_the_one_seen_on_9_november():
+    start = ts(2026, 11, 9, 8, 32, 30)  # 09:32:30 Madrid
+    drops = madrid_dropouts(snapshots_frame(start, [70, 72, 0, 0, 71, 70]), NO_GAPS)
+    assert drops.height == 1
+    row = drops.row(0, named=True)
+    assert row["start_ts"] == start + 40
+    assert row["end_ts"] == start + 80
+    assert row["duration_s"] == 40
+    assert row["snapshots"] == 2
+    assert row["closed"] is True
+    assert row["observed"] is True
+
+
+def test_empty_madrid_at_night_is_not_a_dropout():
+    start = ts(2026, 11, 10, 1, 0)  # 02:00 Madrid
+    assert madrid_dropouts(snapshots_frame(start, [0, 0, 0]), NO_GAPS).height == 0
+
+
+def test_dropout_still_open_at_end_of_capture():
+    start = ts(2026, 11, 9, 10, 0)
+    drops = madrid_dropouts(snapshots_frame(start, [70, 0, 0]), NO_GAPS)
+    assert drops["closed"].to_list() == [False]
+    assert drops["duration_s"].to_list() == [20]
+
+
+def test_dropout_spanning_a_capture_gap_is_not_observed():
+    start = ts(2026, 11, 9, 10, 0)
+    gaps = pl.DataFrame({
+        "gap_start": [datetime.fromtimestamp(start + 25, timezone.utc)],
+        "gap_end": [datetime.fromtimestamp(start + 35, timezone.utc)],
+        "duration_s": [10],
+    })
+    drops = madrid_dropouts(snapshots_frame(start, [70, 0, 70]), gaps)
+    assert drops["observed"].to_list() == [False]
+
+
+def test_union_seconds_does_not_count_overlaps_twice():
+    assert union_seconds([0, 5, 30], [10, 20, 40]) == 30
+    assert union_seconds([], []) == 0

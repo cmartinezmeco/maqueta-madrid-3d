@@ -1,6 +1,6 @@
 # 001 · Análisis de viabilidad
 
-Estado: borrador v3 · Fase 0 (antes de la v1)
+Estado: aprobada · v4 (añade el hueco de Madrid) · Fase 0 (antes de la v1)
 
 ## Contexto y objetivo
 
@@ -37,9 +37,10 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 
 - **Madrid:** los vehículos, viajes y avisos de las líneas del núcleo de Cercanías Madrid, estén donde estén (incluidos tramos fuera de la Comunidad). Otros servicios de Renfe no cuentan, aunque circulen por la Comunidad.
 - **Franjas horarias** (hora de Madrid): *punta* son los laborables de 7:00 a 9:30 y de 17:00 a 20:00; *noche*, de 0:00 a 5:30; *valle*, el resto.
-- **Horario de servicio:** los periodos en que hay al menos un vehículo de Madrid en el feed.
+- **Horario de servicio:** de 5:30 a 0:30, hora de Madrid, todos los días. Se fija por la hora y no por el contenido del feed, para que un feed sin trenes de Madrid no se confunda con el fin del servicio.
 - **Intervalo de publicación:** el tiempo entre dos cambios consecutivos de la marca de tiempo de origen de un feed.
 - **Hueco del feed:** intervalo, dentro del horario de servicio y con descargas correctas, en que la marca de tiempo de origen no avanza durante más del doble de la mediana del intervalo de publicación de esa franja.
+- **Hueco de Madrid:** periodo, dentro del horario de servicio y con descargas correctas, en que el feed de posiciones avanza con normalidad pero no trae ningún vehículo de Madrid. Va desde la primera instantánea vacía hasta la siguiente con vehículos de Madrid. (Observado el 09/11/2026 a las 9:33: 32 s sin ningún tren de Madrid mientras los demás núcleos seguían en el feed.)
 - **Hueco de captura:** intervalo en que no hubo descargas (portátil apagado o suspendido, sin red, script detenido). No dice nada del feed.
 - **Instantánea:** el contenido de un feed en una descarga.
 
@@ -65,8 +66,8 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 - **RF-13.** EL SISTEMA dará veredicto "sí" en **tamaño** SI el máximo de la instantánea de Madrid que leerían los visitantes no supera 200 KB.
 - **RF-14.** EL SISTEMA calculará el intervalo de publicación de los feeds de posiciones y de viajes a partir de su marca de tiempo de origen (no de la hora de descarga), con su distribución por franja.
 - **RF-15.** EL SISTEMA dará veredicto "sí" en **frecuencia** SI la mediana del intervalo de publicación del feed de posiciones, en horario de servicio, es de 60 s o menos.
-- **RF-16.** EL SISTEMA identificará los huecos del feed en los feeds de posiciones y de viajes e informará de su número, duración y franja. Fuera del horario de servicio no se cuentan huecos.
-- **RF-17.** EL SISTEMA dará veredicto "sí" en **huecos** SI el tiempo total en hueco del feed de posiciones no supera el 5 % del horario de servicio capturado.
+- **RF-16.** EL SISTEMA identificará los huecos del feed en los feeds de posiciones y de viajes, y los huecos de Madrid en el de posiciones, e informará de su número, duración, franja y número de veces al día. Fuera del horario de servicio no se cuentan huecos.
+- **RF-17.** EL SISTEMA dará veredicto "sí" en **huecos** SI el tiempo total en hueco del feed o en hueco de Madrid del feed de posiciones (sin contar dos veces lo que se solape) no supera el 5 % del horario de servicio capturado.
 - **RF-18.** Para el feed de avisos, EL SISTEMA medirá solo el tamaño, el número de avisos de Madrid y cada cuánto cambia su contenido; no se le aplican los requisitos de huecos.
 - **RF-19.** EL SISTEMA medirá, por vehículo de Madrid, cuánto tiempo pasa entre actualizaciones de su posición, usando la marca de tiempo del propio vehículo respecto a la de la cabecera, y contará cuántas veces supera 3 minutos (dato dudoso) y 10 minutos (dato que desaparecería). No cuenta como desaparición el fin de servicio: un vehículo que deja de aparecer y no vuelve en 30 minutos.
 - **RF-20.** EL SISTEMA contará aparte las posiciones con marca de tiempo posterior a la de la cabecera o anterior a ella en más de 10 minutos, y las excluirá del resto de cálculos de posición.

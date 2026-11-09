@@ -12,7 +12,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 10 (filtro Madrid), 21 · RNF: 3, 10
   Hecho cuando: hay muestras con fecha en el nombre; está documentado qué líneas tienen trazado (y, si falta alguna, la decisión sobre OpenStreetMap).
 
-- [ ] **T3. Análisis: tamaño, frecuencia y huecos.** Funciones `load_log`, `capture_gaps`, `time_band`, `is_madrid`, `publication_intervals`, `feed_gaps`, `vehicle_staleness`, `odd_timestamps`, con sus tests.
+- [x] **T3. Análisis: tamaño, frecuencia y huecos.** Funciones `load_log`, `capture_gaps`, `time_band`, `is_madrid`, `publication_intervals`, `feed_gaps`, `vehicle_staleness`, `vehicle_absences`, `odd_timestamps`, `with_in_service`, `madrid_dropouts` y `union_seconds`, con sus tests.
   RF: 12, 14, 16, 18–20 · RNF: 4, 5, 9
   Hecho cuando: tests en verde con muestras reales y todos los casos límite del plan.
 
