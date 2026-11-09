@@ -1,0 +1,12 @@
+# Créditos y fuentes de datos
+
+Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los datos conservan su propia licencia; la licencia MIT del proyecto cubre solo el código.
+
+## Renfe: Cercanías en tiempo real y horarios
+
+- **Qué:** posiciones de los trenes, actualizaciones de viajes, avisos (GTFS-RT) y horarios de Cercanías (GTFS).
+- **Dónde:** [data.renfe.com](https://data.renfe.com/) · [Ubicación de vehículos](https://data.renfe.com/dataset/ubicacion-vehiculos) · [Horarios de viaje](https://data.renfe.com/dataset/horarios-viaje-cercanias) · [Incidencias y avisos](https://data.renfe.com/dataset/incidencias-avisos) · [Horarios de Cercanías](https://data.renfe.com/dataset/horarios-cercanias)
+- **Licencia:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), según cada dataset, y las [condiciones de reutilización](https://data.renfe.com/legal) del portal.
+- **Atribución:** "Origen de los datos: Renfe Operadora", con la fecha de última actualización de los datos cuando se muestren.
+- **Condiciones a respetar:** no desnaturalizar la información, no sugerir que Renfe respalda el proyecto y no eliminar los metadatos de fecha y condiciones.
+- **En el repositorio:** algunas instantáneas reales en `test/fixtures/renfe/`, con la fecha de captura en el nombre, para los tests.
