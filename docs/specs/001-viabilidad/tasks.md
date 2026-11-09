@@ -16,7 +16,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 12, 14, 16, 18–20 · RNF: 4, 5, 9
   Hecho cuando: tests en verde con muestras reales y todos los casos límite del plan.
 
-- [ ] **T4. Análisis: posiciones en la vía.** `distance_to_shapes` y su clasificación por causa, con tests.
+- [x] **T4. Análisis: posiciones en la vía.** `distance_to_shapes` y su clasificación por causa, con tests.
   RF: 21–23 · RNF: 9
   Hecho cuando: tests en verde, incluidos un punto sobre la vía, uno a 49 m, uno a 51 m, uno sin línea y uno repetido.
 
