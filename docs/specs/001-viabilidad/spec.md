@@ -1,6 +1,6 @@
 # 001 · Análisis de viabilidad
 
-Estado: aprobada · v4 (añade el hueco de Madrid) · Fase 0 (antes de la v1)
+Estado: aprobada · v5 (hueco de Madrid, frescura de coordenadas y vías de OSM) · Fase 0 (antes de la v1)
 
 ## Contexto y objetivo
 
@@ -69,7 +69,7 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 - **RF-16.** EL SISTEMA identificará los huecos del feed en los feeds de posiciones y de viajes, y los huecos de Madrid en el de posiciones, e informará de su número, duración, franja y número de veces al día. Fuera del horario de servicio no se cuentan huecos.
 - **RF-17.** EL SISTEMA dará veredicto "sí" en **huecos** SI el tiempo total en hueco del feed o en hueco de Madrid del feed de posiciones (sin contar dos veces lo que se solape) no supera el 5 % del horario de servicio capturado.
 - **RF-18.** Para el feed de avisos, EL SISTEMA medirá solo el tamaño, el número de avisos de Madrid y cada cuánto cambia su contenido; no se le aplican los requisitos de huecos.
-- **RF-19.** EL SISTEMA medirá, por vehículo de Madrid, cuánto tiempo pasa entre actualizaciones de su posición, usando la marca de tiempo del propio vehículo respecto a la de la cabecera, y contará cuántas veces supera 3 minutos (dato dudoso) y 10 minutos (dato que desaparecería). No cuenta como desaparición el fin de servicio: un vehículo que deja de aparecer y no vuelve en 30 minutos.
+- **RF-19.** EL SISTEMA medirá, por vehículo de Madrid, cuánto tiempo pasa entre actualizaciones de su posición, usando la marca de tiempo del propio vehículo respecto a la de la cabecera, y contará cuántas veces supera 3 minutos (dato dudoso) y 10 minutos (dato que desaparecería). No cuenta como desaparición el fin de servicio: un vehículo que deja de aparecer y no vuelve en 30 minutos. Para los vehículos en marcha (no detenidos en una estación), EL SISTEMA medirá además el tiempo entre cambios reales de sus coordenadas, con los mismos umbrales, porque la marca de tiempo del vehículo se renueva aunque la posición no cambie.
 - **RF-20.** EL SISTEMA contará aparte las posiciones con marca de tiempo posterior a la de la cabecera o anterior a ella en más de 10 minutos, y las excluirá del resto de cálculos de posición.
 - **RF-21.** EL SISTEMA medirá la distancia de cada posición de Madrid al trazado de referencia. Cada par (vehículo, marca de tiempo de la posición) se cuenta una sola vez. Se considera que una posición **cae en la vía** si está a 50 m o menos de cualquier trazado del núcleo; aparte se informa de la distancia al trazado de su propia línea.
 - **RF-22.** EL SISTEMA dará veredicto "sí" en **posiciones** SI al menos el 95 % de las posiciones contadas según RF-21 cae en la vía.
@@ -98,6 +98,7 @@ La pregunta 1 es un análisis exploratorio de datos sobre una captura real del f
 
 - **RF-37.** EL SISTEMA reproducirá todas las cifras y gráficos de la pregunta 1 a partir de la captura, de principio a fin y con un solo comando.
 - **RF-38.** `docs/viability.md` incluirá: el veredicto de cada pieza (tamaño, frecuencia, huecos, posiciones, CPU, EMT y 3D) con las cifras que lo justifican, las limitaciones del análisis (incluida la duración real de la captura), la arquitectura definitiva de la v1 y el plan alternativo para cada "no". Si la EMT no permite redistribuir, el plan alternativo no podrá consistir en que cada visitante consulte la API (principio 2).
+- **RF-39.** EL SISTEMA medirá, dentro de un rectángulo que contiene la M-30, la distancia de los trazados de referencia de Renfe a las vías de OpenStreetMap: distribución por línea y tramo peor. Es una medida informativa, sin veredicto, para decidir en la v1 si los trenes deben dibujarse sobre las vías del mapa base. (Añadido tras observar que Renfe ya sitúa los trenes sobre sus propios trazados.)
 
 ## Requisitos no funcionales
 

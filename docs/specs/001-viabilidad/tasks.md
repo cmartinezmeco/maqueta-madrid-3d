@@ -20,6 +20,10 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 21–23 · RNF: 9
   Hecho cuando: tests en verde, incluidos un punto sobre la vía, uno a 49 m, uno a 51 m, uno sin línea y uno repetido.
 
+- [ ] **T4b. Frescura de coordenadas y vías de OSM.** `position_change_staleness` (tiempo entre cambios reales de coordenadas en marcha) y comparación de los trazados de Renfe con las vías de OpenStreetMap dentro de la M-30, con tests. Créditos de OSM.
+  RF: 19, 39 · RNF: 9, 10
+  Hecho cuando: tests en verde; hay una cifra de frescura real de coordenadas y una distribución de distancias Renfe–OSM por línea.
+
 - [ ] **T5. Núcleo de la ingesta y medición de CPU.** `ingest/` en TypeScript: `buildSnapshot` con tests y el banco de medida sobre la captura.
   RF: 13, 24–26 · RNF: 9
   Hecho cuando: tests en verde; el banco da mediana, p95 y máximo sobre ≥ 500 instantáneas, incluido el 1 % más grande, y el tamaño de la instantánea de Madrid.
