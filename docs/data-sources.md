@@ -1,0 +1,21 @@
+# Fuentes de datos
+
+Formato, frecuencia y particularidades de cada fuente. La licencia y la atribución están en [credits.md](credits.md).
+
+## Renfe Cercanías
+
+### Tiempo real (GTFS-RT)
+
+- Tres feeds en protobuf (y en JSON), sin clave ni registro: `vehicle_positions.pb`, `trip_updates.pb` y `alerts.pb`, en `https://gtfsrt.renfe.com/`.
+- Un único feed para toda España. Madrid se identifica por el prefijo `10` del `trip_id` o del `route_id`.
+- Renfe declara que se actualizan cada 20 s. En la primera captura (09/11/2026), la marca de tiempo de origen avanzaba unos 20 s entre publicaciones.
+- Tamaño observado: unos 33 KB las posiciones, 29 KB los viajes y 42 KB los avisos por instantánea, para toda España.
+- Una muestra de las 09:18 del 09/11/2026 tenía 392 vehículos, de los que 77 eran de Madrid. Los avisos de Madrid se reconocen por el `route_id` de sus entidades afectadas.
+- Particularidades documentadas por terceros: los campos traen espacios de relleno, no hay rumbo, la fecha de `stopTimeUpdate.time` puede venir adelantada 24 h, y solo aparecen en `trip_updates` los trenes que se desvían del horario. Detalle en [la investigación de la spec 001](specs/001-viabilidad/research-renfe.md).
+
+### Horarios (GTFS estático)
+
+- `https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip`: unos 15 MB comprimido y 297 MB descomprimido (casi todo es `stop_times.txt`). Versión analizada: 08/11/2026.
+- Todos los campos llevan espacios de relleno, también los nombres de columna.
+- Líneas de Madrid (`route_type` 2, prefijo `10`): C1, C2, C3, C4, C4a, C4b, C5, C7, C8a, C8b, C9 y C10. No hay C6 en Madrid.
+- **Trazados:** las 12 líneas tienen trazado en `shapes.txt`, uno por sentido (`10_C1` y `10_C1_INV`), y ningún viaje se queda sin trazado. Por eso no hace falta OpenStreetMap para medir las posiciones. Ojo: el detalle varía mucho; la C1 tiene 81 puntos por sentido y la C8a, 1024.

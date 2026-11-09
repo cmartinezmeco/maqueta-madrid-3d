@@ -1,0 +1,8 @@
+# Analysis environment (the capture script needs none of these)
+gtfs-realtime-bindings==3.0.0
+protobuf==7.36.2
+polars==2.1.0
+numpy==2.5.4
+matplotlib==3.11.2
+jupyter==1.1.1
+pytest==9.2.0
