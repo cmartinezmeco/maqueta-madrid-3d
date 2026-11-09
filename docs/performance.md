@@ -36,6 +36,17 @@ Mediciones en dispositivos reales, con fecha y versión, para comparar entre ver
 - Frente a la escena a resolución nativa: unos +5 fps de media y unos +8 en el peor tramo. Dibujar unas 3,5 veces menos píxeles elimina los tirones.
 - Limitaciones: las tres sesiones se hicieron sin recargar la página entre ellas, y la cámara se movió por barrios fuera del centro (también con muchos edificios).
 
+### Variante intermedia: resolución ×1,5 (`?dpr=1.5`), edificios, 100 trenes
+
+| Sesión | fps medio | Peor tramo de 1 s | Memoria JS | Notas |
+|---|---|---|---|---|
+| 1 (11:30) | 41,7 | 32 | 125 MB | Pirámides |
+| 2 (11:31) | 40,5 | 29 | 125 MB | sin recargar; Cementerio Sur, A-42 |
+| 3 (11:31) | 45,6 | 29 | 125 MB | sin recargar; Plaza del Carmen (centro) |
+
+- Mediana del fps medio: **41,7**. Peor tramo de 1 s: **29–32**. **Veredicto: sí.** Visualmente, claramente más nítida que ×1.
+- **Posible sesgo:** las sesiones a resolución nativa fueron las primeras tras abrir la página (mapa aún cargándose); las de ×1 y ×1,5, posteriores y sin recargar, con buena parte del mapa en caché. Pendiente: repetir la resolución nativa con la caché caliente para separar ambos efectos.
+
 ### Conclusión
 
 En un móvil de gama de entrada a media como el Vivo Y28, la escena con edificios en 3D y 100 trenes llega a 30 fps estables **si se dibuja a resolución ×1**. A la resolución nativa (×1,875), la media llega, pero hay tirones de hasta 19 fps al mover la cámara. Para la v1: resolución adaptativa, ×1 en móviles por defecto.
