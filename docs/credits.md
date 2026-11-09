@@ -32,5 +32,9 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 
 - **Qué:** teselas vectoriales y estilo "liberty" (calles, edificios en 3D) para la escena de prueba de la spec 001.
 - **Dónde:** [OpenFreeMap](https://openfreemap.org/), sin cuenta ni clave. Las teselas se piden desde el navegador de quien abre la escena.
-- **Licencia:** los datos son de OpenStreetMap ([ODbL](https://www.openstreetmap.org/copyright)), con esquema de [OpenMapTiles](https://openmaptiles.org/).
-- **Atribución:** "OpenFreeMap © OpenMapTiles Data from OpenStreetMap". El estilo la añade solo en el control de atribución del mapa.
+- **Licencia de los datos:** OpenStreetMap ([ODbL](https://www.openstreetmap.org/copyright)), con esquema de [OpenMapTiles](https://github.com/openmaptiles/openmaptiles) (código BSD, diseño CC BY).
+- **Licencia del estilo:** "liberty" es una variante de [osm-liberty](https://github.com/maputnik/osm-liberty), que deriva de OSM Bright. Según [openfreemap-styles](https://github.com/hyperknot/openfreemap-styles), su código es BSD 3-Clause y su diseño CC BY 4.0.
+- **Recursos del estilo**, servidos por OpenFreeMap: tipografía Noto Sans (SIL Open Font License 1.1), iconos [Maki](https://github.com/mapbox/maki) (CC0 1.0) y relieve de [Natural Earth](https://www.naturalearthdata.com/) (dominio público).
+- **Atribución:** "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", con enlaces a openfreemap.org, openmaptiles.org y openstreetmap.org/copyright. El estilo la añade solo en el control de atribución del mapa, que debe quedar visible también en el móvil.
+- **En el repositorio:** nada. El estilo se carga desde su URL al abrir la página y no se copia; si algún día se copia o se modifica dentro del repositorio, habrá que incluir sus avisos de licencia.
+- **Condiciones:** [condiciones de uso](https://openfreemap.org/tos/). Sin clave ni registro. Es un servicio sin garantías que puede cerrar sin aviso; la alternativa sería alojar las teselas y el estilo, que tienen licencias abiertas.
