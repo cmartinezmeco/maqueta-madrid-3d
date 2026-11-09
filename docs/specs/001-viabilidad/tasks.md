@@ -40,7 +40,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 32–34 · RNF: 10
   Hecho cuando: tests del medidor en verde; la escena se abre en el Vivo Y28 y el medidor muestra resultados.
 
-- [ ] **T9. Medición en el móvil.** 3 sesiones en el Vivo Y28 con las condiciones de RF-35 y, si sale "no", una variante más ligera. Números en `docs/performance.md`.
+- [x] **T9. Medición en el móvil.** 3 sesiones en el Vivo Y28 con las condiciones de RF-35 y, si sale "no", una variante más ligera. Números en `docs/performance.md`.
   RF: 35, 36
   Hecho cuando: hay 3 sesiones anotadas con fecha y un veredicto.
 

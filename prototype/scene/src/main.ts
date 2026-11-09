@@ -6,7 +6,13 @@ import { fpsStats, summarize } from "./metrics.js";
 import { makeTestTrains, trainPosition } from "./trains.js";
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
-const TRAIN_COUNT = 100;
+
+// Lighter variants for RF-36, chosen from the address: ?dpr=1&edificios=no&trenes=50
+const params = new URLSearchParams(location.search);
+const PIXEL_RATIO = params.has("dpr") ? Number(params.get("dpr")) : devicePixelRatio;
+const BUILDINGS = params.get("edificios") !== "no";
+const TRAIN_COUNT = params.has("trenes") ? Number(params.get("trenes")) : 100;
+const VARIANT = `resolución ${PIXEL_RATIO}x · edificios ${BUILDINGS ? "sí" : "no"} · ${TRAIN_COUNT} trenes`;
 const SESSION_MS = 15_000;
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -19,6 +25,7 @@ const map = new MapLibreMap({
   bearing: -20,
   maxBounds: [[-3.76, 40.35], [-3.62, 40.5]], // box around the M-30
   attributionControl: false,
+  pixelRatio: PIXEL_RATIO,
 });
 map.addControl(
   new AttributionControl({
@@ -59,6 +66,7 @@ worker.onmessage = (e: MessageEvent) => {
 
 // --- test trains ----------------------------------------------------------------
 map.on("load", async () => {
+  if (!BUILDINGS && map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", "none");
   const shapes: { id: string; coords: LonLat[] }[] = await (await fetch("/data/shapes.json")).json();
   const paths = shapes.map((s) => buildPath(s.coords)).filter((p) => p.length > 0);
   const trains = makeTestTrains(paths, TRAIN_COUNT, 2026);
@@ -130,6 +138,7 @@ $("measure").addEventListener("click", () => {
       `descargado: ${(transfer.bytes / 1048576).toFixed(1)} MB (+${transfer.unknown} recursos sin tamaño visible)`,
       `memoria JS: ${memoryMb()}`,
       `decodificación: mediana ${fmt(decode.median)} ms, máx. ${fmt(decode.max)} ms (${decode.count} en total, ${inSession} durante la medición)`,
+      `variante: ${VARIANT}`,
       `pantalla: ${innerWidth}×${innerHeight} @${devicePixelRatio}x`,
       `${new Date().toLocaleString("es-ES")}`,
     ].join("\n");
