@@ -36,7 +36,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 27–31 · RNF: 2
   Hecho cuando: hay respuestas reales guardadas y una respuesta clara a si hay posiciones, cuántas peticiones harían falta y si caben en el límite gratuito.
 
-- [ ] **T8. Escena 3D y medidor.** `prototype/scene/`: mapa con edificios dentro de la M-30, 100 trenes de prueba, decodificación de feeds reales en un Web Worker, medidor con `fpsStats` probado; acceso desde el móvil por la Wi-Fi; créditos de OpenStreetMap.
+- [x] **T8. Escena 3D y medidor.** `prototype/scene/`: mapa con edificios dentro de la M-30, 100 trenes de prueba, decodificación de feeds reales en un Web Worker, medidor con `fpsStats` probado; acceso desde el móvil por la Wi-Fi; créditos de OpenStreetMap.
   RF: 32–34 · RNF: 10
   Hecho cuando: tests del medidor en verde; la escena se abre en el Vivo Y28 y el medidor muestra resultados.
 
