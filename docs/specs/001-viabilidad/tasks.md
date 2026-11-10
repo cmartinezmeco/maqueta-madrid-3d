@@ -8,7 +8,7 @@ Cada tarea va en su rama, con los tests primero y un commit al terminar.
   RF: 1–11 · RNF: 3, 5, 6, 10
   Hecho cuando: tests en verde; la prueba manual muestra descargas correctas, "sin cambios", resumen, parada limpia con Ctrl+C y continuación sin sobrescribir; la captura real está en marcha.
 
-- [ ] **T2. Muestras y GTFS estático.** Entorno de Python (`.venv`, `requirements.txt`), descarga del GTFS estático a `data/gtfs/`, comprobación de que C-1 a C-10 tienen trazado, y 3–4 instantáneas reales de muestra en `test/fixtures/renfe/` (incluida una de madrugada).
+- [x] **T2. Muestras y GTFS estático.** Entorno de Python (`.venv`, `requirements.txt`), descarga del GTFS estático a `data/gtfs/`, comprobación de que C-1 a C-10 tienen trazado, y 3–4 instantáneas reales de muestra en `test/fixtures/renfe/` (incluida una de madrugada).
   RF: 10 (filtro Madrid), 21 · RNF: 3, 10
   Hecho cuando: hay muestras con fecha en el nombre; está documentado qué líneas tienen trazado (y, si falta alguna, la decisión sobre OpenStreetMap).
 

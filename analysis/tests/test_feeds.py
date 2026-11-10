@@ -14,6 +14,8 @@ FIXTURES = Path(__file__).resolve().parents[2] / "test" / "fixtures" / "renfe"
 POSITIONS = FIXTURES / "vehicle_positions-20261109T081808Z.pb"
 TRIPS = FIXTURES / "trip_updates-20261109T082642Z.pb"
 ALERTS = FIXTURES / "alerts-20261109T082627Z.pb"
+# 03:39 Madrid time on a strike day; outside service hours the feed is just a header either way.
+NIGHT = FIXTURES / "vehicle_positions-20261110T023939Z.pb"
 
 
 def test_is_madrid_uses_area_prefix_and_ignores_padding():
@@ -104,3 +106,11 @@ def test_size_stats():
     assert stats["max"] == 1000
     assert 40 < stats["p95"] <= 1000
     assert size_stats([]) == {"min": None, "median": None, "p95": None, "max": None}
+
+
+def test_night_snapshot_is_a_header_without_trains():
+    message = decode(NIGHT.read_bytes())
+    assert message.header.timestamp > 0
+    assert len(message.entity) == 0
+    assert position_rows(message) == []
+    assert madrid_bytes(message) == len(NIGHT.read_bytes())  # header only
