@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import gzip
 import json
+from datetime import timezone
 from pathlib import Path
 
 import polars as pl
@@ -65,3 +66,28 @@ def build_tables(root: Path, cache_dir: Path) -> dict[str, pl.DataFrame]:
             df.write_parquet(cache_dir / f"{name}.parquet")
         note.write_text(json.dumps(stamp))
     return {"attempts": attempts, "events": events, **tables}
+
+
+def exclude_windows(tables: dict[str, pl.DataFrame], windows: list[tuple]) -> dict[str, pl.DataFrame]:
+    """Drop every row that falls inside one of the [start, end) windows (aware datetimes).
+
+    Used to keep days with an unrepresentative service (a strike, for instance) out of the
+    metrics. Rows are matched on `started_at` (datetime) or, failing that, `header_ts`
+    (Unix seconds). Tables with neither column are returned untouched.
+    """
+    out = {}
+    for name, df in tables.items():
+        if "started_at" in df.columns:
+            when = pl.col("started_at")
+            bounds = [(start.astimezone(timezone.utc), end.astimezone(timezone.utc)) for start, end in windows]
+        elif "header_ts" in df.columns:
+            when = pl.col("header_ts")
+            bounds = [(int(start.timestamp()), int(end.timestamp())) for start, end in windows]
+        else:
+            out[name] = df
+            continue
+        inside = pl.lit(False)
+        for start, end in bounds:
+            inside = inside | ((when >= start) & (when < end))
+        out[name] = df.filter(~inside.fill_null(False))
+    return out

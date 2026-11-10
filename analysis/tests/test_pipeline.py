@@ -45,3 +45,29 @@ def test_cache_is_reused_and_refreshed(tmp_path):
     assert cached
     second = build_tables(tmp_path, tmp_path / "cache")
     assert second["positions"].height == first["positions"].height
+
+
+def test_exclude_windows_drops_rows_on_either_time_column():
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    import polars as pl
+
+    from analysis.pipeline import exclude_windows
+
+    utc = timezone.utc
+    start, end = datetime(2026, 11, 9, 23, 0, tzinfo=utc), datetime(2026, 11, 10, 23, 0, tzinfo=utc)
+    stamps = [datetime(2026, 11, 9, 22, 59, 59, tzinfo=utc), start, datetime(2026, 11, 10, 12, 0, tzinfo=utc), end]
+    tables = {
+        "attempts": pl.DataFrame({"started_at": stamps}),
+        "snapshots": pl.DataFrame({"header_ts": [int(s.timestamp()) for s in stamps]}),
+        "events": pl.DataFrame({"at": ["2026-11-10T08:00:00Z"]}),
+    }
+    kept = exclude_windows(tables, [(start, end)])
+    assert kept["attempts"]["started_at"].to_list() == [stamps[0], end]
+    assert kept["snapshots"]["header_ts"].to_list() == [int(stamps[0].timestamp()), int(end.timestamp())]
+    assert kept["events"].height == 1
+    # Windows given in Madrid time match the same instants as in UTC.
+    madrid = ZoneInfo("Europe/Madrid")
+    local = exclude_windows(tables, [(start.astimezone(madrid), end.astimezone(madrid))])
+    assert local["attempts"].equals(kept["attempts"])
