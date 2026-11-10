@@ -1,0 +1,57 @@
+# Diseño visual
+
+Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de prueba, de una en una, y cada una se confirmará en el móvil de referencia (Vivo Y28) al construir la v1. Lo que aún es provisional está marcado así.
+
+## Dirección general
+
+- **Maqueta de estudio con tonos de Madrid** (variante A2): la ciudad se ve como una maqueta física, no como un mapa realista.
+- Descartados como estilo por defecto: el aspecto nocturno (quizá más adelante como modo automático cuando sea de noche en Madrid), el realista tipo navegador ("no dice nada") y el horizonte con cielo y sierra.
+
+## Maqueta
+
+- **Recorte:** solo la zona dentro de la M-30, apoyada sobre una superficie neutra (la «mesa», `#cbc4b8`), con un borde marcado y una sombra suave.
+- **Suelo y agua:** arena (`#e4d6c1`, `#ddcdb4`) y agua gris azulada (`#a8bfc7`).
+- **Parques:** verde musgo oscuro y plano, sin volúmenes extra (`#7a8a58`; bosques `#66764a`).
+
+## Edificios
+
+- **Alturas medidas**, sacadas de OpenStreetMap y del LiDAR del PNOA 2024 ([tools/heights](../tools/heights/README.md)).
+- **Tonos terracota y ocre**, distintos de un edificio a otro, elegidos por su posición para que no cambien entre visitas: `#efd9b6`, `#e7c49b`, `#ddb084`, `#e9cba6`, `#d39d72` y `#f2e2c6`.
+- **Monumentos históricos en piedra blanca** (`#f7f2e8`), con moderación: solo nueve.
+  - Palacio Real
+  - Catedral de la Almudena
+  - Palacio de Cibeles
+  - Edificio Metrópolis
+  - Antigua estación de Atocha
+  - Museo del Prado
+  - Real Casa de Correos
+  - Banco de España
+  - San Francisco el Grande
+
+  El Bernabéu y las Torres KIO no van en blanco, porque la piedra no encaja con el cristal y el hormigón, pero conservan su nombre.
+
+## Nombres
+
+- **Jerarquía:**
+  - **Siempre visibles:**
+    - Cinco nodos ferroviarios: Atocha, Chamartín, Príncipe Pío, Nuevos Ministerios y Méndez Álvaro.
+    - Tres anclajes: Retiro, Madrid Río y Sol.
+    - Lugares conocidos: el Santiago Bernabéu, el Palacio Real, la Puerta de Alcalá y las Torres KIO.
+  - **Solo al acercarse:** el resto de estaciones, como Recoletos, Delicias o Pirámides.
+- **Estilo** (provisional, a confirmar en el móvil): «placa invertida», con texto crema (`#fbf4e6`) sobre un halo sepia oscuro (`#3b2a1c`), nítido, sin cajas y con los lugares en negrita. Los nombres de los parques van en crema sobre un halo verde (`#f3ead6` sobre `#55633d`).
+- **De pie**, mirando a la cámara. Más adelante se probará que se tumben al mirar desde arriba.
+
+## Pendiente de decidir
+
+Se decidirá en la v1, paso a paso:
+- Las vías y la forma de distinguir cada línea, también donde comparten vía.
+- Los túneles.
+- Los trenes, y cómo se distinguen los reales de los estimados.
+- La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
+- La atribución.
+- El botón «Volver a la vista general».
+
+## Para el futuro
+
+- Rótulos con estilo de azulejo.
+- Árboles de maqueta.
