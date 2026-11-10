@@ -18,7 +18,7 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 - **Licencia:** [ODbL 1.0](https://www.openstreetmap.org/copyright). Una base de datos derivada que se publique debe ir también con ODbL.
 - **Atribución:** "© OpenStreetMap contributors", con enlace a https://www.openstreetmap.org/copyright.
 - **En el repositorio:** nada; la descarga se queda en `data/osm/`.
-- **También:** contornos de edificios y partes de edificio (`building`, `building:part`) dentro de la M-30, para calcular sus alturas con el LiDAR del IGN. Una base de datos derivada que se publique (contornos con alturas) irá con ODbL.
+- **También:** contornos de edificios, partes de edificio y recintos de estadio (`building`, `building:part`, `leisure=stadium`) dentro de la M-30, para calcular sus alturas con el LiDAR del IGN, y los tramos de la propia M-30 (`ref=M-30`), para trazar su contorno. Una base de datos derivada que se publique (contornos con alturas) irá con ODbL.
 
 ## IGN: LiDAR del PNOA (alturas de los edificios)
 

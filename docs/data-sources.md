@@ -38,3 +38,10 @@ Formato, frecuencia y particularidades de cada fuente. La licencia y la atribuci
   - Ni con la cuota de una app aprobada (150.000 al día según terceros, unas 104 por minuto) se llegaría a toda la red.
 - Las credenciales de la app devuelven el código 84 mientras está pendiente de moderación; `tools/emt/probe.py` lo avisa y usa la cuota de la cuenta.
 - Hay que comprobar siempre el campo `code` del JSON: la API responde HTTP 200 también con errores.
+
+## Alturas de los edificios (OpenStreetMap + LiDAR del PNOA 2024)
+
+- **Contornos:** edificios, partes de edificio y recintos de estadio de OpenStreetMap dentro de la M-30, descargados de Overpass. El 09/11/2026 eran 80.609 elementos.
+- **Alturas:** nubes de puntos LiDAR del PNOA de 2024 (78 hojas de 1×1 km, unos 5,5 GB, ≥ 5 puntos/m²), con clase de suelo (2) y de edificio (6). Se descargan a mano del CNIG.
+- **Método:** percentil 90 del techo menos la mediana del suelo alrededor, con la altura de OSM como respaldo marcado. Comparado con alturas oficiales: Torre Picasso 157 m (oficial 157) y KIO 115 m (oficial 114). En las torres con remate sale algo menos. Lo dibujado encima de cada contorno (torres sobre podios, plantas apiladas) se descuenta antes de medir.
+- Cómo se calcula, el formato del resultado y las limitaciones: [tools/heights/README.md](../tools/heights/README.md).
