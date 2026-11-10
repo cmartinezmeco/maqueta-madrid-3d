@@ -1,6 +1,6 @@
 # Viabilidad de la maqueta (spec 001)
 
-> **Borrador provisional (09/11/2026).** Las cifras de Renfe salen de las primeras 2,3 h de captura (lunes por la mañana, casi todo en hora valle). Se actualizarán con la captura completa (día laborable, noche y punta de la mañana del martes 10/11/2026). Todas las cifras se reproducen con [notebooks/001-viability.ipynb](../notebooks/001-viability.ipynb).
+> **Borrador provisional (10/11/2026).** Las cifras de Renfe salen del lunes 09/11/2026, de 09:24 a medianoche: 14,6 h de servicio, con la punta de la tarde. El martes 10/11 se capturó, pero queda fuera de las cifras porque hubo huelga de maquinistas (ver «Días de huelga»). Falta la punta de la mañana, que se capturará el viernes 13/11/2026. Todas las cifras se reproducen con [notebooks/001-viability.ipynb](../notebooks/001-viability.ipynb).
 
 Este documento responde a tres preguntas antes de empezar la v1: si el feed de Renfe cabe en la ingesta gratuita y es fiable, si la EMT da posiciones de autobuses, y si una escena 3D con edificios y trenes va fluida en un móvil de gama de entrada a media. Detalle de cada pregunta en la [spec](specs/001-viabilidad/spec.md).
 
@@ -8,9 +8,9 @@ Este documento responde a tres preguntas antes de empezar la v1: si el feed de R
 
 | Pieza | Veredicto | Cifra | Umbral |
 |---|---|---|---|
-| Tamaño | **Sí** | 16,6 KiB por actualización (posiciones + viajes de toda España, comprimido); solo Madrid, 2,3 KiB | ≤ 200 KB |
-| Frecuencia | **Sí** | publicación cada 20 s (mediana; p95 de 22 s) | ≤ 60 s |
-| Huecos | **Sí** *(provisional)* | 0,9 % del servicio capturado | ≤ 5 % |
+| Tamaño | **Sí** | 17,0 KiB por actualización (posiciones + viajes de toda España, comprimido); solo Madrid, 2,3 KiB | ≤ 200 KB |
+| Frecuencia | **Sí** | publicación cada 20 s (mediana; p95 de 25 s) | ≤ 60 s |
+| Huecos | **Sí** *(provisional)* | 1,2 % del servicio capturado | ≤ 5 % |
 | Posiciones en la vía | **Sí** | 100 % a menos de 1 m del trazado de Renfe | ≥ 95 % a ≤ 50 m |
 | CPU de la ingesta | **Sí** *(falta confirmarlo desplegado)* | tiempo de reloj (cota superior de la CPU): en frío, p95 0,87 ms y máximo 1,2 ms; en caliente, máximo 2,9 ms | con margen ×2: p95 ≤ 7 ms y máximo ≤ 10 ms |
 | EMT | **No** (toda la red) | solo hay posiciones a través de las llegadas a parada; toda la red pide unas 3.200 peticiones por instantánea y la cuota da unas 14 por minuto | posiciones, cuota y licencia |
@@ -19,9 +19,9 @@ Este documento responde a tres preguntas antes de empezar la v1: si el feed de R
 ## Pregunta 1: Renfe
 
 ### Lo que se mide bien
-- **Tamaño.** El feed de toda España ocupa unos 30 KB (posiciones), 25 KB (viajes) y 48 KB (avisos) por instantánea. La parte de Madrid es unos 6, 5 y 3 KB. Comprimido, un visitante descarga como mucho 16,6 KiB por actualización: posiciones y viajes de toda España, porque la ingesta guarda los feeds tal cual. Como referencia, una instantánea solo de Madrid comprimida ocuparía 2,3 KiB como mucho (banco de la ingesta, 500 ciclos). Sobre esos mismos ciclos, el banco da un máximo de 16,7 KiB por actualización; la cifra de la tabla es la del notebook, sobre toda la captura.
+- **Tamaño.** El feed de toda España ocupa unos 30 KB (posiciones), 25 KB (viajes) y 48 KB (avisos) por instantánea. La parte de Madrid es unos 6, 5 y 3 KB. Comprimido, un visitante descarga como mucho 17,0 KiB por actualización: posiciones y viajes de toda España, porque la ingesta guarda los feeds tal cual. Como referencia, una instantánea solo de Madrid comprimida ocuparía 2,3 KiB como mucho (banco de la ingesta, 500 ciclos). Sobre esos mismos ciclos, el banco da un máximo de 16,7 KiB por actualización; la cifra de la tabla es la del notebook, sobre toda la captura.
 - **Frecuencia.** Renfe publica cada 20 s, como declara, en los tres feeds y en todas las franjas capturadas. Ninguna marca de tiempo ha ido hacia atrás.
-- **Posiciones.** Renfe ya coloca cada tren sobre el trazado de su línea en el GTFS estático: el 100 % de 28.939 posiciones queda a menos de 1 m. No son coordenadas GPS en bruto.
+- **Posiciones.** Renfe ya coloca cada tren sobre el trazado de su línea en el GTFS estático: el 100 % de 176.517 posiciones queda a menos de 1 m. No son coordenadas GPS en bruto.
 - **CPU.** La ingesta no decodifica los feeds (ver la arquitectura), y comprobar la cabecera y preparar el guardado cuesta menos de 1 ms en frío.
   - **Las cifras son tiempo de reloj, no CPU de hilo.** En el portátil, el reloj de CPU de hilo avanza a saltos de unos 4 ms: cada medida da 0 o un salto entero (en frío, mediana 0 y p95 4,05 ms). Con el margen ×2, ese p95 serían 8,1 ms, por encima de 7, pero es un salto del reloj y no trabajo real. Como el trabajo es de un solo hilo y no espera a nada, su CPU no puede superar su tiempo de reloj, así que el tiempo de reloj se usa como cota superior.
   - **En frío** se midieron 15 arranques de proceso sobre los 5 ciclos más grandes, no los 500 ciclos; en caliente sí se recorrieron los 500.
@@ -29,10 +29,11 @@ Este documento responde a tres preguntas antes de empezar la v1: si el feed de R
 - **Instantánea en el servidor (descartada).** Generar la instantánea de Madrid en el servidor costaba ~15 ms en frío, por encima del límite de 10 ms, y por eso se descartó ([investigación de Cloudflare](specs/001-viabilidad/research-cloudflare.md)).
 
 ### Lo que hay que tener en cuenta en la v1
-- **Huecos de Madrid.** A veces el feed sigue publicándose, pero sin ningún tren de Madrid, durante 10–30 s: 4 veces en 2,3 h. La cabecera avanza con normalidad, así que solo se detecta mirando el contenido. Solución: el último estado válido (ver la arquitectura).
-- **Trenes que desaparecen a mitad de viaje.** 54 veces en 2,3 h, un tren concreto desaparece del feed entre 3 y 30 min (mediana de 4,7 min) y vuelve con el mismo viaje. Casi todos son de la C3, la C4a y la C4b, entre Atocha y Villaverde Bajo y hacia Ciempozuelos. Solución: mantenerlos y avanzarlos por su trazado como **estimados**, nunca hacerlos desaparecer sin avisar.
+- **Huecos de Madrid.** A veces el feed sigue publicándose, pero sin ningún tren de Madrid, durante 10–33 s: 38 veces en 14,6 h, repartidas a lo largo del día. La cabecera avanza con normalidad, así que solo se detecta mirando el contenido. Solución: el último estado válido (ver la arquitectura).
+- **Trenes que desaparecen a mitad de viaje.** 377 veces en 14,6 h, un tren concreto desaparece del feed entre 3 y 30 min (mediana de 4,7 min) y vuelve siempre con el mismo viaje. El patrón de la mañana se confirma durante todo el día: el 83 % son de la C3, la C4a y la C4b, y el 78 % se pierden yendo hacia Atocha, Villaverde Bajo o Ciempozuelos. Solución: mantenerlos y avanzarlos por su trazado como **estimados**, nunca hacerlos desaparecer sin avisar.
 - **Las coordenadas se renuevan menos que la marca de tiempo.** El tren renueva su marca de tiempo cada 20 s, pero sus coordenadas cambian cada 40 s de mediana, y el 10 % de las veces tarda más de 3,5 min. La frescura visible debe medirse por el cambio de coordenadas.
 - **Trazados de Renfe frente a las vías reales.** Dentro de la M-30, los trazados de Renfe están a 1,9 m de mediana de las vías de OpenStreetMap, pero con un p95 de 42 m y hasta 258 m en la C5. Sin corrección, los trenes se verían fuera de las vías en algunos tramos.
+- **Días de huelga.** El martes 10/11 (huelga de maquinistas de 24 h) el feed siguió publicándose cada 20 s, pero sin ningún tren desde las 00:00 hasta las 08:09, y luego con entre la mitad y un tercio de los trenes de un lunes (35 a las 8 y 23 a las 9, frente a unos 70). El propio feed de avisos lo anunciaba (18 de sus 149 avisos). La web tiene que distinguir «no hay trenes porque no circulan» de «no llegan datos», y enseñar el aviso.
 - **Retrasos con un día de error.** Algunos retrasos llegan con 24 h de desfase (−86280 s). Se corrigen llevándolos al intervalo de ±12 h.
 
 ## Pregunta 2: EMT
@@ -89,7 +90,8 @@ Navegador ── Web Worker: decodifica, filtra Madrid, corrige retrasos,
 
 ## Limitaciones de este análisis
 
-- **Captura provisional:** 2,3 h de un lunes por la mañana. Faltan la noche y la punta de la mañana (pendiente del martes 10/11/2026). Se evitaron el 11 y el 12 de noviembre por la huelga y los paros anunciados en el propio feed de avisos.
+- **Captura provisional:** un lunes de 09:24 a medianoche (14,6 h de servicio, con la punta de la tarde). Falta la punta de la mañana: la del martes 10/11 no sirve por la huelga, y el 11 (huelga general) y el 12 (paros de 6:20 a 9:20) tampoco, así que se repite el viernes 13/11/2026.
+- **La madrugada capturada es la del día de huelga.** Fuera del horario de servicio el feed es solo una cabecera, sin trenes. Es lo esperable, pero con huelga no se puede saber cómo terminan y empiezan normalmente los últimos y primeros trenes.
 - **La CPU se ha medido en un portátil** (i7-13620H), no en Cloudflare, con tiempo de reloj como cota superior y solo 15 arranques en frío. Se aplica un margen ×2.
 - **Las medidas del móvil se hicieron a mano**, recorriendo zonas distintas en cada sesión, y la comparación entre resoluciones no está del todo controlada. En la v1 se usará un recorrido de cámara automático y fijo.
 - **Condiciones del móvil anotadas a medias:** la batería estaba en torno al 60 % según recuerda Carlos, pero no se anotó en cada sesión. En las variantes, la decodificación estaba en marcha (la escena siempre la arranca), pero no se apuntaron sus tiempos. El tiempo hasta el primer tren se midió tras recargar, sin vaciar la caché.
@@ -97,4 +99,4 @@ Navegador ── Web Worker: decodifica, filtra Madrid, corrige retrasos,
 - **El peso descargado de la escena no se ha podido medir:** las teselas de OpenFreeMap no exponen su tamaño a la página.
 - **La cuota de la EMT** es la de la cuenta personal; la de una app aprobada no se ha podido comprobar (login con código 84 mientras está en moderación).
 - **El coste por línea de la EMT sale de solo 2 líneas** (27 y 34). Otras líneas pueden necesitar más o menos paradas, así que las 3.200 peticiones para toda la red son una estimación.
-- **Las ausencias de trenes** se han medido en una sola mañana; su patrón (C3/C4, Atocha–Villaverde Bajo) hay que confirmarlo con la captura completa.
+- **Las ausencias de trenes** se han medido en un solo día. El patrón (C3/C4, Atocha–Villaverde Bajo) se mantiene de mañana a noche, pero falta verlo en otro día.
