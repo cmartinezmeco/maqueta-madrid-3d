@@ -7,6 +7,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clampToOutline, LIMITS, type LngLat } from "./core/camera.js";
 import { modelStyle } from "./map/style.js";
+import { addBackButton } from "./ui/backButton.js";
 
 /** Overview: the whole model, tilted and slightly turned (approved mock-ups). */
 const OVERVIEW = { pitch: 38, bearing: -10 };
@@ -54,6 +55,10 @@ async function start(): Promise<void> {
   const overview = { center: flat.center!, zoom: flat.zoom!, ...OVERVIEW };
   map.jumpTo(overview);
   map.setMinZoom(overview.zoom - LIMITS.zoomOutMargin);
+  // TEMPORARY design mock-up (step 6.3): ?boton=1|2|3.
+  const centre = maplibregl.LngLat.convert(overview.center);
+  addBackButton(map, { center: [centre.lng, centre.lat], zoom: overview.zoom, pitch: overview.pitch, bearing: overview.bearing },
+    new URLSearchParams(location.search).get("boton") ?? "1");
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
