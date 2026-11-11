@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import {
+  daysToLoad,
+  expectedArrival,
+  findTrip,
+  scheduledArrival,
+  serviceDayOfTrip,
+  serviceStatus,
+  stopTimesUtc,
+  type ScheduleDay,
+  type ScheduleIndex,
+} from "../../src/core/schedule.js";
+
+const utc = (y: number, mo: number, d: number, h: number, mi = 0) => Date.UTC(y, mo - 1, d, h, mi) / 1000;
+const hms = (h: number, m: number) => h * 3600 + m * 60;
+
+/** 11/11 and 12/11/2026 in Madrid (UTC+1): each service day starts at 23:00 UTC the day before. */
+const BASE_11 = utc(2026, 11, 10, 23);
+const BASE_12 = utc(2026, 11, 11, 23);
+
+const DAY_11: ScheduleDay = {
+  date: "2026-11-11",
+  baseUtc: BASE_11,
+  services: ["1014X"],
+  trips: [
+    {
+      id: "1014X00002C3",
+      line: "C3",
+      shape: "10_C3_INV",
+      to: "35001",
+      stops: [
+        ["18000", hms(23, 58), hms(23, 59)],
+        ["35001", hms(24, 53), hms(24, 53)], // after midnight, still on the 11th's service day
+      ],
+    },
+  ],
+};
+
+const DAY_12: ScheduleDay = {
+  date: "2026-11-12",
+  baseUtc: BASE_12,
+  services: ["1015J"],
+  trips: [
+    {
+      id: "1015J00001C1",
+      line: "C1",
+      shape: "10_C1",
+      to: "10000",
+      stops: [
+        ["17000", hms(5, 32), hms(5, 32)],
+        ["18000", hms(5, 40), hms(5, 41)],
+        ["10000", hms(5, 50), hms(5, 50)],
+      ],
+    },
+  ],
+};
+
+const INDEX: ScheduleIndex = {
+  v: 1,
+  fingerprint: "abc",
+  generatedAt: 0,
+  days: [
+    {
+      date: "2026-11-11",
+      services: ["1014X"],
+      trips: 820,
+      firstDeparture: BASE_11 + hms(5, 30),
+      firstStop: "19003",
+      lastArrival: BASE_11 + hms(24, 53),
+    },
+    {
+      date: "2026-11-12",
+      services: ["1015J"],
+      trips: 1032,
+      firstDeparture: BASE_12 + hms(5, 32),
+      firstStop: "17000",
+      lastArrival: BASE_12 + hms(24, 50),
+    },
+  ],
+};
+
+describe("serviceStatus", () => {
+  it("is in service between the first train and the last arrival", () => {
+    expect(serviceStatus(INDEX, utc(2026, 11, 12, 11))).toEqual({ inService: true });
+  });
+
+  it("is still in service after midnight while yesterday's last trains run", () => {
+    expect(serviceStatus(INDEX, utc(2026, 11, 11, 23, 30))).toEqual({ inService: true }); // 00:30 in Madrid
+  });
+
+  it("gives the next first train and its station outside service hours", () => {
+    expect(serviceStatus(INDEX, utc(2026, 11, 12, 2))).toEqual({
+      inService: false,
+      next: { at: BASE_12 + hms(5, 32), stopId: "17000" },
+    }); // 03:00 in Madrid
+  });
+
+  it("has no next train once the schedule has run out", () => {
+    expect(serviceStatus(INDEX, utc(2026, 11, 14, 2))).toEqual({ inService: false, next: null });
+  });
+});
+
+describe("daysToLoad", () => {
+  it("loads only today during the day", () => {
+    expect(daysToLoad(INDEX, utc(2026, 11, 12, 11))).toEqual(["2026-11-12"]);
+  });
+
+  it("keeps yesterday while its last trains run after midnight", () => {
+    expect(daysToLoad(INDEX, utc(2026, 11, 11, 23, 30))).toEqual(["2026-11-11"]);
+  });
+
+  it("loads today a little before its first train", () => {
+    expect(daysToLoad(INDEX, utc(2026, 11, 12, 4, 10))).toEqual(["2026-11-12"]); // 05:10, first at 05:32
+    expect(daysToLoad(INDEX, utc(2026, 11, 12, 2))).toEqual([]); // 03:00
+  });
+});
+
+describe("trips", () => {
+  it("finds the service day of a trip from its identifier", () => {
+    expect(serviceDayOfTrip(INDEX, "1015J00001C1")?.date).toBe("2026-11-12");
+    expect(serviceDayOfTrip(INDEX, "1099Z00001C1")).toBeNull();
+  });
+
+  it("finds a trip among the loaded days", () => {
+    expect(findTrip([DAY_11, DAY_12], "1015J00001C1")).toEqual({ day: DAY_12, trip: DAY_12.trips[0] });
+    expect(findTrip([DAY_11, DAY_12], "nope")).toBeNull();
+  });
+
+  it("turns stop times into instants, also after midnight", () => {
+    expect(stopTimesUtc(DAY_11, DAY_11.trips[0])).toEqual([
+      { stopId: "18000", arrival: utc(2026, 11, 11, 22, 58), departure: utc(2026, 11, 11, 22, 59) },
+      { stopId: "35001", arrival: utc(2026, 11, 11, 23, 53), departure: utc(2026, 11, 11, 23, 53) },
+    ]);
+  });
+
+  it("uses the base of the day, so clock changes need nothing else", () => {
+    // 25/10/2026, clocks go back: the build gives 23:00 UTC of the 24th as base.
+    const day: ScheduleDay = { ...DAY_12, date: "2026-10-25", baseUtc: utc(2026, 10, 24, 23) };
+    expect(stopTimesUtc(day, day.trips[0])[0].departure).toBe(utc(2026, 10, 25, 4, 32)); // 05:32 CET
+  });
+
+  it("gives the scheduled arrival and the expected one with the last known delay", () => {
+    const trip = DAY_12.trips[0];
+    expect(scheduledArrival(DAY_12, trip)).toBe(BASE_12 + hms(5, 50));
+    expect(expectedArrival(DAY_12, trip, 240)).toBe(BASE_12 + hms(5, 54));
+    expect(expectedArrival(DAY_12, trip, -60)).toBe(BASE_12 + hms(5, 49));
+    expect(expectedArrival(DAY_12, trip, null)).toBe(BASE_12 + hms(5, 50));
+  });
+});
