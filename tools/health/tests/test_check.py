@@ -25,7 +25,7 @@ def summary(expected=4321, done=4321, own_errors=0, renfe_errors=0):
 
 
 def usage(requests=1_500, rows_read=40_000, rows_written=35_000, cpu_p99_us=3_000.0):
-    return Usage(requests=requests, rows_read=rows_read, rows_written=rows_written, ingest_cpu_p99_us=cpu_p99_us)
+    return Usage(requests=requests, rows_read=rows_read, rows_written=rows_written, cpu_p99_us=cpu_p99_us)
 
 
 class TestEvaluate:
@@ -57,7 +57,7 @@ class TestEvaluate:
             ("requests", 80_001, "Worker requests"),
             ("rows_read", 4_000_001, "D1 rows read"),
             ("rows_written", 80_001, "D1 rows written"),
-            ("cpu_p99_us", 8_001.0, "ingestion CPU"),
+            ("cpu_p99_us", 8_001.0, "CPU per invocation"),
         ],
     )
     def test_usage_above_80_percent_of_a_free_limit_fails(self, field, value, name):
@@ -95,9 +95,10 @@ class TestParseUsage:
         return {"data": {"viewer": {"accounts": [{"workers": workers, "d1": d1}]}}, "errors": None}
 
     def test_adds_up_every_worker_and_database_of_the_account(self):
+        # Cloudflare does not always name the Worker, so the worst CPU of any of them counts.
         body = self.response(
             workers=[
-                {"dimensions": {"scriptName": "maqueta-ingest"}, "sum": {"requests": 1440}, "quantiles": {"cpuTimeP99": 2900.5}},
+                {"dimensions": {"scriptName": "__unknown__"}, "sum": {"requests": 4320}, "quantiles": {"cpuTimeP99": 6900.5}},
                 {"dimensions": {"scriptName": "mapa"}, "sum": {"requests": 600}, "quantiles": {"cpuTimeP99": 1200.0}},
             ],
             d1=[
@@ -105,13 +106,11 @@ class TestParseUsage:
                 {"sum": {"rowsRead": 5_000, "rowsWritten": 1_000}},
             ],
         )
-        assert parse_usage(body, "maqueta-ingest") == Usage(
-            requests=2040, rows_read=35_000, rows_written=21_000, ingest_cpu_p99_us=2900.5
-        )
+        assert parse_usage(body) == Usage(requests=4920, rows_read=35_000, rows_written=21_000, cpu_p99_us=6900.5)
 
     def test_empty_day_gives_zeros_and_unknown_cpu(self):
-        assert parse_usage(self.response([], []), "maqueta-ingest") == Usage(0, 0, 0, None)
+        assert parse_usage(self.response([], [])) == Usage(0, 0, 0, None)
 
     def test_api_errors_raise(self):
         with pytest.raises(RuntimeError, match="not authorized"):
-            parse_usage({"data": None, "errors": [{"message": "not authorized"}]}, "maqueta-ingest")
+            parse_usage({"data": None, "errors": [{"message": "not authorized"}]})

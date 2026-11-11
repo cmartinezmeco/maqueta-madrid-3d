@@ -6,8 +6,8 @@ short report and exits with status 1 if something needs attention:
 
 - any attempt that could not be saved (our own failure);
 - more than 1 % of the expected attempts missing;
-- Worker requests, D1 rows read or written, or the ingestion CPU time above
-  80 % of the free limit.
+- Worker requests, D1 rows read or written, or the CPU time per invocation
+  of any Worker above 80 % of the free limit.
 
 Renfe's own failures are reported but do not fail the check.
 
@@ -35,7 +35,6 @@ LIMITS = {
 }
 WARN_SHARE = 0.8
 MAX_MISSING_SHARE = 0.01
-INGEST_SCRIPT = "maqueta-ingest"
 
 # workers.dev runs a browser check that may block default script agents.
 USER_AGENT = "maqueta-madrid-3d-health/1.0"
@@ -71,7 +70,8 @@ class Usage:
     requests: int
     rows_read: int
     rows_written: int
-    ingest_cpu_p99_us: float | None
+    # Worst p99 CPU time of any Worker of the account, microseconds.
+    cpu_p99_us: float | None
 
 
 def evaluate(summary: dict, usage: Usage) -> list[str]:
@@ -91,8 +91,8 @@ def evaluate(summary: dict, usage: Usage) -> list[str]:
         ("D1 rows read", usage.rows_read, LIMITS["rows_read"]),
         ("D1 rows written", usage.rows_written, LIMITS["rows_written"]),
     ]
-    if usage.ingest_cpu_p99_us is not None:
-        checks.append(("ingestion CPU p99 (µs)", usage.ingest_cpu_p99_us, LIMITS["cpu_us"]))
+    if usage.cpu_p99_us is not None:
+        checks.append(("CPU per invocation, p99 (µs)", usage.cpu_p99_us, LIMITS["cpu_us"]))
     for name, value, limit in checks:
         if value > limit * WARN_SHARE:
             problems.append(f"Free plan: {name} at {value:,.0f} of {limit:,} ({value / limit:.0%}).")
@@ -105,7 +105,10 @@ def usage_window(today: date) -> tuple[str, str]:
     return f"{start.isoformat()}T00:00:00Z", f"{today.isoformat()}T00:00:00Z"
 
 
-def parse_usage(body: dict, ingest_script: str) -> Usage:
+def parse_usage(body: dict) -> Usage:
+    """Add up the whole account. Cloudflare does not always name the Worker in
+    these statistics (`__unknown__`), and every Worker has the same CPU limit,
+    so the worst CPU of any of them is the one checked."""
     if body.get("errors"):
         raise RuntimeError("; ".join(error.get("message", "?") for error in body["errors"]))
     accounts = body["data"]["viewer"]["accounts"]
@@ -116,12 +119,11 @@ def parse_usage(body: dict, ingest_script: str) -> Usage:
     cpu: float | None = None
     for group in account["workers"]:
         requests += group["sum"]["requests"]
-        if group["dimensions"]["scriptName"] == ingest_script:
-            p99 = group["quantiles"]["cpuTimeP99"]
-            cpu = p99 if cpu is None else max(cpu, p99)
+        p99 = group["quantiles"]["cpuTimeP99"]
+        cpu = p99 if cpu is None else max(cpu, p99)
     rows_read = sum(group["sum"]["rowsRead"] for group in account["d1"])
     rows_written = sum(group["sum"]["rowsWritten"] for group in account["d1"])
-    return Usage(requests=requests, rows_read=rows_read, rows_written=rows_written, ingest_cpu_p99_us=cpu)
+    return Usage(requests=requests, rows_read=rows_read, rows_written=rows_written, cpu_p99_us=cpu)
 
 
 def fetch_json(request: urllib.request.Request) -> dict:
@@ -142,19 +144,19 @@ def fetch_usage(token: str, account: str, today: date) -> Usage:
         data=json.dumps({"query": USAGE_QUERY, "variables": variables}).encode(),
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
     )
-    return parse_usage(fetch_json(request), INGEST_SCRIPT)
+    return parse_usage(fetch_json(request))
 
 
 def report(summary: dict, usage: Usage, today: date) -> str:
     renfe = {feed: counts["renfe_error"] for feed, counts in summary["byFeed"].items()}
-    cpu = "unknown" if usage.ingest_cpu_p99_us is None else f"{usage.ingest_cpu_p99_us / 1000:.1f} ms"
+    cpu = "unknown" if usage.cpu_p99_us is None else f"{usage.cpu_p99_us / 1000:.1f} ms"
     return "\n".join(
         [
             f"Ingestion, last 24 h: {summary['done']} of {summary['expected']} attempts "
             f"({summary['missing']} missing, {summary['ownErrors']} own failures).",
             f"Renfe failures per feed: {renfe}.",
             f"Usage on {usage_window(today)[0][:10]} (whole account): {usage.requests:,} Worker requests, "
-            f"{usage.rows_read:,} D1 rows read, {usage.rows_written:,} D1 rows written, ingestion CPU p99 {cpu}.",
+            f"{usage.rows_read:,} D1 rows read, {usage.rows_written:,} D1 rows written, worst CPU p99 {cpu}.",
         ]
     )
 
