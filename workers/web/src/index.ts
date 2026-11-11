@@ -21,7 +21,7 @@ function d1Source(db: D1Database): DataSource {
   return {
     async snapshots() {
       const { results } = await db
-        .prepare("SELECT feed, body, source_ts, fetched_at_ms FROM snapshot")
+        .prepare("SELECT feed, body_b64, source_ts, fetched_at_ms FROM feed_snapshot")
         .all<StoredSnapshot>();
       return results;
     },

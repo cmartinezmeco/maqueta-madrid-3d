@@ -3,6 +3,7 @@
  * feeds three times (0, 20 and 40 s) and keeps the latest valid snapshot of
  * each one in D1, with a log row per attempt. Visitors never reach Renfe.
  */
+import { toBase64 } from "./base64.js";
 import type { Download } from "./feedCheck.js";
 import { LOG_COLUMNS, toLogRow, type Attempt, type Feed } from "./ingestLog.js";
 import { runInvocation, type SnapshotWrite, type Store } from "./rounds.js";
@@ -53,8 +54,8 @@ async function download(feed: Feed): Promise<Download> {
 
 const INSERT_LOG = `INSERT INTO ingest_log (${LOG_COLUMNS.join(", ")}) VALUES (${LOG_COLUMNS.map(() => "?").join(", ")})`;
 const UPSERT_SNAPSHOT =
-  "INSERT INTO snapshot (feed, body, source_ts, fetched_at_ms) VALUES (?, ?, ?, ?) " +
-  "ON CONFLICT (feed) DO UPDATE SET body = excluded.body, source_ts = excluded.source_ts, fetched_at_ms = excluded.fetched_at_ms";
+  "INSERT INTO feed_snapshot (feed, body_b64, source_ts, fetched_at_ms) VALUES (?, ?, ?, ?) " +
+  "ON CONFLICT (feed) DO UPDATE SET body_b64 = excluded.body_b64, source_ts = excluded.source_ts, fetched_at_ms = excluded.fetched_at_ms";
 
 function d1Store(db: D1Database): Store {
   const logStatement = (attempt: Attempt) => {
@@ -62,11 +63,11 @@ function d1Store(db: D1Database): Store {
     return db.prepare(INSERT_LOG).bind(...LOG_COLUMNS.map((column) => row[column]));
   };
   const snapshotStatement = (write: SnapshotWrite) =>
-    db.prepare(UPSERT_SNAPSHOT).bind(write.feed, write.body, write.sourceTs, write.fetchedAtMs);
+    db.prepare(UPSERT_SNAPSHOT).bind(write.feed, toBase64(write.body), write.sourceTs, write.fetchedAtMs);
 
   return {
     async previous() {
-      const { results } = await db.prepare("SELECT feed, source_ts FROM snapshot").all<{ feed: Feed; source_ts: number }>();
+      const { results } = await db.prepare("SELECT feed, source_ts FROM feed_snapshot").all<{ feed: Feed; source_ts: number }>();
       const previous: Record<Feed, number | null> = { positions: null, trips: null, alerts: null };
       for (const row of results) previous[row.feed] = row.source_ts;
       return previous;

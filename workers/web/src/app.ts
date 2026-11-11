@@ -3,15 +3,16 @@
  * ingestion stored and never contacts Renfe (RF-4). The data comes in through
  * `DataSource`, so this file can be tested without Cloudflare.
  */
+import { fromBase64 } from "../../ingest/src/base64.js";
 import { FEEDS, summarize, type Feed, type SummaryRow } from "../../ingest/src/ingestLog.js";
 import { encodeSnapshot, type FeedInput } from "./snapshotFormat.js";
 
 const DAY_MS = 86_400_000;
 
-/** A row of the `snapshot` table. D1 returns BLOBs as arrays of numbers. */
+/** A row of the `feed_snapshot` table: the feed bytes travel as base64 text. */
 export interface StoredSnapshot {
   feed: Feed;
-  body: number[] | ArrayBuffer | Uint8Array;
+  body_b64: string;
   source_ts: number;
   fetched_at_ms: number;
 }
@@ -48,7 +49,7 @@ async function snapshot(data: DataSource, nowMs: number): Promise<Response> {
   const feeds: Record<Feed, FeedInput | null> = { positions: null, trips: null, alerts: null };
   for (const row of rows) {
     if (!FEEDS.includes(row.feed)) continue;
-    feeds[row.feed] = { body: toBytes(row.body), sourceTs: row.source_ts, fetchedAtMs: row.fetched_at_ms };
+    feeds[row.feed] = { body: fromBase64(row.body_b64), sourceTs: row.source_ts, fetchedAtMs: row.fetched_at_ms };
   }
   return new Response(encodeSnapshot(nowMs, feeds), {
     headers: { ...COMMON_HEADERS, "Content-Type": "application/octet-stream" },
@@ -58,12 +59,6 @@ async function snapshot(data: DataSource, nowMs: number): Promise<Response> {
 async function health(data: DataSource, nowMs: number): Promise<Response> {
   const [rows, first] = await Promise.all([data.logSince(nowMs - DAY_MS), data.firstAttemptMs()]);
   return json(summarize(rows, nowMs, first), 200);
-}
-
-function toBytes(body: StoredSnapshot["body"]): Uint8Array {
-  if (body instanceof Uint8Array) return body;
-  if (body instanceof ArrayBuffer) return new Uint8Array(body);
-  return new Uint8Array(body);
 }
 
 function json(body: unknown, status: number, extra: Record<string, string> = {}): Response {

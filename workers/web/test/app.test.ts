@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Summary, SummaryRow } from "../../ingest/src/ingestLog.js";
 import { handleApi, type DataSource, type StoredSnapshot } from "../src/app.js";
+import { toBase64 } from "../../ingest/src/base64.js";
 import { decodeSnapshot } from "../src/snapshotFormat.js";
 
 const NOW = Date.UTC(2026, 10, 11, 9, 30, 0);
@@ -29,17 +30,17 @@ function source(options: { snapshots?: StoredSnapshot[]; rows?: SummaryRow[]; fi
   return { data, asked };
 }
 
-const stored = (feed: StoredSnapshot["feed"], body: StoredSnapshot["body"]): StoredSnapshot => ({
+const stored = (feed: StoredSnapshot["feed"], bytes: number[]): StoredSnapshot => ({
   feed,
-  body,
+  body_b64: toBase64(new Uint8Array(bytes)),
   source_ts: 1_794_384_819,
   fetched_at_ms: NOW - 7_000,
 });
 
 describe("/api/snapshot", () => {
-  it("serves the stored feeds in one answer, whatever shape D1 gives the bytes in", async () => {
+  it("serves the stored feeds in one answer, as bytes again", async () => {
     const { data } = source({
-      snapshots: [stored("positions", [1, 2, 3]), stored("trips", new Uint8Array([4]).buffer), stored("alerts", new Uint8Array([5, 6]))],
+      snapshots: [stored("positions", [1, 2, 3]), stored("trips", [4]), stored("alerts", [5, 6])],
     });
     const response = await handleApi(get("/api/snapshot"), data, NOW);
     expect(response.status).toBe(200);
@@ -57,6 +58,13 @@ describe("/api/snapshot", () => {
     const { data } = source({ snapshots: [stored("positions", [1])] });
     const decoded = decodeSnapshot(new Uint8Array(await (await handleApi(get("/api/snapshot"), data, NOW)).arrayBuffer()));
     expect(decoded.bodies.trips).toBeNull();
+  });
+
+  it("answers 503 when a stored feed is not valid base64", async () => {
+    const { data } = source({ snapshots: [{ ...stored("positions", [1]), body_b64: "not base64!" }] });
+    const response = await handleApi(get("/api/snapshot"), data, NOW);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "storage_unavailable" });
   });
 
   it("answers 503 when nothing has been stored yet", async () => {
