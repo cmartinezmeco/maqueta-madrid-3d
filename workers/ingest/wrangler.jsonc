@@ -1,15 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Three Workers with the same code, one per slot of the minute (0, 20 and
-  // 40 s), so that each invocation does a single round and stays inside the
-  // 10 ms CPU limit. Deploy all three: `npm run deploy`.
+  // Three Workers with the same code, one round each, so that every
+  // invocation stays inside the 10 ms CPU limit. Each downloads at a fixed
+  // second of the clock (:02, :22, :42, a few seconds after Renfe publishes).
+  // Cloudflare starts each cron at its own second; measured on 11/11/2026:
+  // maqueta-ingest at :10, maqueta-ingest-20 at :45, maqueta-ingest-40 at :47.
+  // Each target is far from its Worker's start. Deploy all three: `npm run deploy`.
   "name": "maqueta-ingest",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
-  "vars": { "SLOT": "0" },
+  "vars": { "SLOT": "0", "TARGET_SECOND": "42" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -22,7 +25,7 @@
   "env": {
     "slot20": {
       "name": "maqueta-ingest-20",
-      "vars": { "SLOT": "1" },
+      "vars": { "SLOT": "1", "TARGET_SECOND": "2" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -34,7 +37,7 @@
     },
     "slot40": {
       "name": "maqueta-ingest-40",
-      "vars": { "SLOT": "2" },
+      "vars": { "SLOT": "2", "TARGET_SECOND": "22" },
       "d1_databases": [
         {
           "binding": "DB",

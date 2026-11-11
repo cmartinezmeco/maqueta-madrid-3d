@@ -1,8 +1,9 @@
 /**
- * Ingestion Worker: a cron each minute downloads Renfe's three Cercanías
- * feeds once, at this Worker's slot of the minute (0, 20 or 40 s; three
- * Workers share the code), and keeps the latest valid snapshot of each one in
- * D1, with a log row per attempt. Visitors never reach Renfe.
+ * Ingestion Worker: a cron each minute downloads Renfe's Cercanías feeds once,
+ * at this Worker's second of the minute (three Workers share the code, at
+ * :02, :22 and :42; alerts only in one of them), and keeps the latest valid
+ * snapshot of each feed in D1, with a log row per attempt. Visitors never
+ * reach Renfe.
  */
 import { toBase64 } from "./base64.js";
 import type { Download } from "./feedCheck.js";
@@ -12,8 +13,10 @@ import { slotFromEnv } from "./slot.js";
 
 export interface Env {
   DB: D1Database;
-  /** "0", "1" or "2": this Worker's slot of the minute. */
+  /** "0", "1" or "2": this Worker's slot. */
   SLOT: string;
+  /** "0" to "59": the second of the clock when it downloads. */
+  TARGET_SECOND: string;
 }
 
 const FEED_URLS: Record<Feed, string> = {
@@ -27,8 +30,9 @@ const USER_AGENT = "maqueta-madrid-3d-ingest/1.0";
 const DOWNLOAD_TIMEOUT_MS = 8_000;
 
 export default {
-  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    await runSlot(controller.scheduledTime, slotFromEnv(env), {
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    const { slot, targetSecond } = slotFromEnv(env);
+    await runSlot(slot, targetSecond, {
       download,
       store: d1Store(env.DB),
       wait: (ms) => scheduler.wait(ms),

@@ -1,11 +1,19 @@
 /**
- * Three ingestion Workers share the minute: each one waits for its slot (0,
- * 20 or 40 s) and runs a single round. Waiting does not use CPU time.
+ * Three ingestion Workers share the minute: each one waits for its target
+ * second of the clock and runs a single round. Waiting does not use CPU time.
  * Everything that touches the network or the database comes in through
  * `Deps`, so this file can be tested without Cloudflare.
  */
 import { checkDownload, storeFailed, type Download, type FeedResult } from "./feedCheck.js";
-import { FEEDS, LOG_RETENTION_MS, ROUNDS_PER_MINUTE, SLOT_MS, type Attempt, type Feed } from "./ingestLog.js";
+import { LOG_RETENTION_MS, ROUNDS_PER_MINUTE, type Attempt, type Feed } from "./ingestLog.js";
+import { feedsForSlot } from "./slot.js";
+
+const MINUTE_MS = 60_000;
+/**
+ * A cron that starts up to this long after its target second runs right away
+ * instead of waiting for the next minute, so a small delay never skips a round.
+ */
+export const LATE_TOLERANCE_MS = 10_000;
 
 export interface SnapshotWrite {
   feed: Feed;
@@ -34,12 +42,15 @@ export interface Deps {
 }
 
 /**
- * Run the one round of this Worker. `scheduledMs` is the minute the cron
- * fired for, and `slot` (0, 1 or 2) says how far into it the round starts.
+ * Run the one round of this Worker: wait until `targetSecond` of the clock
+ * (0–59), then download the feeds of its `slot` (0, 1 or 2).
  */
-export async function runSlot(scheduledMs: number, slot: number, deps: Deps): Promise<Attempt> {
+export async function runSlot(slot: number, targetSecond: number, deps: Deps): Promise<Attempt> {
   if (!Number.isInteger(slot) || slot < 0 || slot >= ROUNDS_PER_MINUTE) throw new Error(`invalid slot ${slot}`);
-  const delay = scheduledMs + slot * SLOT_MS - deps.nowMs();
+  if (!Number.isInteger(targetSecond) || targetSecond < 0 || targetSecond > 59) {
+    throw new Error(`invalid target second ${targetSecond}`);
+  }
+  const delay = waitUntilSecond(deps.nowMs(), targetSecond);
   if (delay > 0) await deps.wait(delay);
   let previous: Record<Feed, number | null> | null = null;
   try {
@@ -47,10 +58,10 @@ export async function runSlot(scheduledMs: number, slot: number, deps: Deps): Pr
   } catch (error) {
     deps.logError("could not read the stored snapshots", error);
   }
-  const attempt = await runRound(slot, previous, deps);
-  if (slot === 0 && isFirstMinuteOfHour(scheduledMs)) {
+  const attempt = await runRound(slot, feedsForSlot(slot), previous, deps);
+  if (slot === 0 && isFirstMinuteOfHour(attempt.attemptedAtMs)) {
     try {
-      await deps.store.prune(scheduledMs - LOG_RETENTION_MS);
+      await deps.store.prune(attempt.attemptedAtMs - LOG_RETENTION_MS);
     } catch (error) {
       deps.logError("could not prune the ingestion log", error);
     }
@@ -58,24 +69,32 @@ export async function runSlot(scheduledMs: number, slot: number, deps: Deps): Pr
   return attempt;
 }
 
+/** Milliseconds from `nowMs` to the next `targetSecond`, or 0 if it passed less than LATE_TOLERANCE_MS ago. */
+export function waitUntilSecond(nowMs: number, targetSecond: number): number {
+  const ahead = (((targetSecond * 1000 - (nowMs % MINUTE_MS)) % MINUTE_MS) + MINUTE_MS) % MINUTE_MS;
+  return ahead > MINUTE_MS - LATE_TOLERANCE_MS ? 0 : ahead;
+}
+
 /**
- * One round: download the three feeds at once, check them, save the new ones
- * and log the attempt. `previous` is null when the stored snapshots could not
- * be read: then nothing is saved, and the valid feeds count as our own failure.
+ * One round: download the given feeds at once, check them, save the new ones
+ * and log the attempt; feeds not in `due` are logged as skipped. `previous` is
+ * null when the stored snapshots could not be read: then nothing is saved, and
+ * the valid feeds count as our own failure.
  */
 export async function runRound(
   round: number,
+  due: readonly Feed[],
   previous: Record<Feed, number | null> | null,
   deps: Deps,
 ): Promise<Attempt> {
   const attemptedAtMs = deps.nowMs();
-  const downloads = await Promise.all(FEEDS.map((feed) => deps.download(feed)));
+  const downloads = await Promise.all(due.map((feed) => deps.download(feed)));
   const fetchedAtMs = deps.nowMs();
   const nowS = Math.floor(fetchedAtMs / 1000);
 
-  const feeds = {} as Record<Feed, FeedResult>;
+  const feeds: Record<Feed, FeedResult | null> = { positions: null, trips: null, alerts: null };
   const writes: SnapshotWrite[] = [];
-  FEEDS.forEach((feed, i) => {
+  due.forEach((feed, i) => {
     const download = downloads[i];
     const checked = checkDownload(download, previous?.[feed] ?? null, nowS);
     if (previous === null && checked.outcome !== "renfe_error") {
@@ -106,7 +125,7 @@ export async function runRound(
 
 function markWritesFailed(attempt: Attempt, writes: SnapshotWrite[]): Attempt {
   const feeds = { ...attempt.feeds };
-  for (const write of writes) feeds[write.feed] = storeFailed(feeds[write.feed]);
+  for (const write of writes) feeds[write.feed] = storeFailed(feeds[write.feed]!);
   return { ...attempt, feeds };
 }
 
