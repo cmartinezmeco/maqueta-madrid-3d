@@ -1,0 +1,5 @@
+# Response headers for the static files served by the site Worker.
+# Vector tiles have no known extension, so Cloudflare served them with no type and
+# did not compress them; with their type they travel compressed.
+/tiles/*
+  Content-Type: application/x-protobuf

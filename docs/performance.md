@@ -70,3 +70,21 @@ Para separar el efecto de la carga del mapa del de la resolución: sin recargar 
 - **Hasta dónde llega (RF-36):** a ×1 y a ×1,5, con los mismos edificios, trenes y decodificación, se mantiene por encima de 30 fps de media y sin bajar de 24 en el peor segundo.
 - **Para la v1:** resolución adaptativa, con ×1,5 como tope en móviles y bajando a ×1 cuando el peor tramo de fps cae. El cambio se hace con la cámara quieta y con margen entre bajar y subir, para que no oscile. Además, hay que cuidar la carga inicial del mapa.
 - **Limitación de este análisis:** cada sesión recorrió zonas distintas, así que la comparación entre resoluciones no está del todo controlada. En la v1, las medidas de rendimiento usarán un recorrido de cámara automático y fijo.
+
+## Spec 002 · Primera carga de la maqueta, sin trenes (11/11/2026)
+
+**Dispositivo:** Vivo Y28, Chrome para Android, por Wi-Fi, pestaña de incógnito (caché vacía). Web publicada en `mapa.maquetamadrid3d.workers.dev` con las teselas propias recortadas a la M-30 (zoom 11 a 16).
+
+**Método:** `?medir=1`. Al terminar el primer dibujo completo de la maqueta, la página muestra el tiempo desde el inicio de la navegación y los bytes transferidos por la red, contados con la API de rendimiento del propio navegador. No se envía nada. En este modo las teselas se piden desde la página y no desde los hilos de MapLibre, para que la medida las vea; el efecto en el tiempo es mínimo.
+
+**Aún sin trenes:** RNF-3 habla de «la maqueta con sus trenes». Esta es la maqueta sola; se repetirá con trenes en la tarea 10.
+
+| Medida | Tiempo hasta ver la maqueta | Descargado | Peticiones | Notas |
+|---|---|---|---|---|
+| 1 | 2,9 s | 0,00 MB | 8 | todo de la caché (no cuenta como caché vacía) |
+| 2 | 3,5 s | 2,43 MB | 8 | web 0,29 MB · teselas 2,14 MB |
+| 3 | 3,2 s | 2,43 MB | 8 | web 0,29 MB · teselas 2,14 MB |
+
+- Con la caché vacía: **3,2–3,5 s** (objetivo ≤ 5 s: cumple) y **2,43 MB** (objetivo ≤ 5 MB: cumple).
+- Ningún fichero de otros sitios (RF-9).
+- **Las teselas viajaban sin comprimir:** Cloudflare no conoce la extensión `.pbf`, las servía sin tipo de contenido y no las comprimía. Se corrige dándoles el tipo `application/x-protobuf` en `_headers`; sin comprimir pesan 2,14 MB, y comprimidas deberían quedar en torno a 1,1 MB. Se vuelve a medir tras desplegarlo.
