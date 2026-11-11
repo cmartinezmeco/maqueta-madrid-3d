@@ -34,6 +34,9 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - name: Install the web's dependencies
+        run: npm ci
+        working-directory: web
       - name: Build the site with the new schedule
         id: build
         env:
