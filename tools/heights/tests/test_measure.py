@@ -193,3 +193,14 @@ def test_slab_over_a_lower_small_part_is_not_trimmed_but_the_part_is():
     assert areas[0] is slab                               # the kiosk is under the slab, not on top of it
     assert areas[1].is_empty                              # the slab hides the kiosk from the LiDAR
     assert trimmed == 1
+
+
+def test_impossible_lidar_height_falls_back_to_osm_when_osm_has_one():
+    # A floor of a leaning tower (Torres KIO): from above only a thin strip of it
+    # shows, and LiDAR sees lower floors there (30 m), below its own underside
+    # (38.2 m). OSM's own height is used instead of dropping the floor.
+    g = grids([(50, 50, 70, 70, 630.0)])
+    tags = {"building:part": "yes", "min_height": "38.2", "height": "42.5"}
+    assert footprint_height(at(50, 50, 70, 70), tags, "part", g) == {"h": 42.5, "h_max": None, "min_h": 38.2, "source": "osm"}
+    # Without a usable OSM height there is nothing to fall back to.
+    assert footprint_height(at(50, 50, 70, 70), {"building:part": "yes", "min_height": "38.2", "height": "30"}, "part", g) is None

@@ -46,6 +46,7 @@ Al lado se escribe `heights-m30.summary.json`, con los datos de entrada y su hue
 
 - **Altura** = percentil 90 de las celdas de techo (clase 6) cuyo centro cae dentro del contorno − mediana del suelo (clase 2) en un rectángulo 40 m más grande que el contorno por cada lado (mediana de las celdas de 2 m, que ya son medias de sus puntos). El percentil 90 evita que una antena o una grúa estiren todo el edificio; para eso está `h_max`.
 - **Sin LiDAR suficiente** (menos de 8 celdas, o menos de 1,5 m de altura), se usa la altura que trae OSM, marcada como `osm`. Si OSM tampoco la trae, el contorno se descarta y se cuenta en el resumen. Nada se inventa.
+- **LiDAR imposible:** si una parte mide por debajo de su propia base (`min_height`), la medida no es suya y se usa la altura de OSM. Pasa en las torres inclinadas dibujadas planta a planta, como las Torres KIO: de cada planta solo se ve desde arriba una franja estrecha, y por ella el LiDAR ve las plantas de abajo. Corregido el 11/11/2026; antes esas plantas se descartaban.
 - **Partes de edificio:** si las partes cubren al menos la mitad de un edificio, se usan ellas en su lugar. Lo que quede sin cubrir (a menudo una torre que nadie dibujó como parte) se mide aparte si pasa de 30 m². Si ese resto no se puede medir con LiDAR, se descarta: la altura de OSM del edificio suele ser la de la torre entera y daría un bloque inventado. Si las partes cubren menos de la mitad, salen el edificio y sus partes, que se solapan.
 - **Lo que hay dibujado encima:** el LiDAR solo ve el techo más alto. Por eso cada contorno se mide solo en la zona que no tapan otros dibujados encima de él:
   - una forma más pequeña que cae dentro (la torre de un podio, las partes de un edificio);
@@ -57,7 +58,7 @@ Al lado se escribe `heights-m30.summary.json`, con los datos de entrada y su hue
 
 ## Comprobación (OSM del 09/11/2026)
 
-52.181 contornos: 48.314 medidos con LiDAR, 3.867 con la altura de OSM y 636 descartados. 1.253 se han medido quitando lo que tienen encima. El cálculo tarda menos de 1 min, y las rejillas, unos 3 min.
+52.228 contornos: 48.314 medidos con LiDAR, 3.914 con la altura de OSM y 589 descartados. 1.253 se han medido quitando lo que tienen encima. El cálculo tarda menos de 1 min, y las rejillas, unos 3 min.
 
 | Edificio | `h` | `h_max` | Oficial |
 |---|---|---|---|

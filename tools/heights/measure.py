@@ -94,7 +94,10 @@ def footprint_height(poly, tags: dict, kind: str, grids: Grids, visible=None) ->
     """
     measured = lidar_height(poly if visible is None else visible, grids)
     min_h = osm_min_height(tags) if kind == "part" else 0.0
-    if measured is not None and measured.h >= MIN_HEIGHT_M:
+    # A measurement at or below the part's own underside is not of this part: in
+    # a leaning tower drawn floor by floor, LiDAR sees lower floors through the
+    # thin visible strip of each one. OSM's height is used then (RF-6).
+    if measured is not None and measured.h >= MIN_HEIGHT_M and measured.h > min_h:
         h, h_max, source = measured.h, measured.h_max, "lidar"
     else:
         h, h_max, source = (None if kind == "rest" else osm_height(tags)), None, "osm"
