@@ -170,5 +170,15 @@ class TestTracks:
             {"lines": ["C9"], "tunnel": False, "coords": [[-3.90, 40.60], [-3.89, 40.61]]},
         ]}
         features = track_features(tracks, AREA)
-        assert [f["properties"] for f in features] == [{"lines": "C7", "tunnel": 0}, {"lines": "C3,C4", "tunnel": 1}]
+        assert [f["properties"] for f in features] == [
+            {"label": "C7", "tunnel": 0},
+            {"label": "C3 · C4", "tunnel": 1},
+        ]
         assert shape(features[0]["geometry"]).bounds[0] == pytest.approx(-3.72)
+
+
+class TestTrackLabels:
+    def test_branches_with_the_same_colour_are_named_once_and_in_order(self):
+        tracks = {"segments": [{"lines": ["C8b", "C4a", "C10", "C4", "C8a", "C4b", "C2"], "tunnel": False,
+                                "coords": [[-3.70, 40.42], [-3.69, 40.42]]}]}
+        assert track_features(tracks, AREA)[0]["properties"]["label"] == "C2 · C4 · C8 · C10"

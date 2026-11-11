@@ -242,13 +242,23 @@ def landmark_shapes(buildings_osm: Path) -> list[BaseGeometry]:
     return shapes
 
 
+# Branches drawn as one line, as on Renfe's maps (same colour, same trains through Madrid).
+LINE_GROUP = {"C4a": "C4", "C4b": "C4", "C8a": "C8", "C8b": "C8"}
+
+
+def track_label(lines: list[str]) -> str:
+    """'C3 · C4' for the lines on a stretch, branches merged, in line order."""
+    names = {LINE_GROUP.get(line, line) for line in lines}
+    return " · ".join(sorted(names, key=lambda name: int(name[1:])))
+
+
 def track_features(tracks: dict, area: BaseGeometry) -> list[dict]:
-    """Stretches of track cut at the edge of the table (RF-8)."""
+    """Stretches of track cut at the edge of the table (RF-8), with the lines named on them."""
     features = []
     for segment in tracks["segments"]:
         clipped = clip(LineString(segment["coords"]), area)
         if clipped is not None:
-            features.append(_feature(clipped, {"lines": ",".join(segment["lines"]), "tunnel": int(segment["tunnel"])}))
+            features.append(_feature(clipped, {"label": track_label(segment["lines"]), "tunnel": int(segment["tunnel"])}))
     return features
 
 
