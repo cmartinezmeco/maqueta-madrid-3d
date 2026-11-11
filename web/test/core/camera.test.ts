@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampToOutline, isInside, LIMITS } from "../../src/core/camera.js";
+import { clampToOutline, isAwayFromOverview, isInside, LIMITS } from "../../src/core/camera.js";
 
 type LngLat = [number, number];
 
@@ -42,5 +42,26 @@ describe("LIMITS", () => {
   it("keep the horizon out of sight and the buildings readable", () => {
     expect(LIMITS.maxPitch).toBeLessThanOrEqual(65);
     expect(LIMITS.maxZoom).toBeLessThanOrEqual(18);
+  });
+});
+
+describe("isAwayFromOverview", () => {
+  const overview = { center: [-3.69, 40.42] as LngLat, zoom: 11.5, pitch: 38, bearing: -10 };
+
+  it("is false at the overview and for tiny nudges", () => {
+    expect(isAwayFromOverview(overview, overview)).toBe(false);
+    expect(isAwayFromOverview({ ...overview, zoom: 11.6, bearing: -8 }, overview)).toBe(false);
+  });
+
+  it("is true after zooming, panning, turning or tilting the model", () => {
+    expect(isAwayFromOverview({ ...overview, zoom: 12.5 }, overview)).toBe(true);
+    expect(isAwayFromOverview({ ...overview, center: [-3.70, 40.42] }, overview)).toBe(true); // ~850 m
+    expect(isAwayFromOverview({ ...overview, bearing: 40 }, overview)).toBe(true);
+    expect(isAwayFromOverview({ ...overview, pitch: 60 }, overview)).toBe(true);
+  });
+
+  it("treats bearings across ±180° as close", () => {
+    const north = { ...overview, bearing: 179 };
+    expect(isAwayFromOverview({ ...north, bearing: -179 }, north)).toBe(false);
   });
 });

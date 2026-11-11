@@ -53,3 +53,27 @@ export function clampToOutline(point: LngLat, ring: LngLat[]): LngLat {
   }
   return best;
 }
+
+export interface Camera {
+  center: LngLat;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+}
+
+/** How far the camera may drift before the "back to the overview" button matters. */
+export const AWAY = { metres: 400, zoom: 0.3, degrees: 12 };
+
+/** Whether the visitor has moved the model away from the overview (RF-37). */
+export function isAwayFromOverview(camera: Camera, overview: Camera): boolean {
+  const k = Math.cos((overview.center[1] * Math.PI) / 180);
+  const metres =
+    Math.hypot((camera.center[0] - overview.center[0]) * k, camera.center[1] - overview.center[1]) * 111_320;
+  const turned = Math.abs(((camera.bearing - overview.bearing + 540) % 360) - 180);
+  return (
+    metres > AWAY.metres ||
+    Math.abs(camera.zoom - overview.zoom) > AWAY.zoom ||
+    turned > AWAY.degrees ||
+    Math.abs(camera.pitch - overview.pitch) > AWAY.degrees
+  );
+}
