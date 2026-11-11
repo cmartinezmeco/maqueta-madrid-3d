@@ -285,9 +285,10 @@ def _dump(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 
 
-def fingerprint(stops: dict, days: dict[str, dict]) -> str:
-    digest = hashlib.sha256(_dump({"stops": stops, "days": days}).encode())
-    return digest.hexdigest()[:16]
+def fingerprint(stops: dict, days: dict[str, dict], index_days: list[dict]) -> str:
+    """Hash of everything published except the build time, so any change redeploys."""
+    content = {"v": FORMAT_VERSION, "stops": stops, "days": days, "index": index_days}
+    return hashlib.sha256(_dump(content).encode()).hexdigest()[:16]
 
 
 def write_schedule(schedule: Schedule, days: dict[str, dict], out: Path, generated_at: int) -> str:
@@ -298,13 +299,9 @@ def write_schedule(schedule: Schedule, days: dict[str, dict], out: Path, generat
     for key, day in days.items():
         (out / f"{key}.json").write_text(_dump(day))
     (out / "stops.json").write_text(_dump({"v": FORMAT_VERSION, "stops": schedule.stops}))
-    print_ = fingerprint(schedule.stops, days)
-    index = {
-        "v": FORMAT_VERSION,
-        "fingerprint": print_,
-        "generatedAt": generated_at,
-        "days": [index_entry(day) for _, day in sorted(days.items())],
-    }
+    index_days = [index_entry(day) for _, day in sorted(days.items())]
+    print_ = fingerprint(schedule.stops, days, index_days)
+    index = {"v": FORMAT_VERSION, "fingerprint": print_, "generatedAt": generated_at, "days": index_days}
     (out / "index.json").write_text(_dump(index))
     return print_
 

@@ -313,6 +313,14 @@ class TestWrite:
         assert a == b
         assert a != c
 
+    def test_fingerprint_covers_the_index_too(self, schedule, tmp_path, monkeypatch):
+        import build
+
+        before = write_schedule(schedule, schedule.days, tmp_path / "a", generated_at=1)
+        monkeypatch.setattr(build, "service_periods", lambda day: [])
+        after = write_schedule(schedule, schedule.days, tmp_path / "b", generated_at=1)
+        assert before != after
+
     def test_index_uses_the_kept_days(self, schedule, tmp_path):
         kept = dict(schedule.days)
         kept["2026-11-11"] = {"date": "2026-11-11", "baseUtc": utc(2026, 11, 10, 23, 0), "services": ["1014X"], "trips": [
