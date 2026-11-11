@@ -1,6 +1,6 @@
 # 002 · v1: Cercanías de Madrid en vivo
 
-Estado: aprobada · v4 (10/11/2026)
+Estado: aprobada · v5 (11/11/2026: RF-1, los avisos se descargan una vez por minuto)
 
 ## Contexto y objetivo
 
@@ -49,7 +49,7 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 
 ### Ingesta
 
-- **RF-1.** MIENTRAS la web esté publicada, EL SISTEMA descargará los tres feeds de Cercanías de Renfe cada 20 s y guardará cada instantánea válida sin modificarla, junto con su hora de descarga en UTC, para que sea la que leen todos los visitantes.
+- **RF-1.** MIENTRAS la web esté publicada, EL SISTEMA descargará los feeds de posiciones y de viajes de Cercanías de Renfe cada 20 s, y el de avisos una vez por minuto, y guardará cada instantánea válida sin modificarla, junto con su hora de descarga en UTC, para que sea la que leen todos los visitantes.
 - **RF-2.** SI un feed no responde o trae una instantánea no válida que no es una descarga sin cambios, ENTONCES EL SISTEMA conservará la última instantánea válida de ese feed y registrará el motivo.
 - **RF-3.** EL SISTEMA guardará, durante al menos 7 días, un registro de cada intento de ingesta, con la hora, el resultado por feed y el tamaño. Cada intento acabará en uno de estos resultados:
   - correcto;
@@ -249,6 +249,7 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 - **Interacción:** tocar un tren y ver su ficha. Las estaciones quedan para más adelante.
 - **Movimiento:** continuo, siempre entre posiciones reales.
 - **Retraso respecto a la realidad:** la ingesta descarga cada 20 s para acercarlo a 1 min, en vez de 1–2,5 min con una descarga por minuto.
+- **Avisos una vez por minuto** (11/11/2026): cambian poco y pueden tener hasta 10 min (RF-33). Descargarlos cada 20 s gastaba CPU sin mejorar nada visible.
 - **Borde de la maqueta:** los trenes entran y salen con un fundido, y no hay recuento de los de fuera.
 - **Sin trenes:** un aviso de estado puesto por la web y los avisos de Renfe en un panel, sin colocarlos sobre el mapa.
 - **Posición dudosa:** solo se indica en la ficha, para no cargar el diseño del mapa.

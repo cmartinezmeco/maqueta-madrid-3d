@@ -5,8 +5,8 @@ Estado: aprobado (11/11/2026). Desarrolla la [spec 002](spec.md). Las cifras de 
 ## Arquitectura
 
 ```
-Renfe GTFS-RT ──► Worker «ingesta» (cron cada minuto, 3 rondas: 0, 20 y 40 s)
-                    · descarga los 3 feeds
+Renfe GTFS-RT ──► 3 Workers «ingesta» (cron cada minuto, una ronda cada uno: :02, :22 y :42)
+                    · descargan posiciones y viajes; los avisos, una vez por minuto
                     · comprueba solo la cabecera (no decodifica)
                     · guarda cada instantánea válida y el registro en D1
                          │
@@ -35,8 +35,8 @@ Una vez (y cuando haga falta):
 
 | # | Decisión | Alternativa descartada y por qué |
 |---|---|---|
-| D1 | **Un cron por minuto con 3 rondas** separadas 20 s con `scheduler.wait()`, que no gasta CPU al esperar. | *Durable Object con alarma cada 20 s:* gastaría ~83 % de su cupo diario, por encima del aviso del 80 %. *Queues:* ~86 % de su cupo y retrasos poco precisos. |
-| D2 | **D1 para la instantánea y el registro.** Una fila por feed con la última instantánea válida y una fila por intento en el registro. Al pasar del límite da error, no cobra. | *R2:* exige tarjeta y no tiene tope de gasto, así que un fallo del código podría cobrarse (principio 1). *KV:* 1.000 escrituras al día, y harían falta 4.320. |
+| D1 | **Tres Workers de ingesta con el mismo código, una ronda cada uno.** Cada uno tiene su cron por minuto y espera con `scheduler.wait()`, que no gasta CPU, hasta su segundo fijo del reloj: :02, :22 y :42, unos 5 s después de que Renfe publique (:57, :17, :37). Los avisos solo se descargan en uno de los tres. *Cambio del 11/11/2026:* el diseño inicial era un solo cron con 3 rondas, pero medido en Cloudflare gastaba ~16 ms de CPU por ejecución (2 ms fijos y 4,6 ms por ronda). Con una ronda por ejecución se queda en ~6 ms. Las rondas se colocan por el reloj, porque Cloudflare arranca el cron de cada Worker en un segundo distinto del minuto. | *Un cron con 3 rondas o con 2:* ~16 y ~11 ms, por encima de 10. *Durable Object con alarma cada 20 s:* gastaría ~83 % de su cupo diario, por encima del aviso del 80 %. *Queues:* ~86 % de su cupo y retrasos poco precisos. | *Durable Object con alarma cada 20 s:* gastaría ~83 % de su cupo diario, por encima del aviso del 80 %. *Queues:* ~86 % de su cupo y retrasos poco precisos. |
+| D2 | **D1 para la instantánea y el registro.** Una fila por feed con la última instantánea válida, guardada como texto base64, y una fila por intento en el registro. Al pasar del límite da error, no cobra. *Cambio del 11/11/2026:* al principio los feeds se guardaban como BLOB, pero D1 los envía como una lista de números en JSON, y la ingesta gastaba ~27 ms de CPU por minuto. Con base64 cada ronda cuesta menos de 1 ms. | *R2:* exige tarjeta y no tiene tope de gasto, así que un fallo del código podría cobrarse (principio 1). *KV:* 1.000 escrituras al día, y harían falta 4.320. |
 | D3 | **Dos Workers:** «ingesta» (con registros, para ver la CPU) y «web» (ficheros estáticos más `/api/*`, sin registros de invocación por privacidad). Los dos en workers.dev, sin dominio propio. | *Un solo Worker:* los registros se configuran por Worker, y el de visitantes no debe guardarlos. *GitHub Pages:* registra la IP de cada visitante y no puede servir la instantánea. |
 | D4 | **Una sola respuesta con los 3 feeds** en `/api/snapshot`: una cabecera JSON pequeña (horas, tamaños y hora del servidor) seguida de los bytes de cada feed tal cual. El visitante la pide cada 20 s mientras la pestaña está visible. | *Tres peticiones:* triplicarían el gasto de las 100.000 peticiones diarias. *JSON con base64:* un tercio más grande. |
 | D5 | **Mapa base propio**: capas de OSM (agua, parques, calles, vías y nombres) descargadas de Overpass y recortadas a la M-30, más los edificios de `tools/heights`, convertidas con **tippecanoe** en un directorio de teselas z/x/y servidas como ficheros estáticos. | *Planetiler con OpenMapTiles:* añade la atribución de OpenMapTiles y Java, para unas pocas capas. *Un único PMTiles:* necesita peticiones por rangos, y eso obliga a pasar por el Worker. *OpenFreeMap:* dependencia externa en cada visita (RF-9) y no se puede recortar. |
@@ -116,8 +116,8 @@ tools/
 
 | Servicio | Uso previsto | Límite gratuito |
 |---|---|---|
-| CPU del cron | ~3 ms por invocación en caliente, sin medir en frío | 10 ms |
-| Subrequests del cron | ~12 | 50 |
+| CPU de la ingesta | medida el 11/11/2026: ~6 ms de mediana por ejecución, con picos (ver tareas) | 10 ms |
+| Subrequests por ejecución | ~5 | 50 |
 | D1, filas escritas | 30.000–43.000 al día | 100.000 al día |
 | D1, filas leídas | hasta ~100.000 al día | 5 M al día |
 | Worker «web», peticiones | 3 por minuto y visitante; ~550 horas de visitante al día | 100.000 al día |
@@ -129,7 +129,7 @@ Si se pasa del límite de peticiones del Worker «web», el visitante no recibe 
 ## Riesgos
 
 - **La CPU del cron con 3 rondas en frío.** Se mide en la primera tarea de despliegue. Si no cabe, el plan B es hacer 2 rondas (0 y 30 s), con unos 10 s más de retraso.
-- **Un BLOB de ~50–100 KB pasado con `.bind()` en D1** no está documentado. Se prueba al empezar la ingesta.
+- ~~**Un BLOB de ~50–100 KB pasado con `.bind()` en D1** no está documentado.~~ Funciona hasta 1 MB, pero gasta demasiada CPU. Resuelto guardando los feeds en base64 (ver D2).
 - **El tamaño de las teselas de edificios** en la vista general, para cumplir RNF-3. Se mide en cuanto haya teselas.
 - **GitHub desactiva las tareas programadas tras 60 días sin actividad** en el repositorio. Avisa por correo y se reactivan con un clic. Se apunta en el README.
 - **workers.dev pasa todas las peticiones por el Browser Integrity Check.** La tarea de salud tiene que usar un User-Agent propio.
