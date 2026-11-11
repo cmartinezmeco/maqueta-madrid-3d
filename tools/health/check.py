@@ -6,10 +6,15 @@ short report and exits with status 1 if something needs attention:
 
 - any attempt that could not be saved (our own failure);
 - more than 1 % of the expected attempts missing;
-- Worker requests, D1 rows read or written, or the CPU time per invocation
-  of any Worker above 80 % of the free limit.
+- any invocation stopped by Cloudflare for using too much CPU or memory, or
+  that threw an error;
+- Worker requests, D1 rows read or written, or the median CPU time per
+  invocation of any Worker above 80 % of the free limit.
 
-Renfe's own failures are reported but do not fail the check.
+Renfe's own failures and the CPU peaks are reported but do not fail the check:
+on 11/11/2026 the ingestion measured ~6 ms of median CPU with occasional peaks
+above 10 ms, none of them stopped (Cloudflare tolerates single peaks). What
+matters is whether Cloudflare starts stopping invocations.
 
 Usage (standard library only):
     CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
@@ -49,9 +54,9 @@ query Usage($account: string!, $start: Time!, $end: Time!, $startDate: Date!, $e
         limit: 100
         filter: { datetime_geq: $start, datetime_lt: $end }
       ) {
-        dimensions { scriptName }
+        dimensions { scriptName status }
         sum { requests }
-        quantiles { cpuTimeP99 }
+        quantiles { cpuTimeP50 cpuTimeP99 }
       }
       d1: d1AnalyticsAdaptiveGroups(
         limit: 100
@@ -70,8 +75,16 @@ class Usage:
     requests: int
     rows_read: int
     rows_written: int
-    # Worst p99 CPU time of any Worker of the account, microseconds.
+    # Worst median and p99 CPU time of any Worker of the account, microseconds.
+    cpu_p50_us: float | None
     cpu_p99_us: float | None
+    # Invocations stopped by Cloudflare (CPU or memory) and invocations that threw.
+    stopped: int
+    crashed: int
+
+
+STOPPED_STATUSES = {"exceededCpu", "exceededResources"}
+CRASHED_STATUSES = {"scriptThrewException"}
 
 
 def evaluate(summary: dict, usage: Usage) -> list[str]:
@@ -86,13 +99,18 @@ def evaluate(summary: dict, usage: Usage) -> list[str]:
     if expected > 0 and missing / expected > MAX_MISSING_SHARE:
         problems.append(f"Ingestion: {missing} of {expected} expected attempts missing ({missing / expected:.1%}).")
 
+    if usage.stopped > 0:
+        problems.append(f"Workers: {usage.stopped} invocations stopped by Cloudflare for exceeding CPU or memory.")
+    if usage.crashed > 0:
+        problems.append(f"Workers: {usage.crashed} invocations threw an error.")
+
     checks = [
         ("Worker requests", usage.requests, LIMITS["requests"]),
         ("D1 rows read", usage.rows_read, LIMITS["rows_read"]),
         ("D1 rows written", usage.rows_written, LIMITS["rows_written"]),
     ]
-    if usage.cpu_p99_us is not None:
-        checks.append(("CPU per invocation, p99 (µs)", usage.cpu_p99_us, LIMITS["cpu_us"]))
+    if usage.cpu_p50_us is not None:
+        checks.append(("median CPU per invocation (µs)", usage.cpu_p50_us, LIMITS["cpu_us"]))
     for name, value, limit in checks:
         if value > limit * WARN_SHARE:
             problems.append(f"Free plan: {name} at {value:,.0f} of {limit:,} ({value / limit:.0%}).")
@@ -108,22 +126,43 @@ def usage_window(today: date) -> tuple[str, str]:
 def parse_usage(body: dict) -> Usage:
     """Add up the whole account. Cloudflare does not always name the Worker in
     these statistics (`__unknown__`), and every Worker has the same CPU limit,
-    so the worst CPU of any of them is the one checked."""
+    so the worst CPU of any of them is the one checked, among the invocations
+    that finished normally."""
     if body.get("errors"):
         raise RuntimeError("; ".join(error.get("message", "?") for error in body["errors"]))
     accounts = body["data"]["viewer"]["accounts"]
     if not accounts:
         raise RuntimeError("account not found or not readable with this token")
     account = accounts[0]
-    requests = 0
-    cpu: float | None = None
+    requests = stopped = crashed = 0
+    p50: float | None = None
+    p99: float | None = None
     for group in account["workers"]:
-        requests += group["sum"]["requests"]
-        p99 = group["quantiles"]["cpuTimeP99"]
-        cpu = p99 if cpu is None else max(cpu, p99)
+        count = group["sum"]["requests"]
+        status = group["dimensions"]["status"]
+        requests += count
+        if status in STOPPED_STATUSES:
+            stopped += count
+        elif status in CRASHED_STATUSES:
+            crashed += count
+        elif status == "success":
+            p50 = _max(p50, group["quantiles"]["cpuTimeP50"])
+            p99 = _max(p99, group["quantiles"]["cpuTimeP99"])
     rows_read = sum(group["sum"]["rowsRead"] for group in account["d1"])
     rows_written = sum(group["sum"]["rowsWritten"] for group in account["d1"])
-    return Usage(requests=requests, rows_read=rows_read, rows_written=rows_written, cpu_p99_us=cpu)
+    return Usage(
+        requests=requests,
+        rows_read=rows_read,
+        rows_written=rows_written,
+        cpu_p50_us=p50,
+        cpu_p99_us=p99,
+        stopped=stopped,
+        crashed=crashed,
+    )
+
+
+def _max(current: float | None, value: float) -> float:
+    return value if current is None else max(current, value)
 
 
 def fetch_json(request: urllib.request.Request) -> dict:
@@ -149,14 +188,19 @@ def fetch_usage(token: str, account: str, today: date) -> Usage:
 
 def report(summary: dict, usage: Usage, today: date) -> str:
     renfe = {feed: counts["renfe_error"] for feed, counts in summary["byFeed"].items()}
-    cpu = "unknown" if usage.cpu_p99_us is None else f"{usage.cpu_p99_us / 1000:.1f} ms"
+
+    def ms(us: float | None) -> str:
+        return "unknown" if us is None else f"{us / 1000:.1f} ms"
+
     return "\n".join(
         [
             f"Ingestion, last 24 h: {summary['done']} of {summary['expected']} attempts "
             f"({summary['missing']} missing, {summary['ownErrors']} own failures).",
             f"Renfe failures per feed: {renfe}.",
             f"Usage on {usage_window(today)[0][:10]} (whole account): {usage.requests:,} Worker requests, "
-            f"{usage.rows_read:,} D1 rows read, {usage.rows_written:,} D1 rows written, worst CPU p99 {cpu}.",
+            f"{usage.rows_read:,} D1 rows read, {usage.rows_written:,} D1 rows written, "
+            f"CPU per invocation: median {ms(usage.cpu_p50_us)}, p99 {ms(usage.cpu_p99_us)}, "
+            f"{usage.stopped} stopped, {usage.crashed} threw.",
         ]
     )
 
