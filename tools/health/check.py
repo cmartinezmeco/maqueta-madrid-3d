@@ -9,7 +9,9 @@ short report and exits with status 1 if something needs attention:
 - any invocation stopped by Cloudflare for using too much CPU or memory, or
   that threw an error;
 - Worker requests, D1 rows read or written, or the median CPU time per
-  invocation of any Worker above 80 % of the free limit.
+  invocation of any Worker above 80 % of the free limit;
+- a published schedule without today's service day (RNF-12). The Madrid
+  trains in the feed that are not in the schedule are always reported.
 
 Renfe's own failures and the CPU peaks are reported but do not fail the check:
 on 11/11/2026 the ingestion measured ~6 ms of median CPU with occasional peaks
@@ -27,9 +29,13 @@ import argparse
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from schedule_check import madrid_trip_ids, positions_from_snapshot, schedule_problems, unmatched
 
 # Free plan limits (Workers and D1, November 2026).
 LIMITS = {
@@ -165,10 +171,39 @@ def _max(current: float | None, value: float) -> float:
     return value if current is None else max(current, value)
 
 
-def fetch_json(request: urllib.request.Request) -> dict:
+def fetch_bytes(request: urllib.request.Request) -> bytes:
     request.add_header("User-Agent", USER_AGENT)
     with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-        return json.load(response)
+        return response.read()
+
+
+def fetch_json(request: urllib.request.Request) -> dict:
+    return json.loads(fetch_bytes(request))
+
+
+def check_schedule(site: str, today_madrid: date) -> tuple[str, list[str]]:
+    """Report line and problems for the published schedule."""
+    base = site.rstrip("/")
+    try:
+        index = fetch_json(urllib.request.Request(f"{base}/schedule/index.json"))
+    except (urllib.error.URLError, json.JSONDecodeError):
+        index = None
+    problems = schedule_problems(index, today_madrid)
+    if index is None:
+        return "Schedule: not published.", problems
+    dates = [day["date"] for day in index["days"]]
+    wanted = [d for d in ((today_madrid - timedelta(days=1)).isoformat(), today_madrid.isoformat()) if d in dates]
+    scheduled: set[str] = set()
+    for day in wanted:
+        scheduled.update(trip["id"] for trip in fetch_json(urllib.request.Request(f"{base}/schedule/{day}.json"))["trips"])
+    positions = positions_from_snapshot(fetch_bytes(urllib.request.Request(f"{base}/api/snapshot")))
+    in_feed = madrid_trip_ids(positions) if positions else []
+    missing = unmatched(in_feed, scheduled)
+    line = (
+        f"Schedule: {len(dates)} days, {min(dates)} to {max(dates)}; "
+        f"{len(missing)} of {len(in_feed)} Madrid trains in the feed are not in it."
+    )
+    return line, problems
 
 
 def fetch_summary(site: str) -> dict:
@@ -218,8 +253,10 @@ def main(argv: list[str] | None = None) -> int:
     today = datetime.now(timezone.utc).date()
     summary = fetch_summary(args.site)
     usage = fetch_usage(token, account, today)
+    schedule_line, schedule_issues = check_schedule(args.site, datetime.now(ZoneInfo("Europe/Madrid")).date())
     print(report(summary, usage, today))
-    problems = evaluate(summary, usage)
+    print(schedule_line)
+    problems = evaluate(summary, usage) + schedule_issues
     for problem in problems:
         print(f"PROBLEM: {problem}")
     if not problems:
