@@ -41,6 +41,10 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Estilo** (provisional, a confirmar en el móvil): «placa invertida», con texto crema (`#fbf4e6`) sobre un halo sepia oscuro (`#3b2a1c`), nítido, sin cajas y con los lugares en negrita. Los nombres de los parques van en crema sobre un halo verde (`#f3ead6` sobre `#55633d`).
 - **De pie**, mirando a la cámara. Más adelante se probará que se tumben al mirar desde arriba.
 
+## Botón «Volver a la vista general»
+
+- **Pastilla sepia arriba a la derecha** (opción B3, elegida el 11/11/2026): fondo `#3b2a1c`, texto crema `#fbf4e6` «Vista general» y un icono propio (la mesa de la maqueta en perspectiva). **Solo aparece cuando el visitante se ha movido** de la vista general, con un fundido corto, y lleva la cámara de vuelta en ~1 s (RF-37). Descartados: botón redondo solo con icono y pastilla crema abajo.
+
 ## Tejadillos
 
 - **Losa flotante translúcida** (opción R3, elegida el 11/11/2026): las construcciones que en OSM son solo tejado (`building=roof`: marquesinas de andén, la estación de autobuses de Plaza de Castilla, gasolineras) se dibujan como una losa semitransparente a la altura medida de su techo, con el hueco libre debajo. Así se ven las vías, los andenes y los trenes también desde arriba. El grosor de la losa (1 m) es una convención de dibujo, no una medida. Descartados: bloque macizo hasta el suelo y losa opaca.
@@ -57,7 +61,6 @@ Se decidirá en la v1, paso a paso:
 - Los trenes, y cómo se distinguen los reales de los estimados.
 - La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
 - La atribución.
-- El botón «Volver a la vista general».
 
 ## Para el futuro
 
