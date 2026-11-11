@@ -10,8 +10,8 @@
     {
       "binding": "DB",
       "database_name": "maqueta",
-      // Filled in when the database is created in Cloudflare (task 3).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Same database as the web Worker.
+      "database_id": "9c1f2c19-ffaa-4aa3-96a1-3a4311e434a9",
       "migrations_dir": "../migrations"
     }
   ]
