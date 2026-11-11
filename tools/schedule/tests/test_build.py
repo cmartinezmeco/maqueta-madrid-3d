@@ -44,6 +44,7 @@ def gtfs_files(**overrides: list[list[str]]) -> dict[str, str]:
             ["10T0001C1", "1015J", "1015J00001C1", "", "1", "1015J00001", "10_C1"],
             ["10T0002C3", "1015J", "1015J00002C3", "", "1", "1015J00002", "10_C3_INV"],
             ["10T0001C1", "1016V", "1016V00003C1", "", "1", "1016V00003", "10_C1"],
+            ["10T0002C3", "1016V", "1016V00004C3", "", "1", "1016V00004", "10_C3"],
             ["20T0001C1", "2015J", "2015J00009C1", "", "1", "2015J00009", "20_C1"],
             ["10B0001X", "1015J", "1015J00010X", "", "1", "1015J00010", ""],
         ],
@@ -57,6 +58,8 @@ def gtfs_files(**overrides: list[list[str]]) -> dict[str, str]:
             ["1015J00002C3", "24:53:00", "24:53:00", "35001", "002"],
             ["1016V00003C1", "06:00:00", "06:00:00", "17000", "001"],
             ["1016V00003C1", "06:20:00", "06:20:00", "10000", "002"],
+            ["1016V00004C3", "00:04:00", "00:04:00", "35001", "001"],
+            ["1016V00004C3", "01:00:00", "01:00:00", "18000", "002"],
             ["2015J00009C1", "07:00:00", "07:00:00", "99999", "001"],
             ["2015J00009C1", "07:10:00", "07:10:00", "99998", "002"],
             ["1015J00010X", "07:00:00", "07:00:00", "17000", "001"],
@@ -158,7 +161,31 @@ class TestBuild:
             "firstDeparture": base + parse_time("05:32:00"),
             "firstStop": "17000",
             "lastArrival": base + parse_time("24:53:00"),
+            "periods": [
+                [base + parse_time("05:32:00"), base + parse_time("05:50:00"), "17000"],
+                [base + parse_time("23:59:00"), base + parse_time("24:53:00"), "18000"],
+            ],
         }
+
+    def test_night_trains_listed_on_the_next_day_make_their_own_period(self, schedule):
+        # Renfe lists some trains after midnight on the next service day (00:04, not 24:04).
+        # Between them and the first morning train there is no service.
+        base = utc(2026, 11, 12, 23, 0)
+        entry = index_entry(schedule.days["2026-11-13"])
+        assert entry["firstDeparture"] == base + parse_time("00:04:00")
+        assert entry["periods"] == [
+            [base + parse_time("00:04:00"), base + parse_time("01:00:00"), "35001"],
+            [base + parse_time("06:00:00"), base + parse_time("06:20:00"), "17000"],
+        ]
+
+    def test_overlapping_trips_share_a_period(self):
+        day = {"date": "2026-11-12", "baseUtc": 0, "services": ["S"], "trips": [
+            {"stops": [["A", 100, 100], ["B", 300, 300]]},
+            {"stops": [["C", 200, 200], ["D", 500, 500]]},
+            {"stops": [["E", 500, 500], ["F", 600, 600]]},
+            {"stops": [["G", 900, 900], ["H", 950, 950]]},
+        ]}
+        assert index_entry(day)["periods"] == [[100, 600, "A"], [900, 950, "G"]]
 
     def test_stops_only_include_those_used_by_madrid_trips(self, schedule):
         assert schedule.stops == {
@@ -300,6 +327,7 @@ class TestWrite:
             "firstDeparture": utc(2026, 11, 10, 23, 0) + 20000,
             "firstStop": "17000",
             "lastArrival": utc(2026, 11, 10, 23, 0) + 21000,
+            "periods": [[utc(2026, 11, 10, 23, 0) + 20000, utc(2026, 11, 10, 23, 0) + 21000, "17000"]],
         }
 
 

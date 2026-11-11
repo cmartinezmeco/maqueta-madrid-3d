@@ -32,6 +32,12 @@ export interface IndexDay {
   firstDeparture: number;
   firstStop: string;
   lastArrival: number;
+  /**
+   * When some train of the day is running: [start, end, first stop], merged.
+   * Renfe lists some trains after midnight on the next day (00:04, not 24:04),
+   * so a day can start with a short night period and then have a gap.
+   */
+  periods: [start: number, end: number, stopId: string][];
 }
 
 export interface ScheduleIndex {
@@ -46,15 +52,14 @@ export type ServiceStatus = { inService: true } | { inService: false; next: { at
 /** How long before a day's first train its schedule is loaded. */
 export const PRELOAD_S = 30 * 60;
 
-/** Service hours: from the first Madrid train of a day to its last arrival (RF-26, case 4). */
+/** Service hours: while some Madrid train is scheduled to run (RF-26, case 4). */
 export function serviceStatus(index: ScheduleIndex, nowS: number): ServiceStatus {
-  if (index.days.some((day) => day.firstDeparture <= nowS && nowS <= day.lastArrival)) {
-    return { inService: true };
-  }
-  const upcoming = index.days.filter((day) => day.firstDeparture > nowS);
+  const periods = index.days.flatMap((day) => day.periods);
+  if (periods.some(([start, end]) => start <= nowS && nowS <= end)) return { inService: true };
+  const upcoming = periods.filter(([start]) => start > nowS);
   if (upcoming.length === 0) return { inService: false, next: null };
-  const next = upcoming.reduce((a, b) => (b.firstDeparture < a.firstDeparture ? b : a));
-  return { inService: false, next: { at: next.firstDeparture, stopId: next.firstStop } };
+  const [at, , stopId] = upcoming.reduce((a, b) => (b[0] < a[0] ? b : a));
+  return { inService: false, next: { at, stopId } };
 }
 
 /** Days whose trains may be running now, or start within PRELOAD_S. */

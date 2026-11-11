@@ -257,7 +257,28 @@ def index_entry(day: dict) -> dict:
         "firstDeparture": day["baseUtc"] + first["stops"][0][2],
         "firstStop": first["stops"][0][0],
         "lastArrival": day["baseUtc"] + last_arrival,
+        "periods": service_periods(day),
     }
+
+
+def service_periods(day: dict) -> list[list]:
+    """When some train of the day is running: [start, end, first stop], merged.
+
+    Renfe lists some trains after midnight on the next service day (00:04
+    instead of 24:04), so a day can start with a short night period and then
+    have no trains until the morning. "No service" means outside every period.
+    """
+    trips = sorted(
+        ((trip["stops"][0][2], trip["stops"][-1][1], trip["stops"][0][0]) for trip in day["trips"]),
+        key=lambda trip: trip[0],
+    )
+    periods: list[list] = []
+    for start, end, stop in trips:
+        if periods and start <= periods[-1][1]:
+            periods[-1][1] = max(periods[-1][1], end)
+        else:
+            periods.append([start, end, stop])
+    return [[day["baseUtc"] + start, day["baseUtc"] + end, stop] for start, end, stop in periods]
 
 
 def _dump(value: object) -> str:

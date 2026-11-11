@@ -40,7 +40,7 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 - **Antigüedad de la posición:** el tiempo desde la última vez que cambiaron las coordenadas de un tren, no desde la marca de tiempo del feed. En la captura, las coordenadas cambian cada 40 s de mediana aunque la marca avance cada 20 s.
 - **Posición dudosa:** la de un tren real cuyas coordenadas llevan más de 3 min sin cambiar, salvo si el feed lo da como detenido en una estación.
 - **Día de servicio:** el día al que pertenece un viaje según el horario. Los viajes que pasan de medianoche siguen siendo del día anterior.
-- **Horario de servicio:** desde la hora del primer tren de Madrid del día según el horario hasta la llegada del último.
+- **Horario de servicio:** los tramos en los que, según el horario, circula algún tren de Madrid. Normalmente va del primer tren de la mañana a la llegada del último pasada la medianoche, pero Renfe apunta algunos trenes nocturnos en el día siguiente (a las 00:04, por ejemplo), así que puede haber un tramo corto de noche seguido de un hueco sin trenes hasta la mañana (aclarado el 11/11/2026).
 - **Retraso:** la diferencia entre la hora real y la del horario, positiva si va tarde y negativa si va adelantado.
 - **Sentido de marcha:** el del viaje del tren según el horario, de su origen a su destino.
 - **Llegada prevista:** la hora del horario a la que el tren llega a su destino, más su último retraso conocido.

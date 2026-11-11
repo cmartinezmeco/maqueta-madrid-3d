@@ -67,14 +67,20 @@ const INDEX: ScheduleIndex = {
       firstDeparture: BASE_11 + hms(5, 30),
       firstStop: "19003",
       lastArrival: BASE_11 + hms(24, 53),
+      periods: [[BASE_11 + hms(5, 30), BASE_11 + hms(24, 53), "19003"]],
     },
     {
       date: "2026-11-12",
       services: ["1015J"],
       trips: 1032,
-      firstDeparture: BASE_12 + hms(5, 32),
-      firstStop: "17000",
+      firstDeparture: BASE_12 + hms(0, 4),
+      firstStop: "35002",
       lastArrival: BASE_12 + hms(24, 50),
+      // Renfe lists a night train after midnight on the 12th (00:04), then nothing until 04:55.
+      periods: [
+        [BASE_12 + hms(0, 4), BASE_12 + hms(1, 0), "35002"],
+        [BASE_12 + hms(4, 55), BASE_12 + hms(24, 50), "18000"],
+      ],
     },
   ],
 };
@@ -91,8 +97,13 @@ describe("serviceStatus", () => {
   it("gives the next first train and its station outside service hours", () => {
     expect(serviceStatus(INDEX, utc(2026, 11, 12, 2))).toEqual({
       inService: false,
-      next: { at: BASE_12 + hms(5, 32), stopId: "17000" },
+      next: { at: BASE_12 + hms(4, 55), stopId: "18000" },
     }); // 03:00 in Madrid
+  });
+
+  it("counts night trains listed on the next day, and the gap after them as no service", () => {
+    expect(serviceStatus(INDEX, utc(2026, 11, 11, 23, 50))).toEqual({ inService: true }); // 00:50, both days running
+    expect(serviceStatus(INDEX, utc(2026, 11, 12, 0, 30)).inService).toBe(false); // 01:30
   });
 
   it("has no next train once the schedule has run out", () => {
@@ -106,12 +117,13 @@ describe("daysToLoad", () => {
   });
 
   it("keeps yesterday while its last trains run after midnight", () => {
-    expect(daysToLoad(INDEX, utc(2026, 11, 11, 23, 30))).toEqual(["2026-11-11"]);
+    expect(daysToLoad(INDEX, utc(2026, 11, 11, 23, 30))).toEqual(["2026-11-11", "2026-11-12"]);
+    expect(daysToLoad(INDEX, utc(2026, 11, 12, 2))).toEqual(["2026-11-12"]); // 03:00
   });
 
-  it("loads today a little before its first train", () => {
-    expect(daysToLoad(INDEX, utc(2026, 11, 12, 4, 10))).toEqual(["2026-11-12"]); // 05:10, first at 05:32
-    expect(daysToLoad(INDEX, utc(2026, 11, 12, 2))).toEqual([]); // 03:00
+  it("loads a day from a little before its first train, and both days around midnight", () => {
+    expect(daysToLoad(INDEX, utc(2026, 11, 11, 22, 40))).toEqual(["2026-11-11", "2026-11-12"]); // 23:40
+    expect(daysToLoad(INDEX, utc(2026, 11, 11, 22, 30))).toEqual(["2026-11-11"]); // 23:30, first of the 12th at 00:04
   });
 });
 
