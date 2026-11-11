@@ -31,12 +31,17 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
   - `tools/health/check.py` probado contra la cuenta real: detecta las rondas que faltaron durante las pruebas de la mañana. `health.yml` solo se puede ejecutar en GitHub cuando Carlos haga push y cree los secretos.
   - **Privacidad:** Cloudflare añade a todas las respuestas de workers.dev la cabecera `nel` (Network Error Logging). Pide al navegador que avise a Cloudflare de los errores de conexión, nunca de las visitas correctas. No se puede quitar en workers.dev. Se explicará en la nota de privacidad de la web (tarea 9).
 
-## 4. Horario compacto de Madrid
+## 4. Horario compacto de Madrid · hecha (11/11/2026), salvo la primera ejecución de `data.yml` en GitHub
 
 `tools/schedule` (GTFS de Renfe → horario de Madrid), la función `schedule` y `data.yml`, que lo regenera cada día y solo redespliega si el GTFS ha cambiado.
 
 - **RF:** RF-13 (llegada prevista), RF-26 caso 4 (primer tren), RF-29, RNF-8, RNF-12.
 - **Hecho cuando:** los tests de Python y de Vitest están en verde, incluidos los viajes que cruzan la medianoche y el cambio de hora; `data.yml` pasa en GitHub, y un GTFS roto deja el horario anterior y hace fallar la tarea.
+- **Resultado (11/11/2026):**
+  - El GTFS de Renfe trae un servicio por día para unos 30 días. El horario publicado tiene un fichero por día (~440 KB, ~62 KB comprimido al servirlo), `stops.json` e `index.json`. Los identificadores de viaje del tiempo real casan con el horario: 53 de 53 trenes en la comprobación del día.
+  - Se dejan fuera los viajes con menos de dos paradas (187 de unos 35.000, casi todos de la C8b), porque no se pueden colocar en un recorrido. Si pasaran del 5 %, el GTFS se rechaza entero.
+  - Renfe apunta algunos trenes nocturnos en el día siguiente (00:04 en vez de 24:04). Por eso el índice lleva los tramos de servicio de cada día, y la definición de horario de servicio de la spec se aclaró.
+  - El Worker «mapa» se construye con `npm run deploy` (`build.sh`): página provisional más horario en `dist/`. El aviso diario comprueba que el horario tiene el día de hoy y cuenta los trenes del feed que no están en él.
 
 ## 5. Recorridos sobre las vías reales
 
