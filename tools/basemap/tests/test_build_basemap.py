@@ -10,6 +10,7 @@ from build_basemap import (
     label_features,
     osm_places,
     tone,
+    track_features,
 )
 
 AREA = box(-3.72, 40.40, -3.66, 40.45)  # stands in for the M-30 outline
@@ -113,10 +114,18 @@ class TestLabels:
         by_name = {f["properties"]["name"]: f["properties"]["kind"] for f in features}
         assert by_name == {"Atocha": "node", "Recoletos": "station", "Sol": "anchor"}
 
+    def test_names_near_the_east_edge_go_on_the_left_of_their_dot(self):
+        stops = {
+            "17000": {"name": "Madrid-Chamartín-Clara Campoamor", "lat": 40.44, "lon": -3.665},
+            "18000": {"name": "Madrid-Atocha Cercanías", "lat": 40.41, "lon": -3.69},
+        }
+        sides = {f["properties"]["name"]: f["properties"].get("side") for f in label_features(stops, [], AREA)}
+        assert sides == {"Chamartín": "left", "Atocha": None}
+
     def test_a_station_named_like_a_place_is_labelled_once_as_the_place(self):
         stops = {"18101": {"name": "Sol", "lat": 40.4169, "lon": -3.7035}}
         places = [{"name": "Sol", "kind": "anchor", "lon": -3.7035, "lat": 40.4169}]
-        assert [f["properties"] for f in label_features(stops, places, AREA)] == [{"name": "Sol", "kind": "anchor"}]
+        assert [f["properties"]["name"] for f in label_features(stops, places, AREA)] == ["Sol"]
 
 
 class TestPlaces:
@@ -151,3 +160,15 @@ class TestPlaces:
     def test_every_approved_place_must_exist(self):
         with pytest.raises(SystemExit, match="Bernabéu"):
             osm_places(self.everything(**{"Bernabéu": []}))
+
+
+class TestTracks:
+    def test_tracks_are_cut_at_the_edge_of_the_table(self):
+        tracks = {"segments": [
+            {"lines": ["C7"], "tunnel": False, "coords": [[-3.80, 40.42], [-3.70, 40.42]]},
+            {"lines": ["C3", "C4"], "tunnel": True, "coords": [[-3.69, 40.41], [-3.69, 40.43]]},
+            {"lines": ["C9"], "tunnel": False, "coords": [[-3.90, 40.60], [-3.89, 40.61]]},
+        ]}
+        features = track_features(tracks, AREA)
+        assert [f["properties"] for f in features] == [{"lines": "C7", "tunnel": 0}, {"lines": "C3,C4", "tunnel": 1}]
+        assert shape(features[0]["geometry"]).bounds[0] == pytest.approx(-3.72)

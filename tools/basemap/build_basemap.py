@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "heights"))
 from osm_footprints import element_polygons, osm_id, overpass  # noqa: E402  (shared OSM helpers)
 
-MIN_ZOOM = 12  # the whole model fits the phone screen around zoom 12.3
+MIN_ZOOM = 11  # the whole model fits a phone screen in portrait around zoom 11.5
 MAX_ZOOM = 16  # beyond this MapLibre stretches the z16 tiles
 COORD_DECIMALS = 6
 
@@ -127,18 +127,29 @@ def display_name(stop_name: str) -> str:
     return name.strip()
 
 
+# Names whose point lies in this eastern share of the model go on the left of
+# their dot, so they do not run off the table (Chamartín).
+EAST_SHARE = 0.2
+
+
 def label_features(stops: dict, places: list[dict], area: BaseGeometry) -> list[dict]:
+    west, _, east, _ = area.bounds
+    east_from = east - EAST_SHARE * (east - west)
+
+    def props(name: str, kind: str, point: Point) -> dict:
+        return {"name": name, "kind": kind, **({"side": "left"} if point.x >= east_from else {})}
+
     features = []
     place_names = {place["name"] for place in places}
     for stop_id, stop in sorted(stops.items()):
         point = Point(stop["lon"], stop["lat"])
         if area.contains(point) and display_name(stop["name"]) not in place_names:
             kind = "node" if stop_id in NODES else "station"
-            features.append(_feature(point, {"name": display_name(stop["name"]), "kind": kind}))
+            features.append(_feature(point, props(display_name(stop["name"]), kind, point)))
     for place in places:
         point = Point(place["lon"], place["lat"])
         if area.contains(point):
-            features.append(_feature(point, {"name": place["name"], "kind": place["kind"]}))
+            features.append(_feature(point, props(place["name"], place["kind"], point)))
     return features
 
 
@@ -231,12 +242,14 @@ def landmark_shapes(buildings_osm: Path) -> list[BaseGeometry]:
     return shapes
 
 
-def track_features(tracks: dict) -> list[dict]:
-    return [
-        {"type": "Feature", "properties": {"lines": ",".join(s["lines"]), "tunnel": int(s["tunnel"])},
-         "geometry": {"type": "LineString", "coordinates": s["coords"]}}
-        for s in tracks["segments"]
-    ]
+def track_features(tracks: dict, area: BaseGeometry) -> list[dict]:
+    """Stretches of track cut at the edge of the table (RF-8)."""
+    features = []
+    for segment in tracks["segments"]:
+        clipped = clip(LineString(segment["coords"]), area)
+        if clipped is not None:
+            features.append(_feature(clipped, {"lines": ",".join(segment["lines"]), "tunnel": int(segment["tunnel"])}))
+    return features
 
 
 def write_layer(folder: Path, name: str, features: list[dict]) -> Path:
@@ -253,6 +266,7 @@ def make_tiles(layers: dict[str, Path], out: Path) -> None:
         "--minimum-zoom", str(MIN_ZOOM), "--maximum-zoom", str(MAX_ZOOM),
         "--no-tile-compression",  # Cloudflare compresses when serving
         "--no-feature-limit", "--no-tile-size-limit",  # every building, also in the overview
+        "--drop-rate=1",  # keep every label point at every zoom
         "--attribution", "© OpenStreetMap contributors (ODbL); heights: Obra derivada de PNOA 2024 CC-BY scne.es",
         "--name", "Maqueta Madrid 3D",
         "--quiet",
@@ -290,11 +304,13 @@ def main(argv: list[str] | None = None) -> int:
         args.layers, "buildings",
         building_features(json.loads(args.heights.read_text()), area, landmark_shapes(args.buildings_osm)),
     )
-    layers["tracks"] = write_layer(args.layers, "tracks", track_features(json.loads(args.tracks.read_text())))
+    layers["tracks"] = write_layer(args.layers, "tracks", track_features(json.loads(args.tracks.read_text()), area))
     stops = json.loads(args.stops.read_text())["stops"]
     layers["labels"] = write_layer(args.layers, "labels", label_features(stops, osm_places(elements), area))
 
     make_tiles(layers, args.out)
+    # The browser needs the outline to keep the camera over the model (RF-36).
+    (args.out.parent / "outline.json").write_text(json.dumps(_feature(area, {}), separators=(",", ":")))
     files = [p for p in args.out.rglob("*") if p.is_file()]
     size = sum(p.stat().st_size for p in files)
     print(f"{len(files)} files, {size / 1e6:.1f} MB in {args.out}")
