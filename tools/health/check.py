@@ -1,0 +1,185 @@
+"""Daily health check of the published v1 (RF-3, RNF-1).
+
+Reads the ingestion summary of the last 24 h from /api/health and the free
+plan usage of the whole Cloudflare account for the previous UTC day, prints a
+short report and exits with status 1 if something needs attention:
+
+- any attempt that could not be saved (our own failure);
+- more than 1 % of the expected attempts missing;
+- Worker requests, D1 rows read or written, or the ingestion CPU time above
+  80 % of the free limit.
+
+Renfe's own failures are reported but do not fail the check.
+
+Usage (standard library only):
+    CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
+    python3 tools/health/check.py --site https://mapa.maquetamadrid3d.workers.dev
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.request
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+
+# Free plan limits (Workers and D1, November 2026).
+LIMITS = {
+    "requests": 100_000,  # Worker requests per day, whole account
+    "rows_read": 5_000_000,  # D1 rows read per day
+    "rows_written": 100_000,  # D1 rows written per day
+    "cpu_us": 10_000,  # CPU time per invocation, microseconds
+}
+WARN_SHARE = 0.8
+MAX_MISSING_SHARE = 0.01
+INGEST_SCRIPT = "maqueta-ingest"
+
+# workers.dev runs a browser check that may block default script agents.
+USER_AGENT = "maqueta-madrid-3d-health/1.0"
+GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql"
+TIMEOUT_S = 30
+
+USAGE_QUERY = """
+query Usage($account: string!, $start: Time!, $end: Time!, $startDate: Date!, $endDate: Date!) {
+  viewer {
+    accounts(filter: { accountTag: $account }) {
+      workers: workersInvocationsAdaptive(
+        limit: 100
+        filter: { datetime_geq: $start, datetime_lt: $end }
+      ) {
+        dimensions { scriptName }
+        sum { requests }
+        quantiles { cpuTimeP99 }
+      }
+      d1: d1AnalyticsAdaptiveGroups(
+        limit: 100
+        filter: { date_geq: $startDate, date_lt: $endDate }
+      ) {
+        sum { rowsRead rowsWritten }
+      }
+    }
+  }
+}
+"""
+
+
+@dataclass(frozen=True)
+class Usage:
+    requests: int
+    rows_read: int
+    rows_written: int
+    ingest_cpu_p99_us: float | None
+
+
+def evaluate(summary: dict, usage: Usage) -> list[str]:
+    """Return one line per problem; an empty list means healthy."""
+    problems: list[str] = []
+    expected, done = summary["expected"], summary["done"]
+    if expected == 0:
+        problems.append("Ingestion: no attempts at all in the last 24 h.")
+    if summary["ownErrors"] > 0:
+        problems.append(f"Ingestion: {summary['ownErrors']} attempts could not save to D1 (own failure).")
+    missing = summary["missing"]
+    if expected > 0 and missing / expected > MAX_MISSING_SHARE:
+        problems.append(f"Ingestion: {missing} of {expected} expected attempts missing ({missing / expected:.1%}).")
+
+    checks = [
+        ("Worker requests", usage.requests, LIMITS["requests"]),
+        ("D1 rows read", usage.rows_read, LIMITS["rows_read"]),
+        ("D1 rows written", usage.rows_written, LIMITS["rows_written"]),
+    ]
+    if usage.ingest_cpu_p99_us is not None:
+        checks.append(("ingestion CPU p99 (µs)", usage.ingest_cpu_p99_us, LIMITS["cpu_us"]))
+    for name, value, limit in checks:
+        if value > limit * WARN_SHARE:
+            problems.append(f"Free plan: {name} at {value:,.0f} of {limit:,} ({value / limit:.0%}).")
+    return problems
+
+
+def usage_window(today: date) -> tuple[str, str]:
+    """The previous UTC day, as [start, end) timestamps. Daily limits reset at 00:00 UTC."""
+    start = today - timedelta(days=1)
+    return f"{start.isoformat()}T00:00:00Z", f"{today.isoformat()}T00:00:00Z"
+
+
+def parse_usage(body: dict, ingest_script: str) -> Usage:
+    if body.get("errors"):
+        raise RuntimeError("; ".join(error.get("message", "?") for error in body["errors"]))
+    accounts = body["data"]["viewer"]["accounts"]
+    if not accounts:
+        raise RuntimeError("account not found or not readable with this token")
+    account = accounts[0]
+    requests = 0
+    cpu: float | None = None
+    for group in account["workers"]:
+        requests += group["sum"]["requests"]
+        if group["dimensions"]["scriptName"] == ingest_script:
+            p99 = group["quantiles"]["cpuTimeP99"]
+            cpu = p99 if cpu is None else max(cpu, p99)
+    rows_read = sum(group["sum"]["rowsRead"] for group in account["d1"])
+    rows_written = sum(group["sum"]["rowsWritten"] for group in account["d1"])
+    return Usage(requests=requests, rows_read=rows_read, rows_written=rows_written, ingest_cpu_p99_us=cpu)
+
+
+def fetch_json(request: urllib.request.Request) -> dict:
+    request.add_header("User-Agent", USER_AGENT)
+    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+        return json.load(response)
+
+
+def fetch_summary(site: str) -> dict:
+    return fetch_json(urllib.request.Request(site.rstrip("/") + "/api/health"))
+
+
+def fetch_usage(token: str, account: str, today: date) -> Usage:
+    start, end = usage_window(today)
+    variables = {"account": account, "start": start, "end": end, "startDate": start[:10], "endDate": end[:10]}
+    request = urllib.request.Request(
+        GRAPHQL_URL,
+        data=json.dumps({"query": USAGE_QUERY, "variables": variables}).encode(),
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    )
+    return parse_usage(fetch_json(request), INGEST_SCRIPT)
+
+
+def report(summary: dict, usage: Usage, today: date) -> str:
+    renfe = {feed: counts["renfe_error"] for feed, counts in summary["byFeed"].items()}
+    cpu = "unknown" if usage.ingest_cpu_p99_us is None else f"{usage.ingest_cpu_p99_us / 1000:.1f} ms"
+    return "\n".join(
+        [
+            f"Ingestion, last 24 h: {summary['done']} of {summary['expected']} attempts "
+            f"({summary['missing']} missing, {summary['ownErrors']} own failures).",
+            f"Renfe failures per feed: {renfe}.",
+            f"Usage on {usage_window(today)[0][:10]} (whole account): {usage.requests:,} Worker requests, "
+            f"{usage.rows_read:,} D1 rows read, {usage.rows_written:,} D1 rows written, ingestion CPU p99 {cpu}.",
+        ]
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--site", required=True, help="base address of the published site")
+    args = parser.parse_args(argv)
+    token = os.environ.get("CLOUDFLARE_API_TOKEN")
+    account = os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+    if not token or not account:
+        print("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set.", file=sys.stderr)
+        return 2
+
+    today = datetime.now(timezone.utc).date()
+    summary = fetch_summary(args.site)
+    usage = fetch_usage(token, account, today)
+    print(report(summary, usage, today))
+    problems = evaluate(summary, usage)
+    for problem in problems:
+        print(f"PROBLEM: {problem}")
+    if not problems:
+        print("All good.")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
