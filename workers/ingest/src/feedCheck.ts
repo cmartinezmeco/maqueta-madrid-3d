@@ -14,6 +14,9 @@ export const MAX_BODY_BYTES = 1_000_000;
 /** The four results of an attempt, per feed (RF-3). */
 export type Outcome = "ok" | "unchanged" | "renfe_error" | "own_error";
 
+/** As stored in the log: `skipped` marks a feed that was not due in that round. */
+export type LoggedOutcome = Outcome | "skipped";
+
 /** Why a feed ended with its outcome. `http_<status>` for non-200 answers. */
 export type Reason =
   | "new"

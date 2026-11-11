@@ -2,7 +2,7 @@
  * The ingestion log (RF-3): one row per attempt with the result of each feed,
  * and the 24 h summary built from those rows.
  */
-import type { FeedResult, Outcome } from "./feedCheck.js";
+import type { FeedResult, LoggedOutcome, Outcome } from "./feedCheck.js";
 
 export const FEEDS = ["positions", "trips", "alerts"] as const;
 export type Feed = (typeof FEEDS)[number];
@@ -17,24 +17,25 @@ export const LOG_RETENTION_MS = 8 * DAY_MS;
 export interface Attempt {
   /** When the round started, Unix milliseconds (UTC). Unique per attempt. */
   attemptedAtMs: number;
-  /** 0, 1 or 2: position of the round inside its minute. */
+  /** 0, 1 or 2: the slot of the Worker that ran it. */
   round: number;
-  feeds: Record<Feed, FeedResult>;
+  /** null for a feed that was not due in this round (alerts outside slot 0). */
+  feeds: Record<Feed, FeedResult | null>;
 }
 
 /** Flat row as stored in the `ingest_log` table. */
 export interface LogRow {
   attempted_at_ms: number;
   round: number;
-  positions_outcome: Outcome;
+  positions_outcome: LoggedOutcome;
   positions_reason: string;
   positions_size: number | null;
   positions_source_ts: number | null;
-  trips_outcome: Outcome;
+  trips_outcome: LoggedOutcome;
   trips_reason: string;
   trips_size: number | null;
   trips_source_ts: number | null;
-  alerts_outcome: Outcome;
+  alerts_outcome: LoggedOutcome;
   alerts_reason: string;
   alerts_size: number | null;
   alerts_source_ts: number | null;
@@ -50,10 +51,10 @@ export function toLogRow(attempt: Attempt): LogRow {
   const row: Record<string, unknown> = { attempted_at_ms: attempt.attemptedAtMs, round: attempt.round };
   for (const feed of FEEDS) {
     const result = attempt.feeds[feed];
-    row[`${feed}_outcome`] = result.outcome;
-    row[`${feed}_reason`] = result.reason;
-    row[`${feed}_size`] = result.size;
-    row[`${feed}_source_ts`] = result.sourceTs;
+    row[`${feed}_outcome`] = result?.outcome ?? "skipped";
+    row[`${feed}_reason`] = result?.reason ?? "not_due";
+    row[`${feed}_size`] = result?.size ?? null;
+    row[`${feed}_source_ts`] = result?.sourceTs ?? null;
   }
   return row as unknown as LogRow;
 }
@@ -95,6 +96,7 @@ export function summarize(rows: SummaryRow[], nowMs: number, firstAttemptMs: num
     let own = false;
     for (const feed of FEEDS) {
       const outcome = row[`${feed}_outcome`];
+      if (outcome === "skipped") continue;
       byFeed[feed][outcome] += 1;
       if (outcome === "own_error") own = true;
     }

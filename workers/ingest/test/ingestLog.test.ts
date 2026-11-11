@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FeedResult, Outcome } from "../src/feedCheck.js";
+import type { FeedResult, LoggedOutcome, Outcome } from "../src/feedCheck.js";
 import { LOG_COLUMNS, SLOT_MS, summarize, toLogRow, type SummaryRow } from "../src/ingestLog.js";
 
 const DAY = 86_400_000;
@@ -12,7 +12,7 @@ const result = (outcome: Outcome): FeedResult => ({
   sourceTs: 1_794_212_283,
   size: 1234,
 });
-const row = (at: number, p: Outcome = "ok", t: Outcome = "ok", a: Outcome = "unchanged"): SummaryRow => ({
+const row = (at: number, p: LoggedOutcome = "ok", t: LoggedOutcome = "ok", a: LoggedOutcome = "unchanged"): SummaryRow => ({
   attempted_at_ms: at,
   positions_outcome: p,
   trips_outcome: t,
@@ -42,7 +42,22 @@ describe("toLogRow", () => {
   });
 });
 
+describe("toLogRow with a feed that was not due", () => {
+  it("logs it as skipped, with no size or timestamp", () => {
+    const logRow = toLogRow({ attemptedAtMs: NOW, round: 1, feeds: { positions: result("ok"), trips: result("ok"), alerts: null } });
+    expect(logRow).toMatchObject({ alerts_outcome: "skipped", alerts_reason: "not_due", alerts_size: null, alerts_source_ts: null });
+  });
+});
+
 describe("summarize", () => {
+  it("does not count feeds that were not due in that round", () => {
+    const rows = [row(NOW - 40_000, "ok", "ok", "ok"), row(NOW - 20_000, "ok", "ok", "skipped"), row(NOW, "ok", "ok", "skipped")];
+    const summary = summarize(rows, NOW, NOW - 40_000);
+    expect(summary.done).toBe(3);
+    expect(summary.byFeed.positions.ok).toBe(3);
+    expect(summary.byFeed.alerts).toEqual({ ok: 1, unchanged: 0, renfe_error: 0, own_error: 0 });
+  });
+
   it("expects 4,320 rounds in a full day and counts each result per feed", () => {
     const rows = fullDay();
     rows[10] = row(rows[10].attempted_at_ms, "renfe_error", "renfe_error", "renfe_error");
