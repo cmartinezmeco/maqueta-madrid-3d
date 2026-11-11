@@ -43,12 +43,13 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
   - Renfe apunta algunos trenes nocturnos en el día siguiente (00:04 en vez de 24:04). Por eso el índice lleva los tramos de servicio de cada día, y la definición de horario de servicio de la spec se aclaró.
   - El Worker «mapa» se construye con `npm run deploy` (`build.sh`): página provisional más horario en `dist/`. El aviso diario comprueba que el horario tiene el día de hoy y cuenta los trenes del feed que no están en él.
 
-## 5. Recorridos sobre las vías reales
+## 5. Recorridos sobre las vías reales · hecha (11/11/2026), pendiente de la revisión de Carlos
 
 `tools/tracks`: grafo de vías de OSM con sus túneles, ajuste de cada trazado de Renfe, una polilínea por línea y sentido, y la posición de cada estación a lo largo de ella.
 
 - **RF:** RF-8 (datos), RF-10.
 - **Hecho cuando:** los tests con datos sintéticos están en verde; el test con datos reales comprueba que el recorrido de cada línea pasa por sus estaciones en orden y no se aparta de las vías; la C-1 tiene el tramo de dentro de la M-30.
+- **Resultado (11/11/2026):** `workers/web/static/tracks.json` (338 KB, ODbL) con 22 recorridos (11 líneas × 2 sentidos; la C9 queda fuera) y 78 tramos de vía con sus líneas. Hallazgos: los trazados de Renfe cubren el recorrido habitual de cada línea, y entre el 1 % y el 8 % de los viajes de algunas líneas son variantes que van más allá (C1 desde Atocha, C2 a Fuente de la Mora, C7, C10); esos tramos no se pueden colocar y quedan para la tarea 7. **La C1 circula ahora Chamartín–T4, así que no tiene tramo dentro de la M-30**: el criterio original no aplica. Renfe recorta curvas donde no hay vía (hasta ~380 m en la C5 al sur de Atocha); el recorrido sigue la vía. Los andenes de cada estación se eligen mirando el recorrido entero (Nuevos Ministerios tiene andenes de los túneles de Sol y de Recoletos).
 
 ## 6. La maqueta
 
