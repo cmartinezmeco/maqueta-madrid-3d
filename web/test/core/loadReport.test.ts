@@ -34,9 +34,24 @@ describe("summarizeLoad", () => {
   });
 });
 
+describe("network time", () => {
+  it("is when the last download finished, so the rest is drawing", () => {
+    const summary = summarizeLoad(
+      [
+        { name: `${ORIGIN}/`, transferSize: 2_000, responseEnd: 300 },
+        { name: `${ORIGIN}/tiles/11/1/1.pbf`, transferSize: 9_000, responseEnd: 2_600 },
+        { name: `${ORIGIN}/assets/a.js`, transferSize: 9_000, responseEnd: 900 },
+      ],
+      ORIGIN,
+    );
+    expect(summary.networkDoneMs).toBe(2_600);
+    expect(formatReport(3_400, summary)).toContain("red 2,6 s · dibujo 0,8 s");
+  });
+});
+
 describe("formatReport", () => {
   it("writes seconds and megabytes the Spanish way", () => {
-    const text = formatReport(3_456, { total: 1_049_500, requests: 7, byKind: { web: 292_500, teselas: 750_000, datos: 7_000 }, thirdParty: [] });
+    const text = formatReport(3_456, { total: 1_049_500, requests: 7, byKind: { web: 292_500, teselas: 750_000, datos: 7_000 }, thirdParty: [], networkDoneMs: 3_000 });
     expect(text).toContain("3,5 s");
     expect(text).toContain("1,05 MB");
     expect(text).toContain("teselas 0,75 MB");

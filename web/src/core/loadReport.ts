@@ -8,6 +8,8 @@ export interface LoadEntry {
   name: string;
   /** Bytes over the network, headers included; 0 when served from the cache. */
   transferSize: number;
+  /** When the download finished, in ms since the page started loading. */
+  responseEnd?: number;
 }
 
 export interface LoadSummary {
@@ -16,6 +18,8 @@ export interface LoadSummary {
   byKind: Record<string, number>;
   /** Hosts other than our own that were asked for something (should be none, RF-9). */
   thirdParty: string[];
+  /** When the last download finished: up to here, waiting for the network; after it, drawing. */
+  networkDoneMs: number;
 }
 
 function kindOf(path: string): string {
@@ -28,7 +32,9 @@ export function summarizeLoad(entries: LoadEntry[], origin: string): LoadSummary
   const byKind: Record<string, number> = {};
   const thirdParty = new Set<string>();
   let total = 0;
+  let networkDoneMs = 0;
   for (const entry of entries) {
+    networkDoneMs = Math.max(networkDoneMs, entry.responseEnd ?? 0);
     const url = new URL(entry.name, origin);
     if (url.origin !== origin) {
       thirdParty.add(url.host);
@@ -38,7 +44,7 @@ export function summarizeLoad(entries: LoadEntry[], origin: string): LoadSummary
     byKind[kind] = (byKind[kind] ?? 0) + entry.transferSize;
     total += entry.transferSize;
   }
-  return { total, requests: entries.length, byKind, thirdParty: [...thirdParty].sort() };
+  return { total, requests: entries.length, byKind, thirdParty: [...thirdParty].sort(), networkDoneMs };
 }
 
 const number = (value: number, decimals: number) => value.toFixed(decimals).replace(".", ",");
@@ -50,6 +56,7 @@ export function formatReport(elapsedMs: number, summary: LoadSummary): string {
     .join(" · ");
   const lines = [
     `Maqueta dibujada en ${number(elapsedMs / 1000, 1)} s`,
+    `red ${number(summary.networkDoneMs / 1000, 1)} s · dibujo ${number(Math.max(0, elapsedMs - summary.networkDoneMs) / 1000, 1)} s`,
     `Descargado: ${mb(summary.total)} en ${summary.requests} peticiones`,
     kinds,
   ];
