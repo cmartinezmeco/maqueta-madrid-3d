@@ -6,7 +6,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clampToOutline, LIMITS, type LngLat } from "./core/camera.js";
-import { addPlateImage, modelStyle, type NamesOption } from "./map/style.js";
+import { modelStyle } from "./map/style.js";
 import { addBackButton } from "./ui/backButton.js";
 
 /** Overview: the whole model, tilted and slightly turned (approved mock-ups). */
@@ -42,9 +42,7 @@ async function start(): Promise<void> {
 
   const map = new maplibregl.Map({
     container: "map",
-    // TEMPORARY design mock-up (step 6.3): ?nombres=1|2|3.
-    style: modelStyle(location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]],
-      (["1", "2", "3"].find((o) => o === new URLSearchParams(location.search).get("nombres")) ?? "1") as NamesOption),
+    style: modelStyle(location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
     maxZoom: LIMITS.maxZoom,
     maxPitch: LIMITS.maxPitch,
     attributionControl: { compact: true },
@@ -60,9 +58,6 @@ async function start(): Promise<void> {
   const centre = maplibregl.LngLat.convert(overview.center);
   addBackButton(map, { center: [centre.lng, centre.lat], zoom: overview.zoom, pitch: overview.pitch, bearing: overview.bearing });
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
-  map.on("styleimagemissing", (event) => {
-    if (event.id === "label-plate") addPlateImage(map as never);
-  });
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
     document.documentElement.dataset.ready = "1";

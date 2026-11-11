@@ -1,8 +1,6 @@
 /**
  * Style of the model: "maqueta de estudio" with Madrid tones (docs/design.md).
- * Every colour here was approved there; what that document still leaves
- * open (buttons, the label style on the phone) is drawn plainly and marked
- * PROVISIONAL until it is decided with Carlos.
+ * Every colour and shape here was approved there with Carlos.
  *
  * No `glyphs`: labels use the device's own fonts (plan D10), so the map
  * loads nothing from third parties (RF-9).
@@ -51,22 +49,8 @@ const tone: ExpressionSpecification = [
 /** Thickness of a loose roof drawn as a slab: a drawing convention, not a measurement. */
 const SLAB_M = 1;
 
-/** TEMPORARY design mock-up (step 6.3): label style, "1" placa invertida, "2" tinta sobre papel, "3" placa sepia. */
-export type NamesOption = "1" | "2" | "3";
-/** Name of the plate image drawn by `addPlateImage` for option 3. */
-export const PLATE = "label-plate";
-
-export function modelStyle(origin: string, bounds: [number, number, number, number], names: NamesOption = "1"): StyleSpecification {
-  const ink =
-    names === "2"
-      ? { "text-color": COLORS.labelHalo, "text-halo-color": COLORS.labelText, "text-halo-width": 2, "text-halo-blur": 0.6 }
-      : names === "3"
-        ? { "text-color": COLORS.labelText }
-        : { "text-color": COLORS.labelText, "text-halo-color": COLORS.labelHalo, "text-halo-width": 2.4, "text-halo-blur": 0.2 };
-  const plate =
-    names === "3"
-      ? { "icon-image": PLATE, "icon-text-fit": "both", "icon-text-fit-padding": [2, 5, 2, 5], "icon-pitch-alignment": "viewport", "icon-rotation-alignment": "viewport" }
-      : {};
+export function modelStyle(origin: string, bounds: [number, number, number, number]): StyleSpecification {
+  const ink = { "text-color": COLORS.labelText, "text-halo-color": COLORS.labelHalo, "text-halo-width": 2.4, "text-halo-blur": 0.2 };
   const upright = { "text-pitch-alignment": "viewport", "text-rotation-alignment": "viewport" } as const;
   return {
     version: 8,
@@ -155,7 +139,7 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
         },
         paint: { "text-color": COLORS.rail, "text-halo-color": COLORS.railCasing, "text-halo-width": 2 },
       },
-      // Labels, "placa invertida" (provisional in design.md, to confirm on the phone).
+      // Labels, "placa invertida": cream text on a dark sepia halo (design.md, confirmed on the phone).
       {
         id: "label-dots", type: "circle", source: "model", "source-layer": "labels",
         filter: ["any", ["==", ["get", "kind"], "node"], ["all", ["==", ["get", "kind"], "station"], [">=", ["zoom"], 14.5]]],
@@ -176,7 +160,6 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
         layout: {
           ...upright, "text-field": ["get", "name"], "text-font": FONT_BOLD, "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11, 16, 17],
           "text-letter-spacing": 0.05, "text-variable-anchor": ["center", "top", "bottom", "left", "right"], "text-radial-offset": 0.5,
-          ...plate,
         },
         paint: ink,
       },
@@ -186,7 +169,6 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
           ...upright, "text-field": ["upcase", ["get", "name"]], "text-font": FONT,
           "text-size": ["interpolate", ["linear"], ["zoom"], 14.5, 12, 16, 15], "text-letter-spacing": 0.1,
           "text-anchor": "left", "text-offset": [0.7, 0],
-          ...plate,
         },
         paint: ink,
       },
@@ -201,7 +183,6 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
           "text-anchor": ["match", ["get", "side"], "left", "right", "left"],
           "text-offset": ["match", ["get", "side"], "left", ["literal", [-0.7, 0]], ["literal", [0.7, 0]]],
           "text-allow-overlap": true,
-          ...(names === "3" ? { ...plate, "icon-allow-overlap": true } : {}),
         },
         paint: ink,
       },
@@ -209,20 +190,3 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
   } as StyleSpecification;
 }
 
-/** A rounded sepia plate that stretches around the text (option 3), drawn here, no external image. */
-export function addPlateImage(map: { addImage: (...args: never[]) => void }): void {
-  const ratio = 2;
-  const size = 24 * ratio;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = COLORS.labelHalo;
-  ctx.beginPath();
-  ctx.roundRect(0, 0, size, size, 6 * ratio);
-  ctx.fill();
-  const data = ctx.getImageData(0, 0, size, size);
-  const inner: [number, number] = [8 * ratio, 16 * ratio];
-  (map.addImage as (...args: unknown[]) => void)(PLATE, { width: size, height: size, data: data.data }, {
-    pixelRatio: ratio, stretchX: [inner], stretchY: [inner], content: [inner[0], inner[0], inner[1], inner[1]],
-  });
-}
