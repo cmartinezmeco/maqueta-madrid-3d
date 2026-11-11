@@ -43,7 +43,7 @@ function insideRuns(coords: LngLat[], ring: LngLat[]): LngLat[][] {
   return runs;
 }
 
-export async function addTrackOption(map: maplibregl.Map, option: string, ring: LngLat[]): Promise<void> {
+export async function addTrackOption(map: maplibregl.Map, option: string, ring: LngLat[], tunnels: string | null = null): Promise<void> {
   const tracks = (await (await fetch("/tracks.json")).json()) as { segments: Segment[] };
   const perSegment: Feature[] = [];
   const perStrand: Feature[] = [];
@@ -51,7 +51,7 @@ export async function addTrackOption(map: maplibregl.Map, option: string, ring: 
     const strands = ORDER.filter((s) => segment.lines.some((line) => STRANDS[line]?.strand === s));
     for (const run of insideRuns(segment.coords, ring)) {
       const geometry: LineString = { type: "LineString", coordinates: run };
-      perSegment.push({ type: "Feature", geometry, properties: { label: strands.join(" · "), n: strands.length } });
+      perSegment.push({ type: "Feature", geometry, properties: { label: strands.join(" · "), n: strands.length, tunnel: segment.tunnel } });
       strands.forEach((strand, slot) =>
         perStrand.push({
           type: "Feature",
@@ -68,14 +68,30 @@ export async function addTrackOption(map: maplibregl.Map, option: string, ring: 
   const k = ["-", ["get", "slot"], ["/", ["-", ["get", "n"], 1], 2]];
 
   if (option === "A") {
-    map.addLayer({ id: "opt-a-casing", type: "line", source: "opt-segments", layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#f4ecdf", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 16, 9] } }, before);
-    map.addLayer({ id: "opt-a-rail", type: "line", source: "opt-segments", layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#4a3a2c", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.4, 16, 4] } }, before);
+    const casing = { "line-color": "#f4ecdf", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 16, 9] };
+    const rail = { "line-color": "#4a3a2c", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.4, 16, 4] };
+    const round = { "line-join": "round", "line-cap": "round" } as const;
+    // Surface stretches lie on the ground, under the buildings.
+    const surface = tunnels ? ["==", ["get", "tunnel"], false] : ["boolean", true];
+    map.addLayer({ id: "opt-a-casing", type: "line", source: "opt-segments", filter: surface, layout: round, paint: casing } as never, before);
+    map.addLayer({ id: "opt-a-rail", type: "line", source: "opt-segments", filter: surface, layout: round, paint: rail } as never, before);
+    // Tunnels are drawn over the buildings, seen through them (TEMPORARY mock-ups T1–T3).
+    const over = "label-dots";
+    const tunnel = ["==", ["get", "tunnel"], true];
+    if (tunnels === "1") {
+      map.addLayer({ id: "opt-t-casing", type: "line", source: "opt-segments", filter: tunnel, layout: { "line-join": "round" }, paint: { ...casing, "line-dasharray": [2, 1.4] } } as never, over);
+      map.addLayer({ id: "opt-t-rail", type: "line", source: "opt-segments", filter: tunnel, layout: { "line-join": "round" }, paint: { ...rail, "line-dasharray": [3.2, 2.2] } } as never, over);
+    } else if (tunnels === "2") {
+      map.addLayer({ id: "opt-t-casing", type: "line", source: "opt-segments", filter: tunnel, layout: round, paint: { ...casing, "line-opacity": 0.45 } } as never, over);
+      map.addLayer({ id: "opt-t-rail", type: "line", source: "opt-segments", filter: tunnel, layout: round, paint: { ...rail, "line-opacity": 0.5 } } as never, over);
+    } else if (tunnels === "3") {
+      map.addLayer({ id: "opt-t-rail", type: "line", source: "opt-segments", filter: tunnel, layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#4a3a2c", "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.6, 16, 4.5], "line-dasharray": [0, 2] } } as never, over);
+    }
     map.addLayer({ id: "opt-a-label", type: "symbol", source: "opt-segments", minzoom: 12.5,
       layout: { "symbol-placement": "line", "symbol-spacing": 260, "text-field": ["get", "label"], "text-font": ["Roboto Bold", "Arial Bold", "sans-serif"],
         "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10, 16, 13], "text-keep-upright": true },
-      paint: { "text-color": "#4a3a2c", "text-halo-color": "#f4ecdf", "text-halo-width": 2 } });
+      paint: { "text-color": "#4a3a2c", "text-halo-color": "#f4ecdf", "text-halo-width": 2 } }, over);
   } else {
     const w = option === "B" ? [11, 1.4, 16, 4.5] : [11, 1.1, 16, 3.4];
     if (option === "C") {

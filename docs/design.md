@@ -41,10 +41,14 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Estilo** (provisional, a confirmar en el móvil): «placa invertida», con texto crema (`#fbf4e6`) sobre un halo sepia oscuro (`#3b2a1c`), nítido, sin cajas y con los lugares en negrita. Los nombres de los parques van en crema sobre un halo verde (`#f3ead6` sobre `#55633d`).
 - **De pie**, mirando a la cámara. Más adelante se probará que se tumben al mirar desde arriba.
 
+## Vías
+
+- **Vía neutra de maqueta** (opción A, elegida el 11/11/2026 en el Vivo Y28): una línea marrón oscuro (`#4a3a2c`) con un borde claro (`#f4ecdf`). Las líneas que pasan por cada tramo se escriben a lo largo de la vía al acercarse, por ejemplo «C3 · C4» (RF-8). Descartados: hilos de colores en paralelo y lecho de balasto con hilos.
+- Para el metro, más adelante, sí se usará el color de cada línea y su logotipo con el número, porque es como la gente lo reconoce.
+
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- Las vías y la forma de distinguir cada línea, también donde comparten vía.
 - Los túneles.
 - Los trenes, y cómo se distinguen los reales de los estimados.
 - La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
