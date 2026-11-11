@@ -74,7 +74,7 @@ Al lado se escribe `heights-m30.summary.json`, con los datos de entrada y su hue
 ## Limitaciones conocidas
 
 - **Torres con remate:** el percentil 90 da algo menos que la altura oficial. `h_max` se acerca más, pero las antenas finas apenas dejan puntos en el LiDAR y tampoco llegan del todo (Torre de Madrid: 134,9 m frente a 142). Y al revés: una grúa o una antena sobre la azotea suben `h_max` por encima de la altura oficial (Torre Picasso: 163,2 m frente a 157).
-- **Tejadillos sueltos** (`building=roof`: marquesinas, andenes, gasolineras) salen como un bloque macizo hasta su techo. Dibujarlos flotando es una decisión de la v1.
+- **Tejadillos sueltos** (`building=roof`: marquesinas, andenes, gasolineras) salen aquí como un bloque macizo hasta su techo. La maqueta los dibuja como una losa translúcida a esa altura, con el hueco libre debajo (ver `docs/design.md`).
 - **Edificios subterráneos** (`location=underground`) se dejan fuera: el LiDAR no los ve, y dibujarlos sobre el suelo sería inventar un volumen.
 - **Torres inclinadas** (las KIO): la extrusión es vertical, así que la forma es aproximada.
 - **Podios cuyas partes no coinciden con la torre real:** si en OSM la torre está dibujada más pequeña o desplazada respecto a la real, la zona del podio que queda visible incluye techo de la torre, y el podio sale demasiado alto. Con los datos de 2026 pasa en unos 15 de los contornos medidos así. El peor es el podio de las Torres de Colón (`way/336921969`, 9 m en OSM), que sale con 111,6 m.

@@ -1,8 +1,8 @@
 /**
  * Style of the model: "maqueta de estudio" with Madrid tones (docs/design.md).
  * Every colour here was approved there; what that document still leaves
- * open (loose roofs, buttons) is drawn plainly and marked PROVISIONAL until
- * it is decided with Carlos.
+ * open (buttons, the label style on the phone) is drawn plainly and marked
+ * PROVISIONAL until it is decided with Carlos.
  *
  * No `glyphs`: labels use the device's own fonts (plan D10), so the map
  * loads nothing from third parties (RF-9).
@@ -48,12 +48,10 @@ const tone: ExpressionSpecification = [
 ] as unknown as ExpressionSpecification;
 
 /** `bounds` keeps the browser from asking for tiles outside the model. */
-/** TEMPORARY design mock-up (step 6.3): how loose roofs are drawn, "1" solid, "2" slab, "3" see-through slab. */
-export type RoofOption = "1" | "2" | "3";
 /** Thickness of a loose roof drawn as a slab: a drawing convention, not a measurement. */
 const SLAB_M = 1;
 
-export function modelStyle(origin: string, bounds: [number, number, number, number], roofs: RoofOption = "1"): StyleSpecification {
+export function modelStyle(origin: string, bounds: [number, number, number, number]): StyleSpecification {
   const ink = { "text-color": COLORS.labelText, "text-halo-color": COLORS.labelHalo, "text-halo-width": 2.4, "text-halo-blur": 0.2 };
   const upright = { "text-pitch-alignment": "viewport", "text-rotation-alignment": "viewport" } as const;
   return {
@@ -106,7 +104,7 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
       },
       {
         id: "buildings", type: "fill-extrusion", source: "model", "source-layer": "buildings",
-        ...(roofs === "1" ? {} : { filter: ["!=", ["get", "roof"], 1] }),
+        filter: ["!=", ["get", "roof"], 1],
         paint: {
           "fill-extrusion-color": ["case", ["==", ["get", "lm"], 1], COLORS.stone, tone],
           "fill-extrusion-height": ["get", "h"],
@@ -114,19 +112,17 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
           "fill-extrusion-opacity": 1,
         },
       },
-      ...(roofs === "1"
-        ? []
-        : [
-            {
-              id: "roofs", type: "fill-extrusion", source: "model", "source-layer": "buildings", filter: ["==", ["get", "roof"], 1],
-              paint: {
-                "fill-extrusion-color": tone,
-                "fill-extrusion-height": ["get", "h"],
-                "fill-extrusion-base": ["max", ["get", "b"], ["-", ["get", "h"], SLAB_M]],
-                "fill-extrusion-opacity": roofs === "3" ? 0.55 : 1,
-              },
-            },
-          ]),
+      // Loose roofs (canopies, platform roofs, petrol stations): a see-through slab at the
+      // measured height of the roof, with the space under it free (design.md, option R3).
+      {
+        id: "roofs", type: "fill-extrusion", source: "model", "source-layer": "buildings", filter: ["==", ["get", "roof"], 1],
+        paint: {
+          "fill-extrusion-color": tone,
+          "fill-extrusion-height": ["get", "h"],
+          "fill-extrusion-base": ["max", ["get", "b"], ["-", ["get", "h"], SLAB_M]],
+          "fill-extrusion-opacity": 0.55,
+        },
+      },
       // Tunnels "ghost": the same track, see-through, drawn over the buildings so they never
       // cut it (design.md, option T2). Line names go over the buildings too.
       {

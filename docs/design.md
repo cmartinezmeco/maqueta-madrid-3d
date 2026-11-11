@@ -41,6 +41,10 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Estilo** (provisional, a confirmar en el móvil): «placa invertida», con texto crema (`#fbf4e6`) sobre un halo sepia oscuro (`#3b2a1c`), nítido, sin cajas y con los lugares en negrita. Los nombres de los parques van en crema sobre un halo verde (`#f3ead6` sobre `#55633d`).
 - **De pie**, mirando a la cámara. Más adelante se probará que se tumben al mirar desde arriba.
 
+## Tejadillos
+
+- **Losa flotante translúcida** (opción R3, elegida el 11/11/2026): las construcciones que en OSM son solo tejado (`building=roof`: marquesinas de andén, la estación de autobuses de Plaza de Castilla, gasolineras) se dibujan como una losa semitransparente a la altura medida de su techo, con el hueco libre debajo. Así se ven las vías, los andenes y los trenes también desde arriba. El grosor de la losa (1 m) es una convención de dibujo, no una medida. Descartados: bloque macizo hasta el suelo y losa opaca.
+
 ## Vías
 
 - **Vía neutra de maqueta** (opción A, elegida el 11/11/2026 en el Vivo Y28): una línea marrón oscuro (`#4a3a2c`) con un borde claro (`#f4ecdf`). Las líneas que pasan por cada tramo se escriben a lo largo de la vía al acercarse, por ejemplo «C3 · C4» (RF-8). Descartados: hilos de colores en paralelo y lecho de balasto con hilos.
