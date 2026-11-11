@@ -14,6 +14,9 @@ __pycache__/
 node_modules/
 dist/
 
+# Local state of wrangler dev (local D1 database)
+.wrangler/
+
 # Local data for the test scene, created by prototype/scene/scripts/prepare-data.mjs
 prototype/scene/public/data/
 
