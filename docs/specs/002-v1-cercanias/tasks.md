@@ -51,14 +51,14 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
 - **Hecho cuando:** los tests con datos sintéticos están en verde; el test con datos reales comprueba que el recorrido de cada línea pasa por sus estaciones en orden y no se aparta de las vías; la C-1 tiene el tramo de dentro de la M-30.
 - **Resultado (11/11/2026):** `workers/web/static/tracks.json` (338 KB, ODbL) con 22 recorridos (11 líneas × 2 sentidos; la C9 queda fuera) y 78 tramos de vía con sus líneas. Hallazgos: los trazados de Renfe cubren el recorrido habitual de cada línea, y entre el 1 % y el 8 % de los viajes de algunas líneas son variantes que van más allá (C1 desde Atocha, C2 a Fuente de la Mora, C7, C10); esos tramos no se pueden colocar y quedan para la tarea 7. **La C1 circula ahora Chamartín–T4, así que no tiene tramo dentro de la M-30**: el criterio original no aplica. Renfe recorta curvas donde no hay vía (hasta ~380 m en la C5 al sur de Atocha); el recorrido sigue la vía. Los andenes de cada estación se eligen mirando el recorrido entero (Nuevos Ministerios tiene andenes de los túneles de Sol y de Recoletos).
 
-## 6. La maqueta
+## 6. La maqueta · hecha (11/11/2026)
 
 `tools/basemap` y las teselas con tippecanoe (mapa y edificios con alturas), y en `web/` la primera versión con MapLibre: el estilo de `docs/design.md`, las vías, la cámara y el mensaje si no hay 3D. Se instala tippecanoe.
 
 - **RF:** RF-5–RF-9, RF-35, RF-36, RF-37, RF-39.
 - **Decisiones de diseño:** cómo se ven las vías y las líneas que comparten vía; los túneles; los tejadillos sueltos; el botón «Volver a la vista general». Se confirman en el móvil los nombres provisionales.
 - **Hecho cuando:** la maqueta se ve en el Vivo Y28 sin pedir nada a servicios de mapas de terceros; está medido el peso de la primera carga (RNF-3) y apuntado en `docs/performance.md`; las decisiones están aprobadas y apuntadas.
-- **Avance (11/11/2026):** 6.1 (teselas propias, 448 ficheros, 16,6 MB; vista general ~1,1 MB comprimida), 6.2 (web con MapLibre, cámara con límites, mensaje sin 3D) y 6.3 (decisiones de diseño: vía neutra con nombres de línea, túneles «fantasma» por encima de los edificios, tejadillos como losa translúcida, botón «Vista general» que aparece al moverse, nombres en placa invertida confirmados) hechos. Por el camino se corrigió el cálculo de alturas: las plantas de las torres inclinadas (Torres KIO) se descartaban. Falta 6.4, la medida de la primera carga en el Vivo Y28.
+- **Avance (11/11/2026):** 6.1 (teselas propias, 448 ficheros, 16,6 MB; vista general ~1,1 MB comprimida), 6.2 (web con MapLibre, cámara con límites, mensaje sin 3D) y 6.3 (decisiones de diseño: vía neutra con nombres de línea, túneles «fantasma» por encima de los edificios, tejadillos como losa translúcida, botón «Vista general» que aparece al moverse, nombres en placa invertida confirmados) hechos. Por el camino se corrigió el cálculo de alturas: las plantas de las torres inclinadas (Torres KIO) se descartaban. 6.4: primera carga medida en el Vivo Y28 y apuntada en `docs/performance.md` (1,22 MB tras comprimir las teselas; 3,3–4,1 s, con una medida de 15,2 s probablemente por la Wi-Fi, a confirmar en la tarea 10).
 
 ## 7. Lógica de los trenes
 

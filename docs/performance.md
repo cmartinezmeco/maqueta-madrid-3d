@@ -88,3 +88,15 @@ Para separar el efecto de la carga del mapa del de la resolución: sin recargar 
 - Con la caché vacía: **3,2–3,5 s** (objetivo ≤ 5 s: cumple) y **2,43 MB** (objetivo ≤ 5 MB: cumple).
 - Ningún fichero de otros sitios (RF-9).
 - **Las teselas viajaban sin comprimir:** Cloudflare no conoce la extensión `.pbf`, las servía sin tipo de contenido y no las comprimía. Se corrige dándoles el tipo `application/x-protobuf` en `_headers`; sin comprimir pesan 2,14 MB, y comprimidas deberían quedar en torno a 1,1 MB. Se vuelve a medir tras desplegarlo.
+
+**Tras comprimir las teselas** (mismas condiciones, 22:04–22:05):
+
+| Medida | Tiempo hasta ver la maqueta | Descargado | Peticiones | Notas |
+|---|---|---|---|---|
+| 4 | 4,1 s | 1,22 MB | 8 | web 0,29 MB · teselas 0,92 MB |
+| 5 | 15,2 s | 1,22 MB | 8 | mismos bytes; probablemente la Wi-Fi (sin confirmar) |
+| 6 | 3,3 s | 1,22 MB | 8 | |
+
+- Descargado: **1,22 MB**, la mitad que antes (objetivo ≤ 5 MB: cumple con margen para los trenes y el horario).
+- Tiempo: **3,3 y 4,1 s** cumplen; **15,2 s** no. Los bytes son idénticos en las tres, así que no se debe a descargar más. Carlos cree que fue la Wi-Fi, pero el método no permitía saberlo. Desde ahora `?medir=1` reparte el tiempo entre la red (hasta que termina la última descarga) y el dibujo, para confirmarlo si vuelve a pasar.
+- **Veredicto provisional de RNF-3 para la maqueta sola:** cumple el peso; el tiempo cumple en 5 de 6 medidas, con una lenta sin explicar. Se vuelve a medir, ya con trenes y con el reparto del tiempo, en la tarea 10.
