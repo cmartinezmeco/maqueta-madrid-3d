@@ -6,6 +6,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clampToOutline, LIMITS, type LngLat } from "./core/camera.js";
+import { formatReport, summarizeLoad } from "./core/loadReport.js";
 import { modelStyle } from "./map/style.js";
 import { addBackButton } from "./ui/backButton.js";
 
@@ -26,6 +27,30 @@ function canDraw3d(): boolean {
   }
 }
 
+/** ?medir=1 shows how long the first load took and how much it downloaded (RNF-3). Nothing is sent. */
+const MEASURE = new URLSearchParams(location.search).get("medir") === "1";
+if (MEASURE) {
+  performance.setResourceTimingBufferSize(5000);
+  // MapLibre fetches tiles from its own workers, which the page's measurements
+  // do not see. In this mode the tiles go through the page instead.
+  maplibregl.addProtocol("medir", async (params, abort) => {
+    const response = await fetch(params.url.replace("medir://", `${location.protocol}//`), { signal: abort.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { data: await response.arrayBuffer() };
+  });
+}
+
+function showLoadReport(): void {
+  const entries = [
+    ...performance.getEntriesByType("navigation"),
+    ...performance.getEntriesByType("resource"),
+  ] as PerformanceResourceTiming[];
+  const box = document.createElement("pre");
+  box.className = "load-report";
+  box.textContent = formatReport(performance.now(), summarizeLoad(entries, location.origin));
+  document.body.append(box);
+}
+
 async function start(): Promise<void> {
   if (!canDraw3d()) {
     showProblem("Este dispositivo o navegador no puede dibujar la maqueta en 3D. Prueba con otro navegador o actualízalo.");
@@ -42,7 +67,7 @@ async function start(): Promise<void> {
 
   const map = new maplibregl.Map({
     container: "map",
-    style: modelStyle(location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
+    style: modelStyle(MEASURE ? `medir://${location.host}` : location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
     maxZoom: LIMITS.maxZoom,
     maxPitch: LIMITS.maxPitch,
     attributionControl: { compact: true },
@@ -61,6 +86,7 @@ async function start(): Promise<void> {
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
     document.documentElement.dataset.ready = "1";
+    if (MEASURE) showLoadReport();
   });
   // The centre of the view never leaves the model.
   map.on("moveend", () => {
