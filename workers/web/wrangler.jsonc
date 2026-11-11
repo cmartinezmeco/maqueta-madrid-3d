@@ -8,8 +8,8 @@
   // Privacy (RNF-5): no invocation logs for the visitor-facing Worker.
   "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
   "assets": {
-    // Temporary page until the site exists (task 6), then ../../web/dist.
-    "directory": "placeholder",
+    // Built by build.sh: the page (temporary until task 6) and the schedule.
+    "directory": "dist",
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
