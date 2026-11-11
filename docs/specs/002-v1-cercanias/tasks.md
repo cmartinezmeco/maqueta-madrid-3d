@@ -2,12 +2,13 @@
 
 Estado: aprobadas (11/11/2026). Siguen el [plan](plan.md). Cada tarea va en su rama, con los tests primero, y no se empieza la siguiente hasta cerrar la anterior. Las que incluyen decisiones de diseño las toman de una en una, con 2 o 3 opciones vistas en el Vivo Y28, y se apuntan en [docs/design.md](../../design.md).
 
-## 1. Ingesta en local
+## 1. Ingesta en local · hecha (11/11/2026)
 
 `workers/ingest`, el esquema de D1 en `workers/migrations` y las funciones `feedCheck` e `ingestLog`, con tests sobre las instantáneas de `test/fixtures/renfe/`. Se añaden `wrangler` y `@cloudflare/workers-types`.
 
 - **RF:** RF-1, RF-2, RF-3.
 - **Hecho cuando:** los tests están en verde; `wrangler dev` con el cron hace las 3 rondas y deja en la D1 local las instantáneas y el registro; está comprobado que un BLOB de ~100 KB se guarda con `.bind()` (riesgo del plan); el registro borra lo que tiene más de 7 días.
+- **Resultado:** en la D1 local, un BLOB de hasta 1 MB pasado con `.bind()` se guarda y se lee idéntico. D1 lo devuelve como una lista de números, no como bytes, y eso cuesta CPU al leerlo. Se mide en la tarea 2 y se confirma en Cloudflare en la tarea 3.
 
 ## 2. Worker «web» en local
 
