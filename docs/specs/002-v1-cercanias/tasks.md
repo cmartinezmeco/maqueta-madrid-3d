@@ -1,0 +1,76 @@
+# Tareas · 002 v1: Cercanías de Madrid en vivo
+
+Estado: aprobadas (11/11/2026). Siguen el [plan](plan.md). Cada tarea va en su rama, con los tests primero, y no se empieza la siguiente hasta cerrar la anterior. Las que incluyen decisiones de diseño las toman de una en una, con 2 o 3 opciones vistas en el Vivo Y28, y se apuntan en [docs/design.md](../../design.md).
+
+## 1. Ingesta en local
+
+`workers/ingest`, el esquema de D1 en `workers/migrations` y las funciones `feedCheck` e `ingestLog`, con tests sobre las instantáneas de `test/fixtures/renfe/`. Se añaden `wrangler` y `@cloudflare/workers-types`.
+
+- **RF:** RF-1, RF-2, RF-3.
+- **Hecho cuando:** los tests están en verde; `wrangler dev` con el cron hace las 3 rondas y deja en la D1 local las instantáneas y el registro; está comprobado que un BLOB de ~100 KB se guarda con `.bind()` (riesgo del plan); el registro borra lo que tiene más de 7 días.
+
+## 2. Worker «web» en local
+
+`workers/web`: `/api/snapshot` (cabecera JSON más los 3 feeds), `/api/health` (resumen de 24 h) y los ficheros estáticos, sin registros de invocación y sin cookies.
+
+- **RF:** RF-3, RF-4, RF-30 (hora del servidor), RNF-5.
+- **Hecho cuando:** los tests del formato de `/api/snapshot` y del resumen están en verde; en local, las dos rutas responden con los datos de la tarea 1; ninguna respuesta lleva `Set-Cookie`.
+
+## 3. Despliegue y aviso de salud
+
+Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos que le doy. Se despliegan los dos Workers en workers.dev y se añade `health.yml`.
+
+- **RF:** RF-1–RF-4, RNF-1, RNF-5.
+- **Hecho cuando:** la ingesta funciona sola en Cloudflare; está medida la CPU de las 3 rondas en frío y en caliente (si no cabe, se pasa al plan B de 2 rondas y se apunta); `health.yml` pasa con la ingesta sana y falla al forzar un fallo; los registros del Worker «web» están desactivados. Desde aquí la ingesta sigue en marcha, y las 24 h de los criterios de finalización se pueden contar en cualquier momento.
+
+## 4. Horario compacto de Madrid
+
+`tools/schedule` (GTFS de Renfe → horario de Madrid), la función `schedule` y `data.yml`, que lo regenera cada día y solo redespliega si el GTFS ha cambiado.
+
+- **RF:** RF-13 (llegada prevista), RF-26 caso 4 (primer tren), RF-29, RNF-8, RNF-12.
+- **Hecho cuando:** los tests de Python y de Vitest están en verde, incluidos los viajes que cruzan la medianoche y el cambio de hora; `data.yml` pasa en GitHub, y un GTFS roto deja el horario anterior y hace fallar la tarea.
+
+## 5. Recorridos sobre las vías reales
+
+`tools/tracks`: grafo de vías de OSM con sus túneles, ajuste de cada trazado de Renfe, una polilínea por línea y sentido, y la posición de cada estación a lo largo de ella.
+
+- **RF:** RF-8 (datos), RF-10.
+- **Hecho cuando:** los tests con datos sintéticos están en verde; el test con datos reales comprueba que el recorrido de cada línea pasa por sus estaciones en orden y no se aparta de las vías; la C-1 tiene el tramo de dentro de la M-30.
+
+## 6. La maqueta
+
+`tools/basemap` y las teselas con tippecanoe (mapa y edificios con alturas), y en `web/` la primera versión con MapLibre: el estilo de `docs/design.md`, las vías, la cámara y el mensaje si no hay 3D. Se instala tippecanoe.
+
+- **RF:** RF-5–RF-9, RF-35, RF-36, RF-37, RF-39.
+- **Decisiones de diseño:** cómo se ven las vías y las líneas que comparten vía; los túneles; los tejadillos sueltos; el botón «Volver a la vista general». Se confirman en el móvil los nombres provisionales.
+- **Hecho cuando:** la maqueta se ve en el Vivo Y28 sin pedir nada a servicios de mapas de terceros; está medido el peso de la primera carga (RNF-3) y apuntado en `docs/performance.md`; las decisiones están aprobadas y apuntadas.
+
+## 7. Lógica de los trenes
+
+Las funciones puras `madrid`, `delays`, `placement`, `motion` y `tracking`, sin vista, con las instantáneas reales (de día, de madrugada y de la huelga) y con un caso construido para cada caso límite de la spec.
+
+- **RF:** RF-10–RF-19, RF-27, RF-28, RF-38, RNF-7.
+- **Hecho cuando:** todos los tests están en verde, incluidos: un tren que desaparece y vuelve, un retraso con desfase, posiciones hacia atrás, un hueco de Madrid, coordenadas congeladas, un estimado que llega a su destino y uno que se deja de seguir a los 10 min.
+
+## 8. Trenes en la maqueta
+
+El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de deck.gl, la petición a `/api/snapshot` cada 20 s con la pestaña visible, y las funciones `clock` y `status` con la línea de antigüedad y los avisos de estado.
+
+- **RF:** RF-10–RF-17, RF-25–RF-30, RF-38.
+- **Decisiones de diseño:** los trenes; cómo se distinguen los reales de los estimados; la línea de antigüedad y los avisos de estado.
+- **Hecho cuando:** los tests de `clock` y `status` están en verde; los trenes se mueven en el Vivo Y28 con datos reales; los avisos de RF-26 se han visto uno a uno (sin red, con el feed viejo, de madrugada…); las decisiones están aprobadas y apuntadas.
+
+## 9. Ficha, avisos de Renfe y atribución
+
+La función `card`, la ficha al tocar, el resumen al pasar el cursor, la elección entre varios trenes, el panel de avisos de Renfe y la atribución con la licencia.
+
+- **RF:** RF-20–RF-24, RF-31–RF-35.
+- **Decisiones de diseño:** la ficha, el panel de avisos y su señal, y la atribución en el móvil.
+- **Hecho cuando:** los tests de `card` y de los avisos están en verde; la ficha se mantiene al día y se cierra con su aviso; la duda sobre los trenes que no salen en el feed de viajes está resuelta con la captura y el texto de la ficha cerrado; `docs/credits.md` está al día; las decisiones están aprobadas y apuntadas.
+
+## 10. Medidas y cierre
+
+Rendimiento y carga en el Vivo Y28, navegadores, 24 h de ingesta, frescura y uso real frente al previsto. Se actualiza `viability.md` (D1 en vez de R2) y el reviewer valida la versión RF por RF.
+
+- **RF:** RNF-1–RNF-4, RNF-9 y los criterios de finalización.
+- **Hecho cuando:** RNF-2 y RNF-3 están medidos y apuntados en `docs/performance.md`; el resumen de 24 h cumple los criterios; RNF-4 está comprobado; el uso real está comparado con el plan; la revisión de QA no deja nada pendiente. El push y la publicación los hace Carlos.
