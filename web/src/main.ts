@@ -6,7 +6,7 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clampToOutline, LIMITS, type LngLat } from "./core/camera.js";
-import { modelStyle } from "./map/style.js";
+import { modelStyle, type RoofOption } from "./map/style.js";
 
 /** Overview: the whole model, tilted and slightly turned (approved mock-ups). */
 const OVERVIEW = { pitch: 38, bearing: -10 };
@@ -41,7 +41,9 @@ async function start(): Promise<void> {
 
   const map = new maplibregl.Map({
     container: "map",
-    style: modelStyle(location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
+    // TEMPORARY design mock-up (step 6.3): ?tejados=1|2|3.
+    style: modelStyle(location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]],
+      (["1", "2", "3"].find((o) => o === new URLSearchParams(location.search).get("tejados")) ?? "1") as RoofOption),
     maxZoom: LIMITS.maxZoom,
     maxPitch: LIMITS.maxPitch,
     attributionControl: { compact: true },
