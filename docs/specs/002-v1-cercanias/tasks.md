@@ -58,6 +58,7 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
 - **RF:** RF-5–RF-9, RF-35, RF-36, RF-37, RF-39.
 - **Decisiones de diseño:** cómo se ven las vías y las líneas que comparten vía; los túneles; los tejadillos sueltos; el botón «Volver a la vista general». Se confirman en el móvil los nombres provisionales.
 - **Hecho cuando:** la maqueta se ve en el Vivo Y28 sin pedir nada a servicios de mapas de terceros; está medido el peso de la primera carga (RNF-3) y apuntado en `docs/performance.md`; las decisiones están aprobadas y apuntadas.
+- **Avance (11/11/2026):** 6.1 (teselas propias, 448 ficheros, 16,6 MB; vista general ~1,1 MB comprimida), 6.2 (web con MapLibre, cámara con límites, mensaje sin 3D) y 6.3 (decisiones de diseño: vía neutra con nombres de línea, túneles «fantasma» por encima de los edificios, tejadillos como losa translúcida, botón «Vista general» que aparece al moverse, nombres en placa invertida confirmados) hechos. Por el camino se corrigió el cálculo de alturas: las plantas de las torres inclinadas (Torres KIO) se descartaban. Falta 6.4, la medida de la primera carga en el Vivo Y28.
 
 ## 7. Lógica de los trenes
 
