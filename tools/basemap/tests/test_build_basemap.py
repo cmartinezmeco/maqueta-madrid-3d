@@ -3,6 +3,7 @@ from shapely.geometry import LineString, Point, Polygon, box, shape
 
 from build_basemap import (
     LANDMARKS,
+    roof_ids,
     building_features,
     classify,
     clip,
@@ -77,6 +78,12 @@ class TestBuildings:
         landmark = Polygon(SQUARE).buffer(0.001)
         features = building_features(self.heights(), AREA, landmark_shapes=[landmark])
         assert features[0]["properties"]["lm"] == 1
+
+    def test_marks_loose_roofs(self):
+        # building=roof in OSM: platform canopies, bus shelters, petrol stations.
+        features = building_features(self.heights(), AREA, landmark_shapes=[], roof_ids={"way/2"})
+        assert features[0]["properties"]["roof"] == 1
+        assert "roof" not in building_features(self.heights(), AREA, landmark_shapes=[])[0]["properties"]
 
     def test_tone_depends_only_on_position(self):
         p = Point(-3.6950, 40.4250)
@@ -182,3 +189,14 @@ class TestTrackLabels:
         tracks = {"segments": [{"lines": ["C8b", "C4a", "C10", "C4", "C8a", "C4b", "C2"], "tunnel": False,
                                 "coords": [[-3.70, 40.42], [-3.69, 40.42]]}]}
         assert track_features(tracks, AREA)[0]["properties"]["label"] == "C2 · C4 · C8 · C10"
+
+
+class TestRoofIds:
+    def test_finds_roofs_and_roof_parts(self):
+        elements = [
+            {"type": "way", "id": 1, "tags": {"building": "roof"}},
+            {"type": "way", "id": 2, "tags": {"building:part": "roof"}},
+            {"type": "way", "id": 3, "tags": {"building": "yes", "roof:shape": "flat"}},
+            {"type": "relation", "id": 4, "tags": {"building": "roof"}},
+        ]
+        assert roof_ids(elements) == {"way/1", "way/2", "relation/4"}

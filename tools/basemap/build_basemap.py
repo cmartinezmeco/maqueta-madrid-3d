@@ -104,7 +104,9 @@ def tone(point: Point) -> int:
     return ((mixed * 2654435761) >> 16) % TONES
 
 
-def building_features(heights: dict, area: BaseGeometry, landmark_shapes: list[BaseGeometry]) -> list[dict]:
+def building_features(
+    heights: dict, area: BaseGeometry, landmark_shapes: list[BaseGeometry], roof_ids: set[str] = frozenset()
+) -> list[dict]:
     features = []
     for feature in heights["features"]:
         geometry = clip(shape(feature["geometry"]), area)
@@ -115,6 +117,8 @@ def building_features(heights: dict, area: BaseGeometry, landmark_shapes: list[B
         out = {"h": round(props["h"], 1), "b": round(props.get("min_h") or 0.0, 1), "t": tone(inside)}
         if any(landmark.contains(inside) for landmark in landmark_shapes):
             out["lm"] = 1
+        if props.get("osm_id") in roof_ids:
+            out["roof"] = 1  # a loose roof: canopy, platform roof, petrol station (design.md)
         features.append(_feature(geometry, out))
     return features
 
@@ -230,6 +234,14 @@ def osm_places(elements: list[dict]) -> list[dict]:
     return places
 
 
+def roof_ids(elements: list[dict]) -> set[str]:
+    """OSM ids of loose roofs: building=roof or building:part=roof."""
+    return {
+        osm_id(e) for e in elements
+        if e.get("tags", {}).get("building") == "roof" or e.get("tags", {}).get("building:part") == "roof"
+    }
+
+
 def landmark_shapes(buildings_osm: Path) -> list[BaseGeometry]:
     wanted = set(LANDMARKS.values())
     shapes = []
@@ -312,7 +324,10 @@ def main(argv: list[str] | None = None) -> int:
         layers[name] = write_layer(args.layers, name, features)
     layers["buildings"] = write_layer(
         args.layers, "buildings",
-        building_features(json.loads(args.heights.read_text()), area, landmark_shapes(args.buildings_osm)),
+        building_features(
+            json.loads(args.heights.read_text()), area, landmark_shapes(args.buildings_osm),
+            roof_ids(json.loads(args.buildings_osm.read_text())["elements"]),
+        ),
     )
     layers["tracks"] = write_layer(args.layers, "tracks", track_features(json.loads(args.tracks.read_text()), area))
     stops = json.loads(args.stops.read_text())["stops"]
