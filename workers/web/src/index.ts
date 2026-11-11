@@ -1,0 +1,41 @@
+/**
+ * Web Worker for visitors: static files (the site, map tiles, tracks and
+ * schedule) are served by Cloudflare before reaching this code; only /api/*
+ * runs here. Invocation logs are off for this Worker (wrangler.jsonc), and
+ * nothing about the visitor is read or stored.
+ */
+import { handleApi, type DataSource, type StoredSnapshot } from "./app.js";
+import type { SummaryRow } from "../../ingest/src/ingestLog.js";
+
+export interface Env {
+  DB: D1Database;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return handleApi(request, d1Source(env.DB), Date.now());
+  },
+} satisfies ExportedHandler<Env>;
+
+function d1Source(db: D1Database): DataSource {
+  return {
+    async snapshots() {
+      const { results } = await db
+        .prepare("SELECT feed, body, source_ts, fetched_at_ms FROM snapshot")
+        .all<StoredSnapshot>();
+      return results;
+    },
+    async logSince(fromMs) {
+      const { results } = await db
+        .prepare(
+          "SELECT attempted_at_ms, positions_outcome, trips_outcome, alerts_outcome FROM ingest_log WHERE attempted_at_ms >= ?",
+        )
+        .bind(fromMs)
+        .all<SummaryRow>();
+      return results;
+    },
+    async firstAttemptMs() {
+      return db.prepare("SELECT MIN(attempted_at_ms) AS first FROM ingest_log").first<number | null>("first");
+    },
+  };
+}
