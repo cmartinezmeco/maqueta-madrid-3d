@@ -18,12 +18,18 @@ Estado: aprobadas (11/11/2026). Siguen el [plan](plan.md). Cada tarea va en su r
 - **Hecho cuando:** los tests del formato de `/api/snapshot` y del resumen están en verde; en local, las dos rutas responden con los datos de la tarea 1; ninguna respuesta lleva `Set-Cookie`.
 - **Resultado:** convertir los bytes de D1 y montar la respuesta con los feeds de día (~105 KB) cuesta unos 2 ms en el portátil, con la lectura del JSON que entrega D1 incluida. En Cloudflare puede ser algo más lento. Se mide de verdad en la tarea 3.
 
-## 3. Despliegue y aviso de salud
+## 3. Despliegue y aviso de salud · hecha (11/11/2026), salvo la primera ejecución de `health.yml` en GitHub
 
 Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos que le doy. Se despliegan los dos Workers en workers.dev y se añade `health.yml`.
 
 - **RF:** RF-1–RF-4, RNF-1, RNF-5.
 - **Hecho cuando:** la ingesta funciona sola en Cloudflare; está medida la CPU de las 3 rondas en frío y en caliente (si no cabe, se pasa al plan B de 2 rondas y se apunta); `health.yml` pasa con la ingesta sana y falla al forzar un fallo; los registros del Worker «web» están desactivados. Desde aquí la ingesta sigue en marcha, y las 24 h de los criterios de finalización se pueden contar en cualquier momento.
+- **Resultado (11/11/2026):**
+  - Cuenta de Cloudflare propia de la maqueta (`maquetamadrid3d.workers.dev`), separada de la de otros proyectos de Carlos, con un token que solo sirve en ella. Web en `https://mapa.maquetamadrid3d.workers.dev`.
+  - La CPU no cabía como estaba planeado. Un cron con 3 rondas gastaba ~16 ms por ejecución (2 ms fijos y 4,6 ms por ronda), y guardar los feeds como BLOB añadía ~5 ms más. Ni el plan B de 2 rondas (~11 ms) cabía. Se cambió a: feeds en base64 (migraciones 0002 y 0003), tres Workers con una ronda cada uno a las :02, :22 y :42, y avisos una vez por minuto (spec v5, RF-1). Ver la decisión D1 del plan.
+  - Medido con el diseño final, de 10:31 a 10:46 UTC: mediana ~6 ms por ejecución, p90 ~9–10 ms y picos de hasta ~11 ms; ninguna ejecución cortada. Las 45 rondas cayeron en su segundo exacto y todas recogieron una publicación nueva de Renfe. Carlos decidió aceptarlo y vigilarlo: el aviso diario falla si Cloudflare corta alguna ejecución o si la mediana pasa de 8 ms, y los picos solo se informan.
+  - `tools/health/check.py` probado contra la cuenta real: detecta las rondas que faltaron durante las pruebas de la mañana. `health.yml` solo se puede ejecutar en GitHub cuando Carlos haga push y cree los secretos.
+  - **Privacidad:** Cloudflare añade a todas las respuestas de workers.dev la cabecera `nel` (Network Error Logging). Pide al navegador que avise a Cloudflare de los errores de conexión, nunca de las visitas correctas. No se puede quitar en workers.dev. Se explicará en la nota de privacidad de la web (tarea 9).
 
 ## 4. Horario compacto de Madrid
 
