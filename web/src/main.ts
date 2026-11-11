@@ -55,12 +55,6 @@ async function start(): Promise<void> {
   map.jumpTo(overview);
   map.setMinZoom(overview.zoom - LIMITS.zoomOutMargin);
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
-  // TEMPORARY design mock-up (step 6.3): ?vias=A|B|C shows each way of drawing the tracks on the phone.
-  const option = new URLSearchParams(location.search).get("vias");
-  if (option && ["A", "B", "C"].includes(option)) {
-    const tunnels = new URLSearchParams(location.search).get("tuneles");
-    map.once("load", () => import("./map/trackOptions.js").then((m) => m.addTrackOption(map, option, ring, tunnels)));
-  }
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
     document.documentElement.dataset.ready = "1";

@@ -44,12 +44,12 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 ## Vías
 
 - **Vía neutra de maqueta** (opción A, elegida el 11/11/2026 en el Vivo Y28): una línea marrón oscuro (`#4a3a2c`) con un borde claro (`#f4ecdf`). Las líneas que pasan por cada tramo se escriben a lo largo de la vía al acercarse, por ejemplo «C3 · C4» (RF-8). Descartados: hilos de colores en paralelo y lecho de balasto con hilos.
+- **Túneles «fantasma»** (opción T2, elegida el 11/11/2026): la misma vía, continua y semitransparente, dibujada por encima de los edificios, como si se viera a través de ellos. Así los túneles no quedan cortados por las manzanas. Los nombres de las líneas también van por encima. Descartados: vía discontinua y línea de puntos.
 - Para el metro, más adelante, sí se usará el color de cada línea y su logotipo con el número, porque es como la gente lo reconoce.
 
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- Los túneles.
 - Los trenes, y cómo se distinguen los reales de los estimados.
 - La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
 - La atribución.

@@ -1,13 +1,13 @@
 /**
  * Style of the model: "maqueta de estudio" with Madrid tones (docs/design.md).
  * Every colour here was approved there; what that document still leaves
- * open (tracks, tunnels, loose roofs, buttons) is drawn plainly and marked
- * PROVISIONAL until it is decided with Carlos.
+ * open (loose roofs, buttons) is drawn plainly and marked PROVISIONAL until
+ * it is decided with Carlos.
  *
  * No `glyphs`: labels use the device's own fonts (plan D10), so the map
  * loads nothing from third parties (RF-9).
  */
-import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, LineLayerSpecification, StyleSpecification } from "maplibre-gl";
 
 export const COLORS = {
   table: "#cbc4b8",
@@ -24,7 +24,8 @@ export const COLORS = {
   labelHalo: "#3b2a1c",
   parkLabelText: "#f3ead6",
   parkLabelHalo: "#55633d",
-  trackProvisional: "#8c7a63",
+  rail: "#4a3a2c",
+  railCasing: "#f4ecdf",
 };
 
 /** Device fonts, most likely first: Android, Apple, Windows, then the generic family. */
@@ -32,6 +33,12 @@ const FONT = ["Roboto", "Helvetica Neue", "Segoe UI", "Arial", "sans-serif"];
 const FONT_BOLD = FONT.map((name) => (name === "sans-serif" ? name : `${name} Bold`));
 
 const PARK_ANCHORS = ["Retiro", "Madrid Río"];
+
+const ROUND = { "line-cap": "round", "line-join": "round" } as const;
+const SURFACE: FilterSpecification = ["==", ["get", "tunnel"], 0];
+const TUNNEL: FilterSpecification = ["==", ["get", "tunnel"], 1];
+const TRACK_CASING = { "line-color": COLORS.railCasing, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 16, 9] } as LineLayerSpecification["paint"];
+const TRACK_RAIL = { "line-color": COLORS.rail, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.4, 16, 4] } as LineLayerSpecification["paint"];
 
 const tone: ExpressionSpecification = [
   "match",
@@ -85,12 +92,9 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
         layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": COLORS.road, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 12, 1, 16, 10] },
       },
-      // PROVISIONAL: tracks and tunnels are decided in step 6.3.
-      {
-        id: "tracks", type: "line", source: "model", "source-layer": "tracks", filter: ["==", ["get", "tunnel"], 0],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": COLORS.trackProvisional, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.2, 16, 3] },
-      },
+      // Tracks on the surface: a neutral model track, light casing and dark rail (design.md, option A).
+      { id: "tracks-casing", type: "line", source: "model", "source-layer": "tracks", filter: SURFACE, layout: ROUND, paint: TRACK_CASING },
+      { id: "tracks", type: "line", source: "model", "source-layer": "tracks", filter: SURFACE, layout: ROUND, paint: TRACK_RAIL },
       {
         id: "edge", type: "line", source: "model", "source-layer": "table",
         paint: { "line-color": COLORS.edge, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 8] },
@@ -103,6 +107,24 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
           "fill-extrusion-base": ["get", "b"],
           "fill-extrusion-opacity": 1,
         },
+      },
+      // Tunnels "ghost": the same track, see-through, drawn over the buildings so they never
+      // cut it (design.md, option T2). Line names go over the buildings too.
+      {
+        id: "tunnels-casing", type: "line", source: "model", "source-layer": "tracks", filter: TUNNEL, layout: ROUND,
+        paint: { ...TRACK_CASING, "line-opacity": 0.45 },
+      },
+      {
+        id: "tunnels", type: "line", source: "model", "source-layer": "tracks", filter: TUNNEL, layout: ROUND,
+        paint: { ...TRACK_RAIL, "line-opacity": 0.5 },
+      },
+      {
+        id: "track-names", type: "symbol", source: "model", "source-layer": "tracks", minzoom: 12.5,
+        layout: {
+          "symbol-placement": "line", "symbol-spacing": 260, "text-field": ["get", "label"], "text-font": FONT_BOLD,
+          "text-size": ["interpolate", ["linear"], ["zoom"], 12.5, 10, 16, 13], "text-keep-upright": true,
+        },
+        paint: { "text-color": COLORS.rail, "text-halo-color": COLORS.railCasing, "text-halo-width": 2 },
       },
       // Labels, "placa invertida" (provisional in design.md, to confirm on the phone).
       {
