@@ -1,8 +1,8 @@
 /**
- * One cron invocation per minute runs three rounds, 20 s apart. Waiting does
- * not use CPU time, so the three rounds fit in the free plan. Everything that
- * touches the network or the database comes in through `Deps`, so this file
- * can be tested without Cloudflare.
+ * Three ingestion Workers share the minute: each one waits for its slot (0,
+ * 20 or 40 s) and runs a single round. Waiting does not use CPU time.
+ * Everything that touches the network or the database comes in through
+ * `Deps`, so this file can be tested without Cloudflare.
  */
 import { checkDownload, storeFailed, type Download, type FeedResult } from "./feedCheck.js";
 import { FEEDS, LOG_RETENTION_MS, ROUNDS_PER_MINUTE, SLOT_MS, type Attempt, type Feed } from "./ingestLog.js";
@@ -33,38 +33,29 @@ export interface Deps {
   logError(message: string, error: unknown): void;
 }
 
-/** Run the rounds of one invocation. `scheduledMs` is the minute the cron fired for. */
-export async function runInvocation(scheduledMs: number, deps: Deps): Promise<Attempt[]> {
-  const attempts: Attempt[] = [];
+/**
+ * Run the one round of this Worker. `scheduledMs` is the minute the cron
+ * fired for, and `slot` (0, 1 or 2) says how far into it the round starts.
+ */
+export async function runSlot(scheduledMs: number, slot: number, deps: Deps): Promise<Attempt> {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= ROUNDS_PER_MINUTE) throw new Error(`invalid slot ${slot}`);
+  const delay = scheduledMs + slot * SLOT_MS - deps.nowMs();
+  if (delay > 0) await deps.wait(delay);
   let previous: Record<Feed, number | null> | null = null;
-  for (let round = 0; round < ROUNDS_PER_MINUTE; round++) {
-    const startMs = scheduledMs + round * SLOT_MS;
-    const delay = startMs - deps.nowMs();
-    if (delay > 0) await deps.wait(delay);
-    if (previous === null) {
-      try {
-        previous = await deps.store.previous();
-      } catch (error) {
-        deps.logError("could not read the stored snapshots", error);
-      }
-    }
-    const attempt = await runRound(round, previous, deps);
-    if (previous !== null) {
-      for (const feed of FEEDS) {
-        const result = attempt.feeds[feed];
-        if (result.outcome === "ok") previous[feed] = result.sourceTs;
-      }
-    }
-    attempts.push(attempt);
+  try {
+    previous = await deps.store.previous();
+  } catch (error) {
+    deps.logError("could not read the stored snapshots", error);
   }
-  if (isFirstMinuteOfHour(scheduledMs)) {
+  const attempt = await runRound(slot, previous, deps);
+  if (slot === 0 && isFirstMinuteOfHour(scheduledMs)) {
     try {
       await deps.store.prune(scheduledMs - LOG_RETENTION_MS);
     } catch (error) {
       deps.logError("could not prune the ingestion log", error);
     }
   }
-  return attempts;
+  return attempt;
 }
 
 /**

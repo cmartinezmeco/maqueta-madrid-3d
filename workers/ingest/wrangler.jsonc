@@ -1,11 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Three Workers with the same code, one per slot of the minute (0, 20 and
+  // 40 s), so that each invocation does a single round and stays inside the
+  // 10 ms CPU limit. Deploy all three: `npm run deploy`.
   "name": "maqueta-ingest",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
+  "vars": { "SLOT": "0" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -14,5 +18,31 @@
       "database_id": "9c1f2c19-ffaa-4aa3-96a1-3a4311e434a9",
       "migrations_dir": "../migrations"
     }
-  ]
+  ],
+  "env": {
+    "slot20": {
+      "name": "maqueta-ingest-20",
+      "vars": { "SLOT": "1" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "maqueta",
+          "database_id": "9c1f2c19-ffaa-4aa3-96a1-3a4311e434a9",
+          "migrations_dir": "../migrations"
+        }
+      ]
+    },
+    "slot40": {
+      "name": "maqueta-ingest-40",
+      "vars": { "SLOT": "2" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "maqueta",
+          "database_id": "9c1f2c19-ffaa-4aa3-96a1-3a4311e434a9",
+          "migrations_dir": "../migrations"
+        }
+      ]
+    }
+  }
 }

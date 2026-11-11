@@ -1,15 +1,19 @@
 /**
  * Ingestion Worker: a cron each minute downloads Renfe's three Cercanías
- * feeds three times (0, 20 and 40 s) and keeps the latest valid snapshot of
- * each one in D1, with a log row per attempt. Visitors never reach Renfe.
+ * feeds once, at this Worker's slot of the minute (0, 20 or 40 s; three
+ * Workers share the code), and keeps the latest valid snapshot of each one in
+ * D1, with a log row per attempt. Visitors never reach Renfe.
  */
 import { toBase64 } from "./base64.js";
 import type { Download } from "./feedCheck.js";
 import { LOG_COLUMNS, toLogRow, type Attempt, type Feed } from "./ingestLog.js";
-import { runInvocation, type SnapshotWrite, type Store } from "./rounds.js";
+import { runSlot, type SnapshotWrite, type Store } from "./rounds.js";
+import { slotFromEnv } from "./slot.js";
 
 export interface Env {
   DB: D1Database;
+  /** "0", "1" or "2": this Worker's slot of the minute. */
+  SLOT: string;
 }
 
 const FEED_URLS: Record<Feed, string> = {
@@ -19,12 +23,12 @@ const FEED_URLS: Record<Feed, string> = {
 };
 
 const USER_AGENT = "maqueta-madrid-3d-ingest/1.0";
-/** Leaves room for the three rounds inside the minute even if Renfe is slow. */
+/** Ends a slow download well before the next slot starts. */
 const DOWNLOAD_TIMEOUT_MS = 8_000;
 
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    await runInvocation(controller.scheduledTime, {
+    await runSlot(controller.scheduledTime, slotFromEnv(env), {
       download,
       store: d1Store(env.DB),
       wait: (ms) => scheduler.wait(ms),
@@ -55,7 +59,9 @@ async function download(feed: Feed): Promise<Download> {
 const INSERT_LOG = `INSERT INTO ingest_log (${LOG_COLUMNS.join(", ")}) VALUES (${LOG_COLUMNS.map(() => "?").join(", ")})`;
 const UPSERT_SNAPSHOT =
   "INSERT INTO feed_snapshot (feed, body_b64, source_ts, fetched_at_ms) VALUES (?, ?, ?, ?) " +
-  "ON CONFLICT (feed) DO UPDATE SET body_b64 = excluded.body_b64, source_ts = excluded.source_ts, fetched_at_ms = excluded.fetched_at_ms";
+  "ON CONFLICT (feed) DO UPDATE SET body_b64 = excluded.body_b64, source_ts = excluded.source_ts, fetched_at_ms = excluded.fetched_at_ms " +
+  // A slow slot finishing after the next one must not replace a newer snapshot.
+  "WHERE excluded.source_ts > feed_snapshot.source_ts";
 
 function d1Store(db: D1Database): Store {
   const logStatement = (attempt: Attempt) => {
