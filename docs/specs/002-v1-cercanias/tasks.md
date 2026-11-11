@@ -10,12 +10,13 @@ Estado: aprobadas (11/11/2026). Siguen el [plan](plan.md). Cada tarea va en su r
 - **Hecho cuando:** los tests están en verde; `wrangler dev` con el cron hace las 3 rondas y deja en la D1 local las instantáneas y el registro; está comprobado que un BLOB de ~100 KB se guarda con `.bind()` (riesgo del plan); el registro borra lo que tiene más de 7 días.
 - **Resultado:** en la D1 local, un BLOB de hasta 1 MB pasado con `.bind()` se guarda y se lee idéntico. D1 lo devuelve como una lista de números, no como bytes, y eso cuesta CPU al leerlo. Se mide en la tarea 2 y se confirma en Cloudflare en la tarea 3.
 
-## 2. Worker «web» en local
+## 2. Worker «web» en local · hecha (11/11/2026)
 
 `workers/web`: `/api/snapshot` (cabecera JSON más los 3 feeds), `/api/health` (resumen de 24 h) y los ficheros estáticos, sin registros de invocación y sin cookies.
 
 - **RF:** RF-3, RF-4, RF-30 (hora del servidor), RNF-5.
 - **Hecho cuando:** los tests del formato de `/api/snapshot` y del resumen están en verde; en local, las dos rutas responden con los datos de la tarea 1; ninguna respuesta lleva `Set-Cookie`.
+- **Resultado:** convertir los bytes de D1 y montar la respuesta con los feeds de día (~105 KB) cuesta unos 2 ms en el portátil, con la lectura del JSON que entrega D1 incluida. En Cloudflare puede ser algo más lento. Se mide de verdad en la tarea 3.
 
 ## 3. Despliegue y aviso de salud
 
