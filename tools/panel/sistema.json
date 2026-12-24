@@ -1,0 +1,36 @@
+{
+  "columnas": ["Las fuentes", "Quién los prepara", "Guardan y sirven", "Lo que ves"],
+  "piezas": [
+    {"id": "renfe_rt", "col": 0, "fila": 0, "nombre": "Renfe en tiempo real", "estado": "hecho", "tareas": "fuente",
+     "que": "Tres ficheros que Renfe publica cada 20 s: dónde está cada tren (posiciones), cuánto retraso lleva (viajes) y los avisos. Son públicos, sin clave."},
+    {"id": "renfe_gtfs", "col": 0, "fila": 1, "nombre": "Horario de Renfe (GTFS)", "estado": "hecho", "tareas": "fuente",
+     "que": "Un zip de 15 MB con todos los horarios de Cercanías de España para el próximo mes. Renfe lo renueva cada día."},
+    {"id": "osm", "col": 0, "fila": 2, "nombre": "OpenStreetMap", "estado": "hecho", "tareas": "fuente",
+     "que": "El mapa libre del mundo: calles, parques, agua, contornos de edificios y vías de tren. Se descarga una vez con Overpass."},
+    {"id": "lidar", "col": 0, "fila": 3, "nombre": "LiDAR del PNOA", "estado": "hecho", "tareas": "fuente",
+     "que": "Nubes de puntos medidas desde un avión (2024). Con ellas sabemos la altura real de cada edificio, en vez de inventarla."},
+    {"id": "ingesta", "col": 1, "fila": 0, "nombre": "3 Workers de ingesta", "estado": "hecho", "tareas": "1 y 3",
+     "que": "Tres pequeños programas en Cloudflare que se despiertan cada minuto y descargan Renfe a los :02, :22 y :42. Comprueban que el fichero es bueno y lo guardan tal cual. Funcionan solos, sin tu portátil."},
+    {"id": "horario", "col": 1, "fila": 1, "nombre": "Tarea diaria del horario", "estado": "hecho", "tareas": "4",
+     "que": "Cada mañana a las 05:00, GitHub descarga el horario de Renfe, se queda con Madrid y lo convierte en un fichero por día. Si ha cambiado, despliega la web."},
+    {"id": "taller", "col": 1, "fila": 2.5, "nombre": "Taller: alturas, vías y teselas", "estado": "hecho", "tareas": "5 y 6",
+     "que": "Programas de Python que se ejecutan en tu portátil de vez en cuando: miden las alturas con el LiDAR, encajan los trazados de Renfe sobre las vías reales y cortan el mapa en teselas. Lo que producen se guarda en el repositorio."},
+    {"id": "d1", "col": 2, "fila": 0, "nombre": "D1: instantánea y registro", "estado": "hecho", "tareas": "1 y 3",
+     "que": "La base de datos gratuita de Cloudflare. Guarda la última versión de cada feed de Renfe y un registro de cada intento (8 días). Si nos pasáramos del límite, da error en vez de cobrar."},
+    {"id": "mapa", "col": 2, "fila": 1.4, "nombre": "Worker «mapa»", "estado": "hecho", "tareas": "2, 4 y 6",
+     "que": "La web: sirve la página, las teselas, las vías y el horario como ficheros, y responde /api/snapshot (los trenes ahora) y /api/health (cómo va la ingesta). No guarda nada de quien visita."},
+    {"id": "salud", "col": 2, "fila": 2.8, "nombre": "Aviso diario de salud", "estado": "hecho", "tareas": "3",
+     "que": "Cada mañana GitHub pregunta a la web cómo fue la ingesta y cuánto se ha gastado del plan gratuito. Si algo falla, te llega un correo."},
+    {"id": "maqueta", "col": 3, "fila": 0.4, "nombre": "La maqueta en 3D", "estado": "hecho", "tareas": "6",
+     "que": "Lo que ves en el móvil: Madrid dentro de la M-30 sobre la mesa, con edificios a su altura real, vías, túneles fantasma y nombres. Dibujado con MapLibre."},
+    {"id": "trenes", "col": 3, "fila": 1.6, "nombre": "Trenes en movimiento", "estado": "pendiente", "tareas": "7 y 8",
+     "que": "Lo siguiente: leer la instantánea cada 20 s, colocar cada tren sobre su vía real y moverlo con suavidad entre posiciones. Si un tren desaparece del feed, estimarlo con el horario, marcado como estimado."},
+    {"id": "ficha", "col": 3, "fila": 2.8, "nombre": "Ficha, avisos y atribución", "estado": "pendiente", "tareas": "9",
+     "que": "Tocar un tren para ver su línea, destino, retraso y antigüedad; el panel con los avisos de Renfe; y los créditos de las fuentes siempre a mano."}
+  ],
+  "uniones": [
+    ["renfe_rt", "ingesta"], ["ingesta", "d1"], ["d1", "mapa"], ["renfe_gtfs", "horario"], ["horario", "mapa"],
+    ["osm", "taller"], ["lidar", "taller"], ["taller", "mapa"], ["mapa", "maqueta"], ["mapa", "trenes"], ["mapa", "salud"],
+    ["trenes", "ficha"]
+  ]
+}

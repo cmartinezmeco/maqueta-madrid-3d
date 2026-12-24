@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es" data-luz="dia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel · Maqueta Madrid 3D</title>
+<style>
+/* The model's own palette (docs/design.md): table, sand, terracotta, sepia ink, cream. */
+:root{--mesa:#cbc4b8;--papel:#f3ebdd;--papel2:#e4d6c1;--tinta:#3b2a1c;--tinta2:#6e5a47;--pelo:#c9b9a1;--crema:#fbf4e6;
+--terra:#c9825a;--ocre:#ddb084;--verde:#6f8250;--agua:#7f9eab;--rojo:#b5482c;--azul:#4d6f86;
+--rotulo:'Rockwell','Roboto Slab','Georgia',serif;--letra:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--lado:clamp(16px,4vw,56px)}
+html[data-luz=noche]{--mesa:#17120d;--papel:#241b14;--papel2:#30251b;--tinta:#f3e6d0;--tinta2:#c3ad8f;--pelo:#4a3a2b;--crema:#2a2017;
+--terra:#e59a6c;--ocre:#e8bd8c;--verde:#9fb57a;--agua:#9cc0cf;--rojo:#ff8a6a;--azul:#94b8d0;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--mesa);color:var(--tinta);font:400 17px/1.55 var(--letra);transition:background .4s,color .4s}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+h1{font:700 clamp(30px,4.4vw,56px)/1.05 var(--rotulo);letter-spacing:-.01em;text-wrap:balance}
+h2{font:700 clamp(24px,3vw,38px)/1.1 var(--rotulo);text-wrap:balance}
+h3{font:700 21px/1.2 var(--rotulo)}h4{font-weight:700;font-size:17px}
+code{font:600 .9em/1.4 ui-monospace,Consolas,monospace;background:var(--papel2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:inherit}button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--terra);outline-offset:3px}
+.sec{max-width:1400px;margin:auto;padding:clamp(48px,7vw,96px) var(--lado) 0}
+.sec>header{max-width:760px;margin-bottom:28px}.sec>header p{margin-top:10px;color:var(--tinta2);font-size:18px}
+.hoja{background:var(--papel);border-radius:14px;box-shadow:0 1px 0 var(--pelo),0 10px 30px #3b2a1c1a;padding:clamp(18px,2.6vw,34px)}
+
+/* Top bar */
+.tira{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:22px;height:56px;padding:0 var(--lado);background:color-mix(in srgb,var(--mesa) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--pelo)}
+.tira b{font:700 18px var(--rotulo);white-space:nowrap}.tira nav{display:flex;gap:18px;margin-left:auto;overflow-x:auto}.tira nav a{text-decoration:none;white-space:nowrap;font-weight:600;color:var(--tinta2)}.tira nav a:hover{color:var(--tinta)}
+#luz{border:1.5px solid var(--tinta);background:none;border-radius:99px;padding:3px 14px;font-weight:700;white-space:nowrap}
+
+/* Cover */
+.portada{max-width:1400px;margin:auto;padding:clamp(28px,5vw,60px) var(--lado) 0}
+.portada .hoja{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr);gap:clamp(20px,3vw,48px)}
+.etiqueta{display:inline-block;font:700 13px/1 var(--letra);letter-spacing:.12em;text-transform:uppercase;color:var(--crema);background:var(--tinta);padding:7px 10px;border-radius:4px}
+.portada h1{margin:14px 0 10px}.portada .lead{font-size:20px;max-width:34em}
+.siguiente{margin-top:22px;border-left:5px solid var(--terra);padding:6px 0 6px 16px}.siguiente b{font:700 22px var(--rotulo);display:block}
+.cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+.cifra{background:var(--papel2);border-radius:10px;padding:14px 16px}.cifra dt{font-size:14px;color:var(--tinta2)}.cifra dd{font:700 26px/1.15 var(--rotulo)}.cifra small{display:block;font:400 14px var(--letra);color:var(--tinta2);margin-top:2px}
+.vivo{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:6px 14px 6px 10px;background:var(--papel2);font-weight:600;font-size:15px}.chip i{width:10px;height:10px;border-radius:50%;background:var(--verde);box-shadow:0 0 0 3px color-mix(in srgb,var(--verde) 25%,transparent)}.chip.mal i{background:var(--rojo);box-shadow:0 0 0 3px color-mix(in srgb,var(--rojo) 25%,transparent)}.chip.gris i{background:var(--tinta2)}
+
+/* The line with one station per task */
+.linea{grid-column:1/-1;overflow-x:auto;margin-top:8px}.linea svg{display:block;width:100%;min-width:760px}
+.via-casing{stroke:var(--crema);stroke-width:12;stroke-linecap:round}.via{stroke:var(--tinta);stroke-width:5;stroke-linecap:round}.via.pend{stroke:var(--tinta2);stroke-dasharray:2 9;opacity:.7}
+.est{fill:var(--crema);stroke:var(--tinta);stroke-width:3}.est.hecha{fill:var(--tinta)}.est.sig{fill:var(--terra);stroke:var(--tinta);stroke-width:4}
+.est-n{font:700 13px var(--letra);fill:var(--crema);text-anchor:middle;dominant-baseline:central;pointer-events:none}.est-n.claro{fill:var(--tinta)}
+.est-t{font:700 13px var(--letra);fill:var(--tinta);text-anchor:middle}.est-t.pend{fill:var(--tinta2);font-weight:500}
+.tren rect{fill:var(--terra);stroke:var(--tinta);stroke-width:2}.tren circle{fill:var(--tinta)}
+
+/* Timeline */
+.calendario{overflow-x:auto}.calendario svg{display:block;width:100%;min-width:760px}
+.barra{fill:var(--terra)}.dia-t{font:600 12px var(--letra);fill:var(--tinta2);text-anchor:middle}.cuenta{font:700 13px var(--letra);fill:var(--tinta);text-anchor:middle}
+.pausa{fill:url(#rayas)}.pausa-t{font:italic 600 15px var(--letra);fill:var(--tinta2);text-anchor:middle}.suelo{stroke:var(--tinta);stroke-width:1.5}.hoy{stroke:var(--rojo);stroke-width:2.5}.hoy-t{font:700 13px var(--letra);fill:var(--rojo)}
+.hitos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 28px;margin-top:18px}.hitos b{font:700 16px var(--rotulo);display:block}.hitos span{color:var(--tinta2);font-size:15px}
+
+/* System */
+.sistema{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.plano{overflow-x:auto}.plano svg{display:block;width:100%;min-width:700px}
+.col-t{font:700 12px var(--letra);letter-spacing:.1em;text-transform:uppercase;fill:var(--tinta2)}
+.union{fill:none;stroke:var(--tinta);stroke-width:2.2}.union.pend{stroke:var(--tinta2);stroke-dasharray:5 6}
+.pieza{cursor:pointer}.pieza rect{fill:var(--crema);stroke:var(--tinta);stroke-width:2;transition:fill .15s}.pieza.pend rect{fill:none;stroke:var(--tinta2);stroke-dasharray:6 5}
+.pieza:hover rect,.pieza.sel rect{fill:var(--papel2)}.pieza.sel rect{stroke-width:3.5}
+.pieza text{font:700 14px var(--letra);fill:var(--tinta);pointer-events:none}.pieza .sub{font:500 12px var(--letra);fill:var(--tinta2)}
+.pieza .punto{stroke:none}.punto.hecho{fill:var(--verde)}.punto.pendiente{fill:var(--terra)}.punto.fuente{fill:var(--agua)}
+.lupa{position:sticky;top:76px}.lupa h3{margin:6px 0 8px}.lupa .estado{font-weight:700}.lupa p{font-size:16px}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:14px;color:var(--tinta2)}.leyenda span{display:inline-flex;gap:7px;align-items:center}.leyenda i{width:10px;height:10px;border-radius:50%}
+
+/* Tasks */
+.tareas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.tarea{background:var(--papel);border-radius:12px;padding:16px 18px 18px;border-top:6px solid var(--tinta2);display:flex;flex-direction:column;gap:8px}
+.tarea.hecha{border-top-color:var(--verde)}.tarea.siguiente{border-top-color:var(--terra);box-shadow:0 0 0 2px var(--terra)}.tarea.pendiente{opacity:.86}
+.tarea .num{font:700 34px/1 var(--rotulo);color:var(--tinta2)}.tarea.hecha .num{color:var(--verde)}.tarea.siguiente .num{color:var(--terra)}
+.tarea .cab{display:flex;gap:12px;align-items:baseline}.tarea .est-txt{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+.tarea p{font-size:15px}.tarea .rf{font-size:13px;color:var(--tinta2)}.tarea details{font-size:15px;border-top:1px solid var(--pelo);padding-top:8px}.tarea summary{cursor:pointer;font-weight:700}.tarea details p{margin-top:6px}
+
+/* Design */
+.diseno{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+.decisiones{list-style:none;padding:0;display:grid;gap:12px}.decisiones li{background:var(--papel2);border-radius:10px;padding:12px 14px}.decisiones b{display:block;font:700 15px var(--letra);letter-spacing:.04em;text-transform:uppercase;color:var(--tinta2)}.decisiones span{font:700 18px var(--rotulo)}
+.paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-top:14px}.paleta div{border-radius:8px;overflow:hidden;background:var(--crema);box-shadow:0 0 0 1px var(--pelo)}.paleta i{display:block;height:46px}.paleta span{display:block;font-size:12px;padding:4px 6px;line-height:1.3}
+.abiertas{margin-top:20px}.abiertas li{margin:4px 0}
+
+/* Numbers */
+.numeros{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.medidor{margin:14px 0}.medidor .fila{display:flex;justify-content:space-between;gap:10px;font-size:15px}.medidor .fila b{font-weight:700}
+.regla{height:14px;border-radius:7px;background:var(--papel2);overflow:hidden;margin-top:5px;position:relative}.regla i{display:block;height:100%;background:var(--verde);border-radius:7px}.regla.alto i{background:var(--terra)}.regla::after{content:'';position:absolute;left:80%;top:0;bottom:0;border-left:2px dashed var(--rojo)}
+.nota{font-size:14px;color:var(--tinta2);margin-top:6px}.medidas li{margin:6px 0;font-size:16px}
+
+/* Glossary */
+#buscar{width:min(420px,100%);border:2px solid var(--tinta);background:var(--papel);border-radius:8px;padding:9px 14px;margin-top:16px}
+.grupo{margin-top:26px}.grupo h3{margin-bottom:12px}.voces{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.voz{background:var(--papel);border-radius:10px;padding:14px 16px}.voz h4{font:700 18px var(--rotulo)}.voz p{font-size:15px;margin-top:4px}.voz .ej{color:var(--tinta2);font-style:italic}
+
+/* What does not add up */
+.avisos{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.aviso{background:var(--papel);border-radius:10px;padding:14px 16px;border-left:6px solid var(--tinta2)}
+.aviso.sistema{border-left-color:var(--rojo)}.aviso.dato,.aviso.medida{border-left-color:var(--terra)}.aviso.doc,.aviso.git{border-left-color:var(--azul)}.aviso.duda{border-left-color:var(--ocre)}
+.aviso .tipo{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}.aviso h4{font:700 17px var(--rotulo);margin:3px 0 6px}.aviso p{font-size:15px}.aviso .como{margin-top:8px;font-size:14px;color:var(--tinta2)}.aviso .como::before{content:'→ ';font-weight:700}
+.vacio{background:var(--papel);border-radius:10px;padding:16px}
+
+footer{max-width:1400px;margin:auto;padding:48px var(--lado) 56px;color:var(--tinta2);font-size:15px}
+@media(max-width:900px){.portada .hoja,.sistema,.diseno,.numeros{grid-template-columns:minmax(0,1fr)}.lupa{position:static}.tira nav{display:none}#luz{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="tira"><b>Maqueta Madrid 3D</b>
+  <nav aria-label="Secciones"><a href="#ahora">Dónde estoy</a><a href="#recorrido">Recorrido</a><a href="#sistema">Sistema</a><a href="#tareas">Tareas</a><a href="#diseno">Diseño</a><a href="#numeros">Números</a><a href="#glosario">Glosario</a><a href="#cuadra">Lo que no cuadra</a></nav>
+  <button type="button" id="luz" aria-pressed="false">Modo noche</button></div>
+<main>
+  <section class="portada" id="ahora"><div class="hoja" id="portada"></div></section>
+  <section class="sec" id="recorrido"><header><h2>El recorrido</h2><p>Commits de cada día desde que empezó el proyecto. Cuatro días de trabajo intenso y, después, la maqueta funcionando sola.</p></header><div class="hoja"><div class="calendario" id="calendario"></div><div class="hitos" id="hitos"></div></div></section>
+  <section class="sec" id="sistema"><header><h2>El sistema por dentro</h2><p>El camino de los datos, de Renfe hasta tu móvil. Lo hecho va en línea continua; lo que falta, punteado. Pulsa una pieza y te cuento qué es.</p></header><div class="sistema"><div class="hoja plano" id="plano"></div><aside class="hoja lupa" id="lupa" aria-live="polite"></aside></div></section>
+  <section class="sec" id="tareas"><header><h2>Las tareas de la v1</h2><p>Las diez tareas de la spec 002, tal como están en <code>tasks.md</code>.</p></header><div class="tareas" id="lista-tareas"></div></section>
+  <section class="sec" id="diseno"><header><h2>Las decisiones de diseño</h2><p>Lo que elegiste en tu móvil, una decisión cada vez, y lo que queda por decidir.</p></header><div class="hoja diseno" id="decisiones"></div></section>
+  <section class="sec" id="numeros"><header><h2>Los números</h2><p>Cuánto gastamos del plan gratuito de Cloudflare (la línea roja es el 80 %, donde salta el aviso) y cómo carga la maqueta en el Vivo Y28.</p></header><div class="hoja numeros" id="cifras-uso"></div></section>
+  <section class="sec" id="glosario"><header><h2>Glosario</h2><p>Las palabras del proyecto, explicadas con un ejemplo.</p><input type="search" id="buscar" placeholder="Buscar una palabra" aria-label="Buscar en el glosario"></header><div id="terminos"></div></section>
+  <section class="sec" id="cuadra"><header><h2>Lo que no cuadra</h2><p>Al generar el panel se comparan los documentos, el código y lo que está funcionando. Esto es lo que no coincide o está pendiente. Cada aviso desaparece solo al corregirlo.</p></header><div class="avisos" id="avisos"></div></section>
+</main>
+<footer id="pie"></footer>
+<script>const D = /*DATOS*/null;</script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const md = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const fmt = (n, d = 0) => n.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: d });
+const dias = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+const fecha = (iso) => new Date(iso + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+
+/* Night mode, remembered on this computer only. */
+const luz = $("#luz");
+function ponerLuz(noche) { document.documentElement.dataset.luz = noche ? "noche" : "dia"; luz.setAttribute("aria-pressed", noche); luz.textContent = noche ? "Modo día" : "Modo noche"; }
+try { ponerLuz(localStorage.getItem("panel-luz") === "noche"); } catch { ponerLuz(false); }
+luz.onclick = () => { const noche = document.documentElement.dataset.luz !== "noche"; ponerLuz(noche); try { localStorage.setItem("panel-luz", noche ? "noche" : "dia"); } catch {} };
+
+/* Cover */
+(function portada() {
+  const T = D.tareas, hechas = T.filter((t) => t.hecha).length, sig = T.find((t) => t.estado === "siguiente");
+  const ultimo = D.historia.ultimo.cuando.slice(0, 10), parado = dias(ultimo, D.hoy);
+  const v = D.vivo, s = v.salud, acc = v.acciones || {};
+  const chips = [];
+  if (s) chips.push([s.ownErrors === 0 && s.missing / s.expected < 0.01, `Ingesta: ${fmt(s.done)} de ${fmt(s.expected)} intentos en 24 h`]);
+  if (v.feeds) chips.push([v.feeds.positions < 120, `Datos de Renfe de hace ${v.feeds.positions} s`]);
+  if (v.horario) chips.push([dias(D.hoy, v.horario.hasta) >= 7, `Horario hasta el ${fecha(v.horario.hasta)}`]);
+  for (const [nombre, f] of Object.entries(acc.flujos || {})) chips.push([f.ultimo?.bien, `${nombre === "Health" ? "Aviso de salud" : nombre === "Schedule" ? "Horario diario" : nombre}: ${f.bien} bien, ${f.mal} mal`]);
+  if (v.error && !s) chips.push([null, `Sin datos en vivo (${v.error})`]);
+  $("#portada").innerHTML = `
+    <div><span class="etiqueta">v1 · spec 002 ${esc((D.spec.version.match(/aprobada · v\d+/) || [D.spec.version.split("(")[0]])[0].trim())}</span>
+      <h1>Cercanías de Madrid en vivo</h1>
+      <p class="lead">La maqueta de Madrid dentro de la M-30 ya está publicada y la ingesta de Renfe funciona sola en Cloudflare. Faltan los trenes.</p>
+      ${sig ? `<div class="siguiente"><span>Lo siguiente</span><b>Tarea ${sig.n}: ${esc(sig.titulo)}</b><span>${md(sig.que)}</span></div>` : ""}
+    </div>
+    <dl class="cifras">
+      <div class="cifra"><dt>Tareas de la v1</dt><dd>${hechas} de ${T.length}</dd><small>hechas</small></div>
+      <div class="cifra"><dt>Último trabajo</dt><dd>${parado === 0 ? "hoy" : `hace ${parado} días`}</dd><small>${fecha(ultimo)}: ${esc(D.historia.ultimo.que)}</small></div>
+      <div class="cifra"><dt>Requisitos</dt><dd>${D.spec.rf} RF · ${D.spec.rnf} RNF</dd><small>en la spec 002</small></div>
+      <div class="cifra"><dt>Commits</dt><dd>${fmt(D.historia.commits)}</dd><small>rama <code>${esc(D.historia.rama)}</code></small></div>
+    </dl>
+    <div class="vivo">${chips.map(([ok, t]) => `<span class="chip ${ok === null ? "gris" : ok ? "" : "mal"}"><i></i>${esc(t)}</span>`).join("")}</div>
+    <div class="linea">${lineaTareas(T)}</div>`;
+})();
+
+function lineaTareas(T) {
+  const W = 1100, x0 = 80, paso = (W - 2 * x0) / (T.length - 1), y = 70;
+  const ix = T.findIndex((t) => t.estado === "siguiente"), fin = ix < 0 ? T.length - 1 : ix;
+  let s = `<svg viewBox="0 0 ${W} 140" role="img" aria-label="Tareas hechas: ${T.filter((t) => t.hecha).length} de ${T.length}">`;
+  s += `<line class="via-casing" x1="${x0}" y1="${y}" x2="${W - x0}" y2="${y}"/>`;
+  s += `<line class="via" x1="${x0}" y1="${y}" x2="${x0 + paso * Math.max(0, fin - 1) + (ix < 0 ? paso : paso / 2)}" y2="${y}"/>`;
+  s += `<line class="via pend" x1="${x0 + paso * Math.max(0, fin - 1) + paso / 2}" y1="${y}" x2="${W - x0}" y2="${y}"/>`;
+  if (ix > 0) { const tx = x0 + paso * (ix - 1) + paso * 0.62; s += `<g class="tren" transform="translate(${tx - 26},${y - 9})"><rect width="44" height="18" rx="6"/><circle cx="11" cy="20" r="3"/><circle cx="33" cy="20" r="3"/></g>`; }
+  T.forEach((t, i) => {
+    const x = x0 + paso * i, cls = t.estado === "hecha" ? "hecha" : t.estado === "siguiente" ? "sig" : "";
+    s += `<circle class="est ${cls}" cx="${x}" cy="${y}" r="15"/><text class="est-n ${cls ? "" : "claro"}" x="${x}" y="${y}">${t.n}</text>`;
+    const corto = t.titulo.length > 20 ? t.titulo.slice(0, 19) + "…" : t.titulo;
+    s += `<text class="est-t ${t.estado === "pendiente" ? "pend" : ""}" x="${x}" y="${i % 2 ? y + 42 : y - 28}">${esc(corto)}</text>`;
+  });
+  return s + "</svg>";
+}
+
+/* Timeline */
+(function recorrido() {
+  const dd = D.historia.por_dia, primero = Object.keys(dd)[0], total = dias(primero, D.hoy) + 1;
+  const W = 1100, H = 220, x0 = 30, base = 170, ancho = (W - 2 * x0) / total, max = Math.max(...Object.values(dd));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Commits por día"><defs><pattern id="rayas" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="var(--papel2)"/><line x1="0" y1="0" x2="0" y2="10" stroke="var(--pelo)" stroke-width="5"/></pattern></defs>`;
+  const trabajados = Object.keys(dd), ultimo = trabajados[trabajados.length - 1], parado = dias(ultimo, D.hoy);
+  if (parado > 3) { const px = x0 + (dias(primero, ultimo) + 1) * ancho, pw = (parado - 1) * ancho; s += `<rect class="pausa" x="${px}" y="40" width="${pw}" height="${base - 40}" rx="6"/><text class="pausa-t" x="${px + pw / 2}" y="${base / 2 + 22}">Pausa de ${parado - 1} días: la ingesta y el horario siguen solos</text>`; }
+  for (let i = 0; i < total; i++) {
+    const d = new Date(new Date(primero + "T12:00").getTime() + i * 86400000).toISOString().slice(0, 10), n = dd[d] || 0, x = x0 + i * ancho;
+    if (n) { const h = Math.max(6, (n / max) * 120); s += `<rect class="barra" x="${x + ancho * 0.12}" y="${base - h}" width="${Math.max(ancho * 0.76, 6)}" height="${h}" rx="3"/><text class="cuenta" x="${x + ancho / 2}" y="${base - h - 6}">${n}</text>`; }
+    if ((i === total - 1 || d.endsWith("-01")) && !n) s += `<text class="dia-t" x="${x + ancho / 2}" y="${base + 20}">${fecha(d)}</text>`;
+  }
+  // Worked days come in runs: one label per run ("8–11 nov") instead of one per day, which would overlap.
+  const runs = []; for (const d of trabajados) { const last = runs[runs.length - 1]; if (last && dias(last[1], d) === 1) last[1] = d; else runs.push([d, d]); }
+  for (const [a, b] of runs) { const xa = x0 + dias(primero, a) * ancho, xb = x0 + (dias(primero, b) + 1) * ancho; s += `<text class="dia-t" x="${Math.max(x0 + 24, (xa + xb) / 2)}" y="${base + 20}">${a === b ? fecha(a) : `${new Date(a + "T12:00").getDate()}–${fecha(b)}`}</text>`; }
+  s += `<line class="suelo" x1="${x0}" y1="${base}" x2="${W - x0}" y2="${base}"/><line class="hoy" x1="${W - x0 - ancho / 2}" y1="30" x2="${W - x0 - ancho / 2}" y2="${base}"/><text class="hoy-t" x="${W - x0 - ancho / 2 - 6}" y="24" text-anchor="end">hoy</text></svg>`;
+  $("#calendario").innerHTML = s;
+  const hechas = D.tareas.filter((t) => t.hecha).map((t) => t.n);
+  $("#hitos").innerHTML = [
+    ["8–9 nov", "Spec 001: ¿es viable?", "Captura de Renfe, la API de la EMT y una escena 3D de prueba en el móvil."],
+    ["10 nov", "Alturas de los edificios", "OpenStreetMap + LiDAR del PNOA: la altura medida de 52.000 edificios."],
+    ["11 nov", "Spec 002 y tareas " + (hechas.length ? `${hechas[0]}–${hechas[hechas.length - 1]}` : ""), "Ingesta en Cloudflare, horario diario, vías reales, la maqueta y su diseño."],
+    [fecha(D.hoy), "Ahora", D.tareas.find((t) => t.estado === "siguiente") ? `Toca la tarea ${D.tareas.find((t) => t.estado === "siguiente").n}.` : "Todas las tareas hechas."],
+  ].map(([cuando, que, txt]) => `<div><span>${esc(cuando)}</span><b>${esc(que)}</b><span>${esc(txt)}</span></div>`).join("");
+})();
+
+/* System */
+(function sistema() {
+  const S = D.sistema, colW = 232, cajaW = 196, cajaH = 58, filaH = 108, y0 = 56, W = 20 + 3 * colW + cajaW + 20;
+  const pos = {}; S.piezas.forEach((p) => (pos[p.id] = { x: 20 + p.col * colW, y: y0 + p.fila * filaH }));
+  const H = y0 + Math.max(...S.piezas.map((p) => p.fila)) * filaH + cajaH + 20;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Piezas del sistema">`;
+  S.columnas.forEach((c, i) => (s += `<text class="col-t" x="${20 + i * colW}" y="26">${esc(c)}</text>`));
+  for (const [a, b] of S.uniones) {
+    const pa = pos[a], pb = pos[b], pend = S.piezas.find((p) => p.id === b).estado === "pendiente";
+    const x1 = pa.x + cajaW, y1 = pa.y + cajaH / 2, x2 = pb.x, y2 = pb.y + cajaH / 2, mx = (x1 + x2) / 2;
+    s += pa.x === pb.x ? `<path class="union ${pend ? "pend" : ""}" d="M${pa.x + cajaW / 2},${pa.y + cajaH} V${pb.y}"/>` : `<path class="union ${pend ? "pend" : ""}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2 - 6},${y2}"/><path d="M${x2 - 8},${y2 - 5} L${x2},${y2} L${x2 - 8},${y2 + 5}" fill="none" stroke="currentColor" stroke-width="2"/>`;
+  }
+  for (const p of S.piezas) {
+    const { x, y } = pos[p.id], tipo = p.tareas === "fuente" ? "fuente" : p.estado;
+    s += `<g class="pieza ${p.estado === "pendiente" ? "pend" : ""}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.nombre)}">
+      <rect x="${x}" y="${y}" width="${cajaW}" height="${cajaH}" rx="10"/><circle class="punto ${tipo}" cx="${x + 16}" cy="${y + 20}" r="6"/>
+      <text x="${x + 30}" y="${y + 25}">${esc(p.nombre.length > 22 ? p.nombre.slice(0, 21) + "…" : p.nombre)}</text>
+      <text class="sub" x="${x + 30}" y="${y + 44}">${p.tareas === "fuente" ? "fuente de datos" : `tarea ${esc(p.tareas)} · ${p.estado}`}</text></g>`;
+  }
+  $("#plano").innerHTML = s + `</svg><div class="leyenda"><span><i style="background:var(--agua)"></i>Fuente de datos</span><span><i style="background:var(--verde)"></i>Hecho y funcionando</span><span><i style="background:var(--terra)"></i>Falta</span></div>`;
+  const elegir = (id) => {
+    const p = S.piezas.find((q) => q.id === id);
+    document.querySelectorAll(".pieza").forEach((g) => g.classList.toggle("sel", g.dataset.id === id));
+    $("#lupa").innerHTML = `<span class="estado" style="color:var(${p.tareas === "fuente" ? "--agua" : p.estado === "hecho" ? "--verde" : "--terra"})">${p.tareas === "fuente" ? "Fuente de datos" : p.estado === "hecho" ? "Hecho · tarea " + esc(p.tareas) : "Falta · tarea " + esc(p.tareas)}</span><h3>${esc(p.nombre)}</h3><p>${esc(p.que)}</p>`;
+  };
+  document.querySelectorAll(".pieza").forEach((g) => { g.onclick = () => elegir(g.dataset.id); g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); elegir(g.dataset.id); } }; });
+  elegir("trenes");
+})();
+
+/* Tasks */
+$("#lista-tareas").innerHTML = D.tareas.map((t) => `
+  <article class="tarea ${t.estado}"><div class="cab"><span class="num">${t.n}</span><div><span class="est-txt">${t.estado === "hecha" ? "Hecha" : t.estado === "siguiente" ? "La siguiente" : "Pendiente"}</span><h3>${esc(t.titulo)}</h3></div></div>
+    ${t.que ? `<p>${md(t.que)}</p>` : ""}${t.rf ? `<span class="rf">${md(t.rf)}</span>` : ""}
+    ${t.nota && t.nota !== "hecha (11/11/2026)" && !t.nota.match(/^hecha \(\d/) || (t.nota && t.nota.includes("salvo")) ? `<span class="rf">${md(t.nota)}</span>` : ""}
+    ${t.hecho_cuando ? `<details><summary>Hecho cuando</summary><p>${md(t.hecho_cuando)}</p></details>` : ""}
+    ${t.diseno ? `<details><summary>Decisiones de diseño</summary><p>${md(t.diseno)}</p></details>` : ""}
+    ${t.resultado ? `<details><summary>Resultado</summary><p>${md(t.resultado)}</p></details>` : ""}
+  </article>`).join("");
+
+/* Design */
+(function diseno() {
+  const X = D.diseno;
+  $("#decisiones").innerHTML = `<div><ul class="decisiones">${X.decididas.map((d) => `<li><b>${esc(d.tema)}</b><span>${esc(d.que)}</span></li>`).join("")}</ul></div>
+    <div><h3>La paleta</h3><div class="paleta">${X.paleta.map((p) => `<div><i style="background:${esc(p.color)}"></i><span>${esc(p.nombre)}<br><code>${esc(p.color)}</code></span></div>`).join("")}</div>
+    ${X.pendientes.length ? `<div class="abiertas"><h3>Por decidir</h3><ul>${X.pendientes.map((p) => `<li>${md(p)}</li>`).join("")}</ul></div>` : ""}</div>`;
+})();
+
+/* Numbers */
+(function numeros() {
+  const u = D.vivo.acciones?.uso, L = D.limites;
+  const medidor = (nombre, valor, limite, unidad = "") => { const pct = Math.min(100, (valor / limite) * 100); return `<div class="medidor"><div class="fila"><span>${esc(nombre)}</span><b>${fmt(valor, unidad ? 1 : 0)}${unidad} de ${fmt(limite)}${unidad} · ${fmt(pct, 1)} %</b></div><div class="regla ${pct > 80 ? "alto" : ""}"><i style="width:${pct}%"></i></div></div>`; };
+  const izq = u ? `<h3>Plan gratuito de Cloudflare</h3><p class="nota">Uso del ${fecha(u.dia)}, según el último aviso de salud.</p>
+      ${medidor("Peticiones a los Workers (al día)", u.requests, L.requests)}
+      ${medidor("Filas escritas en D1 (al día)", u.rows_written, L.rows_written)}
+      ${medidor("Filas leídas en D1 (al día)", u.rows_read, L.rows_read)}
+      ${medidor("CPU por ejecución (mediana)", u.cpu_p50, L.cpu_ms, " ms")}
+      <p class="nota">El peor caso de CPU (p99) fue de ${fmt(u.cpu_p99, 1)} ms. Cloudflare tolera picos sueltos; el aviso salta si corta alguna ejecución.</p>`
+    : `<h3>Plan gratuito de Cloudflare</h3><p class="nota">Sin datos: genera el panel con red y con <code>gh</code> conectado a GitHub.</p>`;
+  const der = `<h3>Primera carga en el Vivo Y28</h3><ul class="medidas">${D.rendimiento.map((l) => `<li>${md(l)}</li>`).join("") || "<li>Sin medidas todavía.</li>"}</ul><p class="nota">Con <code>?medir=1</code> en la dirección de la web, el móvil lo mide solo.</p>`;
+  $("#cifras-uso").innerHTML = `<div>${izq}</div><div>${der}</div>`;
+})();
+
+/* Glossary */
+(function glosario() {
+  const grupos = [...new Set(D.glosario.map((g) => g.grupo))];
+  $("#terminos").innerHTML = grupos.map((g) => `<div class="grupo" data-grupo="${esc(g)}"><h3>${esc(g)}</h3><div class="voces">${D.glosario.filter((v) => v.grupo === g).map((v) => `<div class="voz" data-texto="${esc((v.termino + " " + v.que + " " + v.ejemplo).toLowerCase())}"><h4>${esc(v.termino)}</h4><p>${esc(v.que)}</p><p class="ej">${esc(v.ejemplo)}</p></div>`).join("")}</div></div>`).join("");
+  $("#buscar").oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll(".voz").forEach((v) => (v.hidden = q && !v.dataset.texto.includes(q)));
+    document.querySelectorAll(".grupo").forEach((g) => (g.hidden = ![...g.querySelectorAll(".voz")].some((v) => !v.hidden)));
+  };
+})();
+
+/* What does not add up */
+const TIPOS = { sistema: "Sistema", dato: "Datos", medida: "Medida", doc: "Documentos", git: "Git", duda: "Duda de la spec" };
+$("#avisos").innerHTML = D.avisos.length ? D.avisos.map((a) => `<div class="aviso ${a.nivel}"><span class="tipo">${esc(TIPOS[a.nivel] || a.nivel)}</span><h4>${esc(a.titulo)}</h4><p>${md(a.texto)}</p>${a.como ? `<p class="como">${md(a.como)}</p>` : ""}</div>`).join("") : `<div class="vacio">Todo cuadra.</div>`;
+
+$("#pie").innerHTML = `Generado el ${esc(D.generado)}. Para actualizar esta página: <code>python3 tools/panel/generar.py</code> (sin consultar la web ni GitHub: <code>--sin-red</code>).`;
+</script>
+</body>
+</html>
