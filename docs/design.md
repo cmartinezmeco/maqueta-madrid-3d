@@ -39,6 +39,7 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
     - Lugares conocidos: el Santiago Bernabéu, el Palacio Real, la Puerta de Alcalá y las Torres KIO.
   - **Solo al acercarse:** el resto de estaciones, como Recoletos, Delicias o Pirámides.
 - **Estilo** (confirmado en el Vivo Y28 el 11/11/2026): «placa invertida», con texto crema (`#fbf4e6`) sobre un halo sepia oscuro (`#3b2a1c`), nítido, sin cajas y con los lugares en negrita. Los nombres de los parques van en crema sobre un halo verde (`#f3ead6` sobre `#55633d`). Descartados al confirmarlo: tinta sepia sobre halo crema y placas sepia (en la vista general tapaban la maqueta).
+- **A la derecha de su punto**, menos Chamartín, que va a la izquierda (opción A, elegida el 24/12/2026): a la derecha se cortaba en el móvil. Descartados: encima del punto y encoger la maqueta.
 - **De pie**, mirando a la cámara. Más adelante se probará que se tumben al mirar desde arriba.
 
 ## Botón «Volver a la vista general»

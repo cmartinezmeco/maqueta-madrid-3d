@@ -121,14 +121,6 @@ class TestLabels:
         by_name = {f["properties"]["name"]: f["properties"]["kind"] for f in features}
         assert by_name == {"Atocha": "node", "Recoletos": "station", "Sol": "anchor"}
 
-    def test_names_near_the_east_edge_go_on_the_left_of_their_dot(self):
-        stops = {
-            "17000": {"name": "Madrid-Chamartín-Clara Campoamor", "lat": 40.44, "lon": -3.665},
-            "18000": {"name": "Madrid-Atocha Cercanías", "lat": 40.41, "lon": -3.69},
-        }
-        sides = {f["properties"]["name"]: f["properties"].get("side") for f in label_features(stops, [], AREA)}
-        assert sides == {"Chamartín": "left", "Atocha": None}
-
     def test_a_station_named_like_a_place_is_labelled_once_as_the_place(self):
         stops = {"18101": {"name": "Sol", "lat": 40.4169, "lon": -3.7035}}
         places = [{"name": "Sol", "kind": "anchor", "lon": -3.7035, "lat": 40.4169}]

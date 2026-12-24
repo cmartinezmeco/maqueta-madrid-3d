@@ -30,6 +30,8 @@ export const COLORS = {
 const FONT = ["Roboto", "Helvetica Neue", "Segoe UI", "Arial", "sans-serif"];
 const FONT_BOLD = FONT.map((name) => (name === "sans-serif" ? name : `${name} Bold`));
 
+/** Chamartín, near the east edge, was cut on a phone (design.md). */
+const LEFT_OF_DOT = ["Chamartín"];
 const PARK_ANCHORS = ["Retiro", "Madrid Río"];
 
 const ROUND = { "line-cap": "round", "line-join": "round" } as const;
@@ -179,9 +181,9 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
         layout: {
           ...upright, "text-field": ["upcase", ["get", "name"]], "text-font": FONT_BOLD,
           "text-size": ["interpolate", ["linear"], ["zoom"], 12, 12, 16, 19], "text-letter-spacing": 0.12,
-          // Text on the right of the dot, or on its left near the east edge (Chamartín).
-          "text-anchor": ["match", ["get", "side"], "left", "right", "left"],
-          "text-offset": ["match", ["get", "side"], "left", ["literal", [-0.7, 0]], ["literal", [0.7, 0]]],
+          // Text on the right of the dot, except where it would not fit on a phone.
+          "text-anchor": ["match", ["get", "name"], LEFT_OF_DOT, "right", "left"],
+          "text-offset": ["match", ["get", "name"], LEFT_OF_DOT, ["literal", [-0.7, 0]], ["literal", [0.7, 0]]],
           "text-allow-overlap": true,
         },
         paint: ink,

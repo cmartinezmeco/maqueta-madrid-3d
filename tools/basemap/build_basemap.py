@@ -131,29 +131,18 @@ def display_name(stop_name: str) -> str:
     return name.strip()
 
 
-# Names whose point lies in this eastern share of the model go on the left of
-# their dot, so they do not run off the table (Chamartín).
-EAST_SHARE = 0.2
-
-
 def label_features(stops: dict, places: list[dict], area: BaseGeometry) -> list[dict]:
-    west, _, east, _ = area.bounds
-    east_from = east - EAST_SHARE * (east - west)
-
-    def props(name: str, kind: str, point: Point) -> dict:
-        return {"name": name, "kind": kind, **({"side": "left"} if point.x >= east_from else {})}
-
     features = []
     place_names = {place["name"] for place in places}
     for stop_id, stop in sorted(stops.items()):
         point = Point(stop["lon"], stop["lat"])
         if area.contains(point) and display_name(stop["name"]) not in place_names:
             kind = "node" if stop_id in NODES else "station"
-            features.append(_feature(point, props(display_name(stop["name"]), kind, point)))
+            features.append(_feature(point, {"name": display_name(stop["name"]), "kind": kind}))
     for place in places:
         point = Point(place["lon"], place["lat"])
         if area.contains(point):
-            features.append(_feature(point, props(place["name"], place["kind"], point)))
+            features.append(_feature(point, {"name": place["name"], "kind": place["kind"]}))
     return features
 
 
