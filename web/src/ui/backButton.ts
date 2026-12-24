@@ -12,7 +12,12 @@ const ICON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
   <path d="M9 9.2 V7.4 L11 6.4 L13 7.4 V9.2" stroke-width="1.4"/><path d="M14 11 V9.6 L15.6 8.8 L17.2 9.6 V11" stroke-width="1.4"/>
 </svg>`;
 
-export function addBackButton(map: maplibregl.Map, overview: Camera): void {
+export function cameraOf(map: maplibregl.Map): Camera {
+  const { lng, lat } = map.getCenter();
+  return { center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+}
+
+export function addBackButton(map: maplibregl.Map, overview: () => Camera): void {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "back-to-overview";
@@ -20,14 +25,10 @@ export function addBackButton(map: maplibregl.Map, overview: Camera): void {
   button.title = "Volver a la vista general";
   button.innerHTML = `${ICON}<span>Vista general</span>`;
   document.body.append(button);
-  button.addEventListener("click", () => map.easeTo({ ...overview, duration: 1000 }));
+  button.addEventListener("click", () => map.easeTo({ ...overview(), duration: 1000 }));
 
   const update = () => {
-    const centre = map.getCenter();
-    const away = isAwayFromOverview(
-      { center: [centre.lng, centre.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() },
-      overview,
-    );
+    const away = isAwayFromOverview(cameraOf(map), overview());
     button.classList.toggle("shown", away);
     button.tabIndex = away ? 0 : -1;
     button.setAttribute("aria-hidden", String(!away));

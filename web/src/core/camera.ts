@@ -77,3 +77,66 @@ export function isAwayFromOverview(camera: Camera, overview: Camera): boolean {
     Math.abs(camera.pitch - overview.pitch) > AWAY.degrees
   );
 }
+
+/** MapLibre's camera: it sits 1.5 screen heights away from the centre (a field of view of 36.87°). */
+const CAMERA_DISTANCE = 1.5;
+const TILE_PX = 512;
+
+const mercator = ([lon, lat]: LngLat): [number, number] => [
+  lon / 360 + 0.5,
+  0.5 + Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI), // northwards
+];
+const fromMercator = (x: number, y: number): LngLat => [
+  (x - 0.5) * 360,
+  (Math.atan(Math.exp((y - 0.5) * 2 * Math.PI)) * 360) / Math.PI - 90,
+];
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The view that shows the whole outline as large as it fits in a box of the
+ * screen, already turned and tilted. MapLibre's own fitting works on the
+ * rectangle around the outline, and leaves the model small on a phone.
+ */
+export function fitOutline(
+  ring: LngLat[],
+  screen: { width: number; height: number },
+  box: Box,
+  { pitch, bearing }: { pitch: number; bearing: number },
+): Camera {
+  const distance = CAMERA_DISTANCE * screen.height;
+  const [tilt, turn] = [(pitch * Math.PI) / 180, (bearing * Math.PI) / 180];
+  const turned = ring.map(mercator).map(([x, y]) => [
+    x * Math.cos(turn) - y * Math.sin(turn),
+    x * Math.sin(turn) + y * Math.cos(turn),
+  ]);
+  // Where the middle of the box is, from the middle of the screen, upwards.
+  const middleX = (box.left + box.right - screen.width) / 2;
+  const middleY = (screen.height - box.top - box.bottom) / 2;
+  const middle = (axis: 0 | 1) => {
+    const values = turned.map((point) => point[axis]);
+    return (Math.min(...values) + Math.max(...values)) / 2;
+  };
+  let [cx, cy] = [middle(0), middle(1)];
+  let scale = TILE_PX * 2 ** 11;
+  // The perspective moves the edges as the view changes, so it is approached step by step.
+  for (let step = 0; step < 100; step++) {
+    const seen = turned.map(([x, y]) => {
+      const up = (y - cy) * scale;
+      const nearer = distance / (distance + up * Math.sin(tilt));
+      return [(x - cx) * scale * nearer, up * Math.cos(tilt) * nearer];
+    });
+    const [xs, ys] = [seen.map(([x]) => x), seen.map(([, y]) => y)];
+    const [west, east, south, north] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    cx += (((west + east) / 2 - middleX) / scale) * 0.7;
+    cy += (((south + north) / 2 - middleY) / (scale * Math.cos(tilt))) * 0.7;
+    scale *= Math.min((box.right - box.left) / (east - west), (box.bottom - box.top) / (north - south)) ** 0.7;
+  }
+  const center = fromMercator(cx * Math.cos(turn) + cy * Math.sin(turn), -cx * Math.sin(turn) + cy * Math.cos(turn));
+  return { center, zoom: Math.log2(scale / TILE_PX), pitch, bearing };
+}

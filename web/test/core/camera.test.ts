@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clampToOutline, isAwayFromOverview, isInside, LIMITS } from "../../src/core/camera.js";
+import { clampToOutline, fitOutline, isAwayFromOverview, isInside, LIMITS } from "../../src/core/camera.js";
+import { REAL_OUTLINE } from "../support/tracks.js";
 
 type LngLat = [number, number];
 
@@ -63,5 +64,28 @@ describe("isAwayFromOverview", () => {
   it("treats bearings across ±180° as close", () => {
     const north = { ...overview, bearing: 179 };
     expect(isAwayFromOverview({ ...north, bearing: -179 }, north)).toBe(false);
+  });
+});
+
+describe("fitOutline", () => {
+  const screen = { width: 384, height: 723 };
+  const box = { left: 12, top: 84, right: 372, bottom: 651 };
+
+  it("from above and straight, fills the width of the box and centres the outline in it", () => {
+    const { center, zoom } = fitOutline(REAL_OUTLINE, screen, box, { pitch: 0, bearing: 0 });
+    const lons = REAL_OUTLINE.map(([lon]) => lon);
+    const pxPerDegree = (512 * 2 ** zoom) / 360;
+    expect((Math.max(...lons) - Math.min(...lons)) * pxPerDegree).toBeCloseTo(360, 1);
+    expect(center[0]).toBeCloseTo((Math.max(...lons) + Math.min(...lons)) / 2, 5);
+    expect(isInside(center, REAL_OUTLINE)).toBe(true);
+  });
+
+  it("gets closer with a bigger screen, and fits the height on a wide one", () => {
+    const view = { pitch: 38, bearing: -10 };
+    const phone = fitOutline(REAL_OUTLINE, screen, box, view);
+    const desktop = fitOutline(REAL_OUTLINE, { width: 1440, height: 900 }, { left: 12, top: 84, right: 1428, bottom: 828 }, view);
+    expect(desktop.zoom).toBeGreaterThan(phone.zoom);
+    expect(desktop.zoom).toBeLessThan(phone.zoom + 1);
+    expect(phone).toMatchObject(view);
   });
 });

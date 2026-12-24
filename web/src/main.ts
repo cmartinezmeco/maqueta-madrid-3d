@@ -5,14 +5,27 @@
  */
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { clampToOutline, LIMITS, type LngLat } from "./core/camera.js";
+import { clampToOutline, fitOutline, isAwayFromOverview, LIMITS, type Camera, type LngLat } from "./core/camera.js";
 import { formatReport, summarizeLoad } from "./core/loadReport.js";
 import { modelStyle } from "./map/style.js";
 import { startTrains } from "./trains.js";
-import { addBackButton } from "./ui/backButton.js";
+import { addBackButton, cameraOf } from "./ui/backButton.js";
 
 /** Overview: the whole model, tilted and slightly turned (approved mock-ups). */
 const OVERVIEW = { pitch: 38, bearing: -10 };
+/** Kept free around the model: the status line above and the attribution below. */
+const MARGIN = { side: 12, top: 84, bottom: 72 };
+
+/** In development, ?opcion=B compares the options of the design decision being taken. */
+const OPTION = import.meta.env.DEV ? new URLSearchParams(location.search).get("opcion") : null;
+if (OPTION === "B") OVERVIEW.pitch = 25;
+if (OPTION === "C") OVERVIEW.pitch = 50;
+
+function overviewFor(map: maplibregl.Map, ring: LngLat[]): Camera {
+  const { clientWidth: width, clientHeight: height } = map.getContainer();
+  const box = { left: MARGIN.side, right: width - MARGIN.side, top: MARGIN.top, bottom: height - MARGIN.bottom };
+  return fitOutline(ring, { width, height }, box, OVERVIEW);
+}
 
 function showProblem(text: string): void {
   const box = document.getElementById("problem")!;
@@ -78,20 +91,18 @@ async function start(): Promise<void> {
     canvasContextAttributes: { antialias: true },
     pixelRatio: PIXEL_RATIO,
   });
-  // Fit the model seen from above and straight, then turn and tilt it: fitting
-  // with the turn and tilt already
-  // applied leaves the model small in the middle of a phone screen.
-  const flat = map.cameraForBounds(bounds, { padding: 12 })!;
-  const overview = { center: flat.center!, zoom: flat.zoom!, ...OVERVIEW };
+  let overview = overviewFor(map, ring);
   map.jumpTo(overview);
   map.setMinZoom(overview.zoom - LIMITS.zoomOutMargin);
-  const centre = maplibregl.LngLat.convert(overview.center);
-  addBackButton(map, { center: [centre.lng, centre.lat], zoom: overview.zoom, pitch: overview.pitch, bearing: overview.bearing });
-  map.once("style.load", () => {
-    startTrains(map);
-    const option = import.meta.env.DEV && new URLSearchParams(location.search).get("opcion");
-    if (option) void import("./dev/options.js").then(({ applyOption }) => applyOption(map, option));
+  addBackButton(map, () => overview);
+  // The phone turned round, or the browser's bar gone: the overview fits the new screen.
+  map.on("resize", () => {
+    const before = overview;
+    overview = overviewFor(map, ring);
+    map.setMinZoom(overview.zoom - LIMITS.zoomOutMargin);
+    if (!isAwayFromOverview(cameraOf(map), before)) map.jumpTo(overview);
   });
+  map.once("style.load", () => startTrains(map));
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
