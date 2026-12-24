@@ -62,6 +62,12 @@ export function toLogRow(attempt: Attempt): LogRow {
 /** Only what the summary needs, so the query reads little. */
 export type SummaryRow = Pick<LogRow, "attempted_at_ms" | "positions_outcome" | "trips_outcome" | "alerts_outcome">;
 
+/** One attempt that could not be saved, for the daily check. */
+export interface OwnFailure {
+  atMs: number;
+  reason: string;
+}
+
 export type OutcomeCounts = Record<Outcome, number>;
 
 export interface Summary {

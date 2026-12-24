@@ -5,7 +5,7 @@
  * nothing about the visitor is read or stored.
  */
 import { handleApi, type DataSource, type StoredSnapshot } from "./app.js";
-import type { SummaryRow } from "../../ingest/src/ingestLog.js";
+import type { OwnFailure, SummaryRow } from "../../ingest/src/ingestLog.js";
 
 export interface Env {
   DB: D1Database;
@@ -16,6 +16,13 @@ export default {
     return handleApi(request, d1Source(env.DB), Date.now());
   },
 } satisfies ExportedHandler<Env>;
+
+/** Every feed of an attempt that failed has the same reason, so the first one is enough. */
+const OWN_FAILURES =
+  "SELECT attempted_at_ms AS atMs, CASE 'own_error' WHEN positions_outcome THEN positions_reason " +
+  "WHEN trips_outcome THEN trips_reason ELSE alerts_reason END AS reason FROM ingest_log " +
+  "WHERE attempted_at_ms >= ? AND 'own_error' IN (positions_outcome, trips_outcome, alerts_outcome) " +
+  "ORDER BY attempted_at_ms LIMIT 50";
 
 function d1Source(db: D1Database): DataSource {
   return {
@@ -32,6 +39,10 @@ function d1Source(db: D1Database): DataSource {
         )
         .bind(fromMs)
         .all<SummaryRow>();
+      return results;
+    },
+    async ownFailuresSince(fromMs) {
+      const { results } = await db.prepare(OWN_FAILURES).bind(fromMs).all<OwnFailure>();
       return results;
     },
     async firstAttemptMs() {

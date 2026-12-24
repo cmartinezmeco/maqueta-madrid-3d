@@ -100,7 +100,7 @@ def evaluate(summary: dict, usage: Usage) -> list[str]:
     if expected == 0:
         problems.append("Ingestion: no attempts at all in the last 24 h.")
     if summary["ownErrors"] > 0:
-        problems.append(f"Ingestion: {summary['ownErrors']} attempts could not save to D1 (own failure).")
+        problems.append(f"Ingestion: {summary['ownErrors']} attempts could not save to D1 (own failure){own_failures(summary)}.")
     missing = summary["missing"]
     if expected > 0 and missing / expected > MAX_MISSING_SHARE:
         problems.append(f"Ingestion: {missing} of {expected} expected attempts missing ({missing / expected:.1%}).")
@@ -121,6 +121,16 @@ def evaluate(summary: dict, usage: Usage) -> list[str]:
         if value > limit * WARN_SHARE:
             problems.append(f"Free plan: {name} at {value:,.0f} of {limit:,} ({value / limit:.0%}).")
     return problems
+
+
+def own_failures(summary: dict) -> str:
+    """When and why each attempt failed. The log in D1 only lasts 8 days; this report lasts longer."""
+    failures = summary.get("ownFailures") or []  # missing until the web Worker is deployed again
+    if not failures:
+        return ""
+    return ": " + ", ".join(
+        f"{datetime.fromtimestamp(f['atMs'] / 1000, timezone.utc):%Y-%m-%d %H:%M:%S} UTC {f['reason']}" for f in failures
+    )
 
 
 def usage_window(today: date) -> tuple[str, str]:

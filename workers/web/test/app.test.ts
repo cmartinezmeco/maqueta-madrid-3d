@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Summary, SummaryRow } from "../../ingest/src/ingestLog.js";
+import type { OwnFailure, Summary, SummaryRow } from "../../ingest/src/ingestLog.js";
 import { handleApi, type DataSource, type StoredSnapshot } from "../src/app.js";
 import { toBase64 } from "../../ingest/src/base64.js";
 import { decodeSnapshot } from "../src/snapshotFormat.js";
@@ -7,8 +7,9 @@ import { decodeSnapshot } from "../src/snapshotFormat.js";
 const NOW = Date.UTC(2026, 10, 11, 9, 30, 0);
 const get = (path: string, method = "GET") => new Request(`https://example.workers.dev${path}`, { method });
 
-function source(options: { snapshots?: StoredSnapshot[]; rows?: SummaryRow[]; first?: number | null; broken?: boolean } = {}) {
+function source(options: { snapshots?: StoredSnapshot[]; rows?: SummaryRow[]; first?: number | null; failures?: OwnFailure[]; broken?: boolean } = {}) {
   const asked: number[] = [];
+  const askedFailures: number[] = [];
   const fail = () => {
     if (options.broken) throw new Error("D1 limit reached");
   };
@@ -26,8 +27,12 @@ function source(options: { snapshots?: StoredSnapshot[]; rows?: SummaryRow[]; fi
       fail();
       return options.first ?? null;
     },
+    async ownFailuresSince(fromMs) {
+      askedFailures.push(fromMs);
+      return options.failures ?? [];
+    },
   };
-  return { data, asked };
+  return { data, asked, askedFailures };
 }
 
 const stored = (feed: StoredSnapshot["feed"], bytes: number[]): StoredSnapshot => ({
@@ -91,6 +96,20 @@ describe("/api/health", () => {
     expect(body).toMatchObject({ expected: 3, done: 3, missing: 0, ownErrors: 0 });
     expect(body.byFeed.alerts.unchanged).toBe(3);
     expect(asked).toEqual([NOW - 86_400_000]);
+  });
+
+  it("tells when and why an attempt could not be saved, and only asks for it when there is one", async () => {
+    const at = NOW - 20_000;
+    const row: SummaryRow = { attempted_at_ms: at, positions_outcome: "own_error", trips_outcome: "ok", alerts_outcome: "skipped" };
+    const failures = [{ atMs: at, reason: "save_timeout" }];
+    const broken = source({ rows: [row], first: at, failures });
+    const body = await (await handleApi(get("/api/health"), broken.data, NOW)).json();
+    expect(body).toMatchObject({ ownErrors: 1, ownFailures: failures });
+    expect(broken.askedFailures).toEqual([at]);
+
+    const healthy = source({ rows: [{ ...row, positions_outcome: "ok" }], first: at, failures });
+    expect(await (await handleApi(get("/api/health"), healthy.data, NOW)).json()).toMatchObject({ ownErrors: 0, ownFailures: [] });
+    expect(healthy.askedFailures).toEqual([]);
   });
 
   it("works with an empty log", async () => {

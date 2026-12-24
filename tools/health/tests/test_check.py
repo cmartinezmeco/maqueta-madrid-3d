@@ -53,6 +53,17 @@ class TestEvaluate:
         assert len(problems) == 1
         assert "could not save" in problems[0]
 
+    def test_own_failures_say_when_and_why(self):
+        data = summary(own_errors=2) | {
+            "ownFailures": [
+                {"atMs": 1_796_498_782_000, "reason": "save_timeout"},
+                {"atMs": 1_796_498_842_000, "reason": "read_failed"},
+            ]
+        }
+        problems = evaluate(data, usage())
+        assert len(problems) == 1
+        assert "2026-12-05 19:26:22 UTC save_timeout, 2026-12-05 19:27:22 UTC read_failed" in problems[0]
+
     def test_up_to_one_percent_missing_is_tolerated(self):
         assert evaluate(summary(expected=4321, done=4278), usage()) == []  # 43 missing, 0.995 %
 

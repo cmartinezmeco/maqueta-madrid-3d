@@ -4,7 +4,7 @@
  * `DataSource`, so this file can be tested without Cloudflare.
  */
 import { fromBase64 } from "../../ingest/src/base64.js";
-import { FEEDS, summarize, type Feed, type SummaryRow } from "../../ingest/src/ingestLog.js";
+import { FEEDS, summarize, type Feed, type OwnFailure, type SummaryRow } from "../../ingest/src/ingestLog.js";
 import { encodeSnapshot, type FeedInput } from "./snapshotFormat.js";
 
 const DAY_MS = 86_400_000;
@@ -21,6 +21,8 @@ export interface DataSource {
   snapshots(): Promise<StoredSnapshot[]>;
   logSince(fromMs: number): Promise<SummaryRow[]>;
   firstAttemptMs(): Promise<number | null>;
+  /** Attempts since then that could not be saved, oldest first. */
+  ownFailuresSince(fromMs: number): Promise<OwnFailure[]>;
 }
 
 const COMMON_HEADERS = {
@@ -58,7 +60,10 @@ async function snapshot(data: DataSource, nowMs: number): Promise<Response> {
 
 async function health(data: DataSource, nowMs: number): Promise<Response> {
   const [rows, first] = await Promise.all([data.logSince(nowMs - DAY_MS), data.firstAttemptMs()]);
-  return json(summarize(rows, nowMs, first), 200);
+  const summary = summarize(rows, nowMs, first);
+  // Rare, so the second query only runs when there is something to explain.
+  const ownFailures = summary.ownErrors > 0 ? await data.ownFailuresSince(summary.fromMs) : [];
+  return json({ ...summary, ownFailures }, 200);
 }
 
 function json(body: unknown, status: number, extra: Record<string, string> = {}): Response {
