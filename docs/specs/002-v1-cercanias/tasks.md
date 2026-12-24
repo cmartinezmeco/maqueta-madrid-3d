@@ -18,7 +18,7 @@ Estado: aprobadas (11/11/2026). Siguen el [plan](plan.md). Cada tarea va en su r
 - **Hecho cuando:** los tests del formato de `/api/snapshot` y del resumen están en verde; en local, las dos rutas responden con los datos de la tarea 1; ninguna respuesta lleva `Set-Cookie`.
 - **Resultado:** convertir los bytes de D1 y montar la respuesta con los feeds de día (~105 KB) cuesta unos 2 ms en el portátil, con la lectura del JSON que entrega D1 incluida. En Cloudflare puede ser algo más lento. Se mide de verdad en la tarea 3.
 
-## 3. Despliegue y aviso de salud · hecha (11/11/2026), salvo la primera ejecución de `health.yml` en GitHub
+## 3. Despliegue y aviso de salud · hecha (11/11/2026)
 
 Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos que le doy. Se despliegan los dos Workers en workers.dev y se añade `health.yml`.
 
@@ -28,10 +28,10 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
   - Cuenta de Cloudflare propia de la maqueta (`maquetamadrid3d.workers.dev`), separada de la de otros proyectos de Carlos, con un token que solo sirve en ella. Web en `https://mapa.maquetamadrid3d.workers.dev`.
   - La CPU no cabía como estaba planeado. Un cron con 3 rondas gastaba ~16 ms por ejecución (2 ms fijos y 4,6 ms por ronda), y guardar los feeds como BLOB añadía ~5 ms más. Ni el plan B de 2 rondas (~11 ms) cabía. Se cambió a: feeds en base64 (migraciones 0002 y 0003), tres Workers con una ronda cada uno a las :02, :22 y :42, y avisos una vez por minuto (spec v5, RF-1). Ver la decisión D1 del plan.
   - Medido con el diseño final, de 10:31 a 10:46 UTC: mediana ~6 ms por ejecución, p90 ~9–10 ms y picos de hasta ~11 ms; ninguna ejecución cortada. Las 45 rondas cayeron en su segundo exacto y todas recogieron una publicación nueva de Renfe. Carlos decidió aceptarlo y vigilarlo: el aviso diario falla si Cloudflare corta alguna ejecución o si la mediana pasa de 8 ms, y los picos solo se informan.
-  - `tools/health/check.py` probado contra la cuenta real: detecta las rondas que faltaron durante las pruebas de la mañana. `health.yml` solo se puede ejecutar en GitHub cuando Carlos haga push y cree los secretos.
+  - `tools/health/check.py` probado contra la cuenta real: detecta las rondas que faltaron durante las pruebas de la mañana. `health.yml` se ejecuta cada día en GitHub desde el 11/11/2026: a 24/12/2026 lleva 37 comprobaciones correctas y 5 con avisos (las pruebas del 11/11 y cuatro días con algún fallo propio al guardar en D1, por investigar).
   - **Privacidad:** Cloudflare añade a todas las respuestas de workers.dev la cabecera `nel` (Network Error Logging). Pide al navegador que avise a Cloudflare de los errores de conexión, nunca de las visitas correctas. No se puede quitar en workers.dev. Se explicará en la nota de privacidad de la web (tarea 9).
 
-## 4. Horario compacto de Madrid · hecha (11/11/2026), salvo la primera ejecución de `data.yml` en GitHub
+## 4. Horario compacto de Madrid · hecha (11/11/2026)
 
 `tools/schedule` (GTFS de Renfe → horario de Madrid), la función `schedule` y `data.yml`, que lo regenera cada día y solo redespliega si el GTFS ha cambiado.
 
@@ -42,14 +42,15 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
   - Se dejan fuera los viajes con menos de dos paradas (187 de unos 35.000, casi todos de la C8b), porque no se pueden colocar en un recorrido. Si pasaran del 5 %, el GTFS se rechaza entero.
   - Renfe apunta algunos trenes nocturnos en el día siguiente (00:04 en vez de 24:04). Por eso el índice lleva los tramos de servicio de cada día, y la definición de horario de servicio de la spec se aclaró.
   - El Worker «mapa» se construye con `npm run deploy` (`build.sh`): página provisional más horario en `dist/`. El aviso diario comprueba que el horario tiene el día de hoy y cuenta los trenes del feed que no están en él.
+  - `data.yml` se ejecuta cada día en GitHub desde el 11/11/2026: a 24/12/2026, 43 ejecuciones y todas correctas.
 
-## 5. Recorridos sobre las vías reales · hecha (11/11/2026), pendiente de la revisión de Carlos
+## 5. Recorridos sobre las vías reales · hecha (11/11/2026)
 
 `tools/tracks`: grafo de vías de OSM con sus túneles, ajuste de cada trazado de Renfe, una polilínea por línea y sentido, y la posición de cada estación a lo largo de ella.
 
 - **RF:** RF-8 (datos), RF-10.
 - **Hecho cuando:** los tests con datos sintéticos están en verde; el test con datos reales comprueba que el recorrido de cada línea pasa por sus estaciones en orden y no se aparta de las vías; la C-1 tiene el tramo de dentro de la M-30.
-- **Resultado (11/11/2026):** `workers/web/static/tracks.json` (338 KB, ODbL) con 22 recorridos (11 líneas × 2 sentidos; la C9 queda fuera) y 78 tramos de vía con sus líneas. Hallazgos: los trazados de Renfe cubren el recorrido habitual de cada línea, y entre el 1 % y el 8 % de los viajes de algunas líneas son variantes que van más allá (C1 desde Atocha, C2 a Fuente de la Mora, C7, C10); esos tramos no se pueden colocar y quedan para la tarea 7. **La C1 circula ahora Chamartín–T4, así que no tiene tramo dentro de la M-30**: el criterio original no aplica. Renfe recorta curvas donde no hay vía (hasta ~380 m en la C5 al sur de Atocha); el recorrido sigue la vía. Los andenes de cada estación se eligen mirando el recorrido entero (Nuevos Ministerios tiene andenes de los túneles de Sol y de Recoletos).
+- **Resultado (11/11/2026):** `workers/web/static/tracks.json` (338 KB, ODbL) con 22 recorridos (11 líneas × 2 sentidos; la C9 queda fuera) y 78 tramos de vía con sus líneas. Hallazgos: los trazados de Renfe cubren el recorrido habitual de cada línea, y entre el 1 % y el 8 % de los viajes de algunas líneas son variantes que van más allá (C1 desde Atocha, C2 a Fuente de la Mora, C7, C10); esos tramos no se pueden colocar y quedan para la tarea 7. **La C1 circula ahora Chamartín–T4, así que no tiene tramo dentro de la M-30**: el criterio original no aplica, y Carlos lo aprobó así el 11/11/2026. Renfe recorta curvas donde no hay vía (hasta ~380 m en la C5 al sur de Atocha); el recorrido sigue la vía. Los andenes de cada estación se eligen mirando el recorrido entero (Nuevos Ministerios tiene andenes de los túneles de Sol y de Recoletos).
 
 ## 6. La maqueta · hecha (11/11/2026)
 
