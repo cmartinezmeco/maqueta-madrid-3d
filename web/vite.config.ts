@@ -17,6 +17,6 @@ export default defineConfig({
     fs: { allow: [".", "../workers/web/src", "../workers/ingest/src", "../test/fixtures/renfe"] },
   },
   worker: { format: "es" },
-  // MapLibre alone is about 1 MB (276 KB compressed); one chunk is fine for now.
-  build: { outDir: "dist", emptyOutDir: true, copyPublicDir: false, chunkSizeWarningLimit: 1200 },
+  // MapLibre and deck.gl are 1.7 MB (460 KB compressed), and both are needed from the start.
+  build: { outDir: "dist", emptyOutDir: true, copyPublicDir: false, chunkSizeWarningLimit: 1800 },
 });

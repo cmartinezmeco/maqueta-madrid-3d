@@ -63,7 +63,7 @@ export function startTrains(map: maplibregl.Map): void {
     if (!changed && zoom === drawnZoom && moment === drawnMoment) return;
     const trains = state.look === "hidden" ? [] : drawFleet(fleet, moment);
     layer.draw(trains, state.look === "still");
-    if (trains.length > 0) document.documentElement.dataset.trains = String(trains.length); // for the checks
+    document.documentElement.dataset.trains = String(trains.length); // for the checks
     [changed, drawnAt, drawnMoment, drawnZoom] = [false, time, moment, zoom];
   };
   requestAnimationFrame(frame);

@@ -87,7 +87,11 @@ async function start(): Promise<void> {
   map.setMinZoom(overview.zoom - LIMITS.zoomOutMargin);
   const centre = maplibregl.LngLat.convert(overview.center);
   addBackButton(map, { center: [centre.lng, centre.lat], zoom: overview.zoom, pitch: overview.pitch, bearing: overview.bearing });
-  map.once("style.load", () => startTrains(map));
+  map.once("style.load", () => {
+    startTrains(map);
+    const option = import.meta.env.DEV && new URLSearchParams(location.search).get("opcion");
+    if (option) void import("./dev/options.js").then(({ applyOption }) => applyOption(map, option));
+  });
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
