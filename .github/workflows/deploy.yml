@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # to find the last successful deployment
 
 # Shared with the daily schedule, so that two deployments never overlap.
 concurrency:
@@ -38,7 +39,7 @@ jobs:
           cache: pip
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 26 # the Workers' native base64 is not in Node 24
       - run: pip install -r requirements.txt
       - name: Install the dependencies of every package
         run: for dir in web workers/ingest workers/web ingest prototype/scene; do (cd "$dir" && npm ci); done
@@ -47,15 +48,18 @@ jobs:
       - name: See what changed
         id: changed
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Started by hand, or with no previous commit to compare: deploy both.
-          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          # Compare with the last commit that was deployed, not with the last
+          # push: if a run fails, its changes go out with the next one.
+          deployed=$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          # Started by hand, or never deployed from here: deploy both.
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ -z "$deployed" ] || ! git cat-file -e "$deployed^{commit}" 2>/dev/null; then
             echo "ingest=true" >>"$GITHUB_OUTPUT"
             echo "site=true" >>"$GITHUB_OUTPUT"
             exit 0
           fi
-          changed() { if git diff --quiet "$BEFORE" HEAD -- "$@"; then echo false; else echo true; fi; }
+          changed() { if git diff --quiet "$deployed" HEAD -- "$@"; then echo false; else echo true; fi; }
           echo "ingest=$(changed workers/ingest)" >>"$GITHUB_OUTPUT"
           echo "site=$(changed web workers/web workers/ingest/src tools/schedule)" >>"$GITHUB_OUTPUT"
       - name: Build the site
