@@ -4,8 +4,9 @@
  * Everything that touches the network or the database comes in through
  * `Deps`, so this file can be tested without Cloudflare.
  */
-import { checkDownload, storeFailed, type Download, type FeedResult } from "./feedCheck.js";
+import { checkDownload, storeFailed, type Download, type FeedResult, type StoreReason } from "./feedCheck.js";
 import { LOG_RETENTION_MS, ROUNDS_PER_MINUTE, type Attempt, type Feed } from "./ingestLog.js";
+import { StoreTimeout } from "./resilientStore.js";
 import { feedsForSlot } from "./slot.js";
 
 const MINUTE_MS = 60_000;
@@ -22,6 +23,7 @@ export interface SnapshotWrite {
   fetchedAtMs: number;
 }
 
+/** Every write must be safe to repeat: a call can be tried twice (see `resilientStore`). */
 export interface Store {
   /** Header timestamp of each stored snapshot (null when there is none yet). */
   previous(): Promise<Record<Feed, number | null>>;
@@ -32,6 +34,9 @@ export interface Store {
   /** Delete log rows older than the given time. */
   prune(beforeMs: number): Promise<void>;
 }
+
+/** Header timestamp of each stored snapshot, or why they could not be read. */
+type Previous = Record<Feed, number | null> | { failed: StoreReason };
 
 export interface Deps {
   download(feed: Feed): Promise<Download>;
@@ -52,11 +57,12 @@ export async function runSlot(slot: number, targetSecond: number, deps: Deps): P
   }
   const delay = waitUntilSecond(deps.nowMs(), targetSecond);
   if (delay > 0) await deps.wait(delay);
-  let previous: Record<Feed, number | null> | null = null;
+  let previous: Previous;
   try {
     previous = await deps.store.previous();
   } catch (error) {
     deps.logError("could not read the stored snapshots", error);
+    previous = { failed: error instanceof StoreTimeout ? "read_timeout" : "read_failed" };
   }
   const attempt = await runRound(slot, feedsForSlot(slot), previous, deps);
   if (slot === 0 && isFirstMinuteOfHour(attempt.attemptedAtMs)) {
@@ -77,16 +83,18 @@ export function waitUntilSecond(nowMs: number, targetSecond: number): number {
 
 /**
  * One round: download the given feeds at once, check them, save the new ones
- * and log the attempt; feeds not in `due` are logged as skipped. `previous` is
- * null when the stored snapshots could not be read: then nothing is saved, and
+ * and log the attempt; feeds not in `due` are logged as skipped. `previous` says
+ * why when the stored snapshots could not be read: then nothing is saved, and
  * the valid feeds count as our own failure.
  */
 export async function runRound(
   round: number,
   due: readonly Feed[],
-  previous: Record<Feed, number | null> | null,
+  previous: Previous,
   deps: Deps,
 ): Promise<Attempt> {
+  const readFailure = "failed" in previous ? previous.failed : null;
+  const stored = "failed" in previous ? null : previous;
   const attemptedAtMs = deps.nowMs();
   const downloads = await Promise.all(due.map((feed) => deps.download(feed)));
   const fetchedAtMs = deps.nowMs();
@@ -96,9 +104,9 @@ export async function runRound(
   const writes: SnapshotWrite[] = [];
   due.forEach((feed, i) => {
     const download = downloads[i];
-    const checked = checkDownload(download, previous?.[feed] ?? null, nowS);
-    if (previous === null && checked.outcome !== "renfe_error") {
-      feeds[feed] = storeFailed(checked);
+    const checked = checkDownload(download, stored?.[feed] ?? null, nowS);
+    if (readFailure !== null && checked.outcome !== "renfe_error") {
+      feeds[feed] = storeFailed(checked, readFailure);
       return;
     }
     feeds[feed] = checked;
@@ -108,7 +116,7 @@ export async function runRound(
   });
 
   const attempt: Attempt = { attemptedAtMs, round, feeds };
-  if (previous === null) {
+  if (readFailure !== null) {
     await logAlone(attempt, deps);
     return attempt;
   }
@@ -117,15 +125,15 @@ export async function runRound(
     return attempt;
   } catch (error) {
     deps.logError("could not save the round", error);
-    const failed = markWritesFailed(attempt, writes);
+    const failed = markWritesFailed(attempt, writes, error instanceof StoreTimeout ? "save_timeout" : "save_failed");
     await logAlone(failed, deps);
     return failed;
   }
 }
 
-function markWritesFailed(attempt: Attempt, writes: SnapshotWrite[]): Attempt {
+function markWritesFailed(attempt: Attempt, writes: SnapshotWrite[], reason: StoreReason): Attempt {
   const feeds = { ...attempt.feeds };
-  for (const write of writes) feeds[write.feed] = storeFailed(feeds[write.feed]!);
+  for (const write of writes) feeds[write.feed] = storeFailed(feeds[write.feed]!, reason);
   return { ...attempt, feeds };
 }
 

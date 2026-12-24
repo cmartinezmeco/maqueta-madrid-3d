@@ -8,6 +8,7 @@
 import { toBase64 } from "./base64.js";
 import type { Download } from "./feedCheck.js";
 import { LOG_COLUMNS, toLogRow, type Attempt, type Feed } from "./ingestLog.js";
+import { resilientStore } from "./resilientStore.js";
 import { runSlot, type SnapshotWrite, type Store } from "./rounds.js";
 import { slotFromEnv } from "./slot.js";
 
@@ -32,12 +33,13 @@ const DOWNLOAD_TIMEOUT_MS = 8_000;
 export default {
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     const { slot, targetSecond } = slotFromEnv(env);
+    const logError = (message: string, error: unknown) => console.error(message, error);
     await runSlot(slot, targetSecond, {
       download,
-      store: d1Store(env.DB),
+      store: resilientStore(d1Store(env.DB), logError),
       wait: (ms) => scheduler.wait(ms),
       nowMs: () => Date.now(),
-      logError: (message, error) => console.error(message, error),
+      logError,
     });
   },
 } satisfies ExportedHandler<Env>;
@@ -60,7 +62,10 @@ async function download(feed: Feed): Promise<Download> {
   }
 }
 
-const INSERT_LOG = `INSERT INTO ingest_log (${LOG_COLUMNS.join(", ")}) VALUES (${LOG_COLUMNS.map(() => "?").join(", ")})`;
+const INSERT_LOG =
+  `INSERT INTO ingest_log (${LOG_COLUMNS.join(", ")}) VALUES (${LOG_COLUMNS.map(() => "?").join(", ")}) ` +
+  // The first try may have been stored although its answer never arrived.
+  "ON CONFLICT (attempted_at_ms) DO NOTHING";
 const UPSERT_SNAPSHOT =
   "INSERT INTO feed_snapshot (feed, body_b64, source_ts, fetched_at_ms) VALUES (?, ?, ?, ?) " +
   "ON CONFLICT (feed) DO UPDATE SET body_b64 = excluded.body_b64, source_ts = excluded.source_ts, fetched_at_ms = excluded.fetched_at_ms " +

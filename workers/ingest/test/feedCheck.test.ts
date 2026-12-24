@@ -66,10 +66,10 @@ describe("checkDownload", () => {
 
 describe("storeFailed", () => {
   it("turns a valid feed into our own failure and keeps what was measured", () => {
-    expect(storeFailed(checkFeed(POSITIONS, null, TS))).toEqual({
+    expect(storeFailed(checkFeed(POSITIONS, null, TS), "save_timeout")).toEqual({
       publish: false,
       outcome: "own_error",
-      reason: "store_failed",
+      reason: "save_timeout",
       sourceTs: TS,
       size: POSITIONS.length,
     });

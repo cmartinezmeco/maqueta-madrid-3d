@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Download } from "../src/feedCheck.js";
 import { readHeaderTimestamp } from "../src/header.js";
 import type { Attempt, Feed } from "../src/ingestLog.js";
+import { StoreTimeout } from "../src/resilientStore.js";
 import { runSlot, type Deps, type SnapshotWrite } from "../src/rounds.js";
 import { ALERTS, POSITIONS, POSITIONS_TS, TRIPS } from "./fixtures.js";
 import { feedWithTs } from "./protobuf.js";
@@ -30,6 +31,8 @@ function world(
     failSave?: (slot: number) => boolean;
     failLog?: boolean;
     failPrevious?: boolean;
+    /** What D1 throws when it fails; a plain error by default. */
+    storeError?: Error;
     stored?: Record<Feed, number | null>;
   } = {},
 ) {
@@ -49,11 +52,11 @@ function world(
     store: {
       async previous() {
         downloads.push([]);
-        if (options.failPrevious) throw new Error("D1 unavailable");
+        if (options.failPrevious) throw options.storeError ?? new Error("D1 unavailable");
         return { ...stored };
       },
       async save(writes, attempt) {
-        if (options.failSave?.(attempt.round)) throw new Error("D1 write failed");
+        if (options.failSave?.(attempt.round)) throw options.storeError ?? new Error("D1 write failed");
         for (const write of writes) stored[write.feed] = write.sourceTs;
         saved.push(writes);
         logged.push(attempt);
@@ -202,6 +205,19 @@ describe("runSlot feeds", () => {
       ["own_error", "own_error", "skipped"],
       ["own_error", "own_error", "own_error"],
     ]);
+  });
+
+  it("logs whether reading or saving failed, and whether D1 did not answer", async () => {
+    const reasonFor = async (options: Parameters<typeof world>[0]) => {
+      const w = world(options);
+      await w.run(at(2), 1, 2);
+      return w.logged[0].feeds.positions?.reason;
+    };
+    const storeError = new StoreTimeout();
+    expect(await reasonFor({ failPrevious: true })).toBe("read_failed");
+    expect(await reasonFor({ failPrevious: true, storeError })).toBe("read_timeout");
+    expect(await reasonFor({ failSave: () => true })).toBe("save_failed");
+    expect(await reasonFor({ failSave: () => true, storeError })).toBe("save_timeout");
   });
 
   it("leaves the round out of the log when not even the log can be written", async () => {

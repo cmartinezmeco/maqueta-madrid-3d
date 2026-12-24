@@ -17,6 +17,9 @@ export type Outcome = "ok" | "unchanged" | "renfe_error" | "own_error";
 /** As stored in the log: `skipped` marks a feed that was not due in that round. */
 export type LoggedOutcome = Outcome | "skipped";
 
+/** What went wrong with D1. Rows from before 24/12/2026 only say `store_failed`. */
+export type StoreReason = "read_failed" | "read_timeout" | "save_failed" | "save_timeout";
+
 /** Why a feed ended with its outcome. `http_<status>` for non-200 answers. */
 export type Reason =
   | "new"
@@ -27,7 +30,7 @@ export type Reason =
   | "too_large"
   | "timeout"
   | "network"
-  | "store_failed"
+  | StoreReason
   | `http_${number}`;
 
 /** What came back from Renfe, before looking inside. */
@@ -74,8 +77,8 @@ export function checkDownload(download: Download, previousTs: number | null, now
 }
 
 /** The feed was valid but could not be saved: our own failure (RF-3). */
-export function storeFailed(result: FeedResult): FeedResult {
-  return { ...result, publish: false, outcome: "own_error", reason: "store_failed" };
+export function storeFailed(result: FeedResult, reason: StoreReason): FeedResult {
+  return { ...result, publish: false, outcome: "own_error", reason };
 }
 
 function renfeError(reason: Reason, sourceTs: number | null, size: number | null): FeedResult {
