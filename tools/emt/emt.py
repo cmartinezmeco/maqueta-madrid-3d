@@ -125,12 +125,12 @@ class EmtClient:
 
     def login(self) -> None:
         if self.env.get("EMT_CLIENT_ID") and self.env.get("EMT_PASS_KEY"):
-            headers = {"XClientId": self.env["EMT_CLIENT_ID"], "passKey": self.env["EMT_PASS_KEY"]}
+            headers = {"X-ClientId": self.env["EMT_CLIENT_ID"], "passKey": self.env["EMT_PASS_KEY"]}
             try:
                 self._store_login(self._request("GET", "/v3/mobilitylabs/user/login/", headers))
                 return
             except EmtError as exc:
-                # Code 84 while the app is pending moderation: fall back to the account.
+                # The API answers code 84 when it does not accept the app: fall back to the account.
                 self.app_login_code = exc.code or "unknown"
         headers = {"email": self.env.get("EMT_EMAIL", ""), "password": self.env.get("EMT_PASSWORD", "")}
         self._store_login(self._request("GET", "/v3/mobilitylabs/user/login/", headers))

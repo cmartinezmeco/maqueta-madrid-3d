@@ -109,7 +109,7 @@ def test_rejected_app_login_is_recorded_and_falls_back_to_the_account():
 
     def fake_request(method, path, headers, body=None):
         calls.append(sorted(headers))
-        if "XClientId" in headers:
+        if "X-ClientId" in headers:
             raise EmtError("EMT API error code 84: ", code="84")
         return login_payload(20000)
 
@@ -121,12 +121,25 @@ def test_rejected_app_login_is_recorded_and_falls_back_to_the_account():
     assert len(calls) == 2
 
 
+def test_app_login_sends_the_hyphenated_client_id_header():
+    sent = []
+
+    def fake_request(method, path, headers, body=None):
+        sent.append(headers)
+        return login_payload(250000)
+
+    client = EmtClient({"EMT_CLIENT_ID": "id", "EMT_PASS_KEY": "key"})
+    client._request = fake_request
+    client.login()
+    assert sent == [{"X-ClientId": "id", "passKey": "key"}]
+
+
 def test_accepted_app_login_records_nothing():
     client = EmtClient({"EMT_CLIENT_ID": "id", "EMT_PASS_KEY": "key"})
-    client._request = lambda *args, **kwargs: login_payload(150000)
+    client._request = lambda *args, **kwargs: login_payload(250000)
     client.login()
     assert client.app_login_code is None
-    assert client.api_counter["dailyUse"] == 150000
+    assert client.api_counter["dailyUse"] == 250000
 
 
 def test_non_json_error_body_becomes_an_emt_error():
