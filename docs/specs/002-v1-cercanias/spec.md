@@ -1,6 +1,6 @@
 # 002 · v1: Cercanías de Madrid en vivo
 
-Estado: aprobada · v6 (24/12/2026: RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
+Estado: aprobada · v6 (24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
 
 ## Contexto y objetivo
 
@@ -79,7 +79,7 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 - **RF-10.** EL SISTEMA mostrará en la maqueta los trenes de Madrid, colocados sobre las vías reales y no sobre los trazados de Renfe.
 
   > Nota: en la spec 001, los trazados de Renfe se apartaban de las vías hasta 258 m.
-- **RF-11.** CUANDO cambien las coordenadas de un tren, EL SISTEMA lo moverá de forma continua por la vía, desde la posición en que se dibuja en ese momento hasta la nueva posición real, durante un tiempo igual al que pasó entre los dos últimos cambios de coordenadas, con un máximo de 60 s. El tren nunca irá hacia atrás en su sentido de marcha ni se dibujará más allá de su última posición real, salvo los estimados (RF-13) y los que acaban de volver al feed (RF-14).
+- **RF-11.** CUANDO cambien las coordenadas de un tren, EL SISTEMA lo moverá de forma continua por la vía, desde la posición en que se dibuja en ese momento hasta la nueva posición real, durante un tiempo igual al que pasó entre los dos últimos cambios de coordenadas, o más si así tuviera que pasar de 120 km/h, con un máximo de 60 s. El tren nunca irá hacia atrás en su sentido de marcha ni se dibujará más allá de su última posición real, salvo los estimados (RF-13) y los que acaban de volver al feed (RF-14).
 - **RF-12.** SI la nueva posición real de un tren queda detrás de la que se dibuja en su sentido de marcha, ENTONCES EL SISTEMA lo dejará quieto hasta que la posición real lo alcance, durante un máximo de 3 min. Pasado ese tiempo, lo colocará en su posición real con un fundido de alrededor de 1 s.
 
   > Nota (24/12/2026): antes eran 60 s. Renfe devuelve a ratos las coordenadas de la última estación en vez de la posición, y el 20 % de los cambios de coordenadas dentro de la M-30 van hacia atrás. El 75 % de esos retrocesos dura menos de 60 s y el 95 %, menos de 3 min. Con 60 s se vería un salto cada 2–3 min en la maqueta; con 3 min, uno cada 14.

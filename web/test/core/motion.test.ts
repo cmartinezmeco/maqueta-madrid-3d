@@ -26,14 +26,23 @@ describe("moving forward (RF-11)", () => {
 
   it("starts from where the train is drawn when the change comes halfway", () => {
     const first = moveTo(rest(0, T), T, 1000, 40);
-    const second = moveTo(first, T + 20, 2000, 20);
+    const second = moveTo(first, T + 20, 1100, 20);
     expect(positionAt(second, T + 20)).toBe(500);
-    expect(positionAt(second, T + 40)).toBe(2000);
+    expect(positionAt(second, T + 40)).toBe(1100);
+  });
+
+  it("takes longer rather than going over 120 km/h, but never more than 60 s", () => {
+    const motion = moveTo(rest(0, T), T, 1500, 20);
+    expect(positionAt(motion, T + 30)).toBeCloseTo(1000);
+    expect(positionAt(motion, T + 45)).toBe(1500);
+    const far = moveTo(rest(0, T), T, 4000, 20);
+    expect(positionAt(far, T + 30)).toBe(2000);
+    expect(positionAt(far, T + 60)).toBe(4000);
   });
 });
 
 describe("positions that go back (RF-12)", () => {
-  const moving = moveTo(rest(0, T), T, 1000, 20);
+  const moving = moveTo(rest(500, T), T, 1000, 20);
 
   it("stops the train until the real position catches up", () => {
     const held = moveTo(moving, T + 20, 400, 20);

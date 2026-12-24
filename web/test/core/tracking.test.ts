@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TripStatus } from "../../src/core/delays.js";
 import { madridVehicles, type Vehicle } from "../../src/core/madrid.js";
-import { positionAt } from "../../src/core/motion.js";
+import { positionAt, type Motion } from "../../src/core/motion.js";
 import { isInModel, PathBuilder } from "../../src/core/placement.js";
 import {
   applySnapshot,
@@ -340,18 +340,18 @@ describe("the edge of the model (RF-17)", () => {
   it("fades trains in after it and out before it", () => {
     let fleet = send(EMPTY_FLEET, 0, [train(500)]);
     expect(draw(fleet, 5)).toBeNull();
-    fleet = send(fleet, 20, [train(1500)]); // 50 m/s: it crosses at 30 s
-    expect(draw(fleet, 29.9)).toBeNull();
-    expect(draw(fleet, 30.5)!.opacity).toBeCloseTo(0.5, 0);
-    expect(draw(fleet, 31.1)!.opacity).toBe(1);
+    fleet = send(fleet, 20, [train(1500)]); // at 120 km/h it crosses at 35 s
+    expect(draw(fleet, 34.9)).toBeNull();
+    expect(draw(fleet, 35.5)!.opacity).toBeCloseTo(0.5, 0);
+    expect(draw(fleet, 36.1)!.opacity).toBe(1);
 
     const back = new TripBook([day(BASE, [trip("10T", "C1", [...LINE].reverse().map(([stop], i) => [stop, at(3 * i)]))])], paths);
     const south = (m: number): Vehicle => ({ ...train(m), stopId: "B" });
     let leaving = send(EMPTY_FLEET, 0, [south(1500)], { book: back });
     leaving = send(leaving, 20, [south(500)], { book: back });
-    expect(draw(leaving, 28.9)!.opacity).toBe(1);
-    expect(draw(leaving, 29.5)!.opacity).toBeCloseTo(0.5, 0);
-    expect(draw(leaving, 30.1)).toBeNull();
+    expect(draw(leaving, 33.9)!.opacity).toBe(1);
+    expect(draw(leaving, 34.5)!.opacity).toBeCloseTo(0.5, 0);
+    expect(draw(leaving, 35.1)).toBeNull();
   });
 
   it("does not flicker with a train standing at it", () => {
@@ -424,6 +424,18 @@ describe("half an hour of real data (09/11/2026, 15:19 to 15:49)", () => {
       }
     });
     expect(changes).toBeLessThan(5);
+  });
+
+  it("hardly ever has to go over 216 km/h to keep up with Renfe", () => {
+    const glides = new Set<Motion & { kind: "glide" }>();
+    for (const { ts, fleet } of fleets) {
+      for (const { motion, info } of fleet.trains.values()) {
+        if (motion.kind === "glide" && motion.to > motion.from && isInModel(info.path, positionAt(motion, ts))) glides.add(motion);
+      }
+    }
+    const fast = [...glides].filter(({ from, to, start, end }) => (to - from) / (end - start) > 60);
+    expect(glides.size).toBeGreaterThan(200);
+    expect(fast.length / glides.size).toBeLessThan(0.05);
   });
 });
 

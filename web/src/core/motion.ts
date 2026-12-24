@@ -8,6 +8,12 @@
 /** Longest time a train takes to reach a new position. */
 export const MAX_GLIDE_S = 60;
 /**
+ * Top speed of a train on its way to a new position (120 km/h), unless that
+ * would take longer than MAX_GLIDE_S. Renfe moves trains on to the next station
+ * before they get there, and without it 18 % of the moves went over 216 km/h.
+ */
+export const TOP_SPEED_M_S = 120 / 3.6;
+/**
  * How long a train waits when Renfe puts it behind where it is drawn. Renfe
  * often goes back to the last station for a while: 75 % of the times it is
  * over in 60 s and 95 % in 3 min (09/11/2026).
@@ -76,13 +82,15 @@ export const hasJumped = (motion: Motion, t: number): boolean => t >= jumpTime(m
 /**
  * The motion towards a new real position, from wherever the train is drawn.
  * `sinceChange` is the time between its last two changes of coordinates, so
- * the train arrives more or less when the next change does.
+ * the train arrives more or less when the next change does, or later if it
+ * would have to go too fast.
  */
 export function moveTo(motion: Motion, now: number, real: number, sinceChange: number): Motion {
   const drawn = positionAt(motion, now);
   if (real >= drawn - BACK_TOLERANCE_M) {
-    const duration = Math.max(FADE_S, Math.min(MAX_GLIDE_S, sinceChange));
-    return { kind: "glide", from: drawn, to: Math.max(drawn, real), start: now, end: now + duration };
+    const to = Math.max(drawn, real);
+    const duration = Math.max(FADE_S, Math.min(MAX_GLIDE_S, Math.max(sinceChange, (to - drawn) / TOP_SPEED_M_S)));
+    return { kind: "glide", from: drawn, to, start: now, end: now + duration };
   }
   // Still behind: keep waiting since the first time, or start to wait.
   if (motion.kind === "hold" && now < jumpTime(motion)) return { ...motion, real };
