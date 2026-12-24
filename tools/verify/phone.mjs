@@ -1,6 +1,6 @@
 /**
  * Opens the web in headless Chrome with the size of a phone, waits for the
- * first complete drawing and saves a screenshot. Fails if the model is not
+ * first complete drawing, with its trains, and saves a screenshot. Fails if the model is not
  * drawn in time or the page logs an error. No dependencies: Chrome is driven
  * through its DevTools protocol.
  *
@@ -37,7 +37,8 @@ let socket;
 try {
   let url = process.argv[3];
   if (!url) {
-    url = `http://localhost:${PORT}/`;
+    // Recorded trains, so that the check does not depend on Renfe nor on the network.
+    url = `http://localhost:${PORT}/?simular=dia`;
     children.push(spawn("node_modules/.bin/vite", ["--port", String(PORT), "--strictPort"], { cwd: join(ROOT, "web"), stdio: "ignore" }));
     await until(() => fetch(url).then((r) => r.ok, () => false), 20_000, "the development server");
   }
@@ -75,7 +76,7 @@ try {
   const start = Date.now();
   await send("Page.navigate", { url });
   const ready = async () =>
-    (await send("Runtime.evaluate", { expression: "document.documentElement.dataset.ready === '1'" })).result.value;
+    (await send("Runtime.evaluate", { expression: "document.documentElement.dataset.ready === '1' && Number(document.documentElement.dataset.trains) > 0" })).result.value;
   let problem;
   await until(ready, DRAW_LIMIT_MS, "the first drawing").catch((error) => (problem = error));
   const seconds = ((Date.now() - start) / 1000).toFixed(1);

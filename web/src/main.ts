@@ -8,6 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { clampToOutline, LIMITS, type LngLat } from "./core/camera.js";
 import { formatReport, summarizeLoad } from "./core/loadReport.js";
 import { modelStyle } from "./map/style.js";
+import { startTrains } from "./trains.js";
 import { addBackButton } from "./ui/backButton.js";
 
 /** Overview: the whole model, tilted and slightly turned (approved mock-ups). */
@@ -26,6 +27,9 @@ function canDraw3d(): boolean {
     return false;
   }
 }
+
+/** On a phone the native resolution drops to 19 fps in wide views; up to 1.5 it holds (docs/performance.md). */
+const PIXEL_RATIO = matchMedia("(pointer: coarse)").matches ? Math.min(devicePixelRatio, 1.5) : devicePixelRatio;
 
 /** ?medir=1 shows how long the first load took and how much it downloaded (RNF-3). Nothing is sent. */
 const MEASURE = new URLSearchParams(location.search).get("medir") === "1";
@@ -72,6 +76,7 @@ async function start(): Promise<void> {
     maxPitch: LIMITS.maxPitch,
     attributionControl: { compact: true },
     canvasContextAttributes: { antialias: true },
+    pixelRatio: PIXEL_RATIO,
   });
   // Fit the model seen from above and straight, then turn and tilt it: fitting
   // with the turn and tilt already
@@ -82,6 +87,7 @@ async function start(): Promise<void> {
   map.setMinZoom(overview.zoom - LIMITS.zoomOutMargin);
   const centre = maplibregl.LngLat.convert(overview.center);
   addBackButton(map, { center: [centre.lng, centre.lat], zoom: overview.zoom, pitch: overview.pitch, bearing: overview.bearing });
+  map.once("style.load", () => startTrains(map));
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
