@@ -30,13 +30,15 @@ Formato, frecuencia y particularidades de cada fuente. La licencia y la atribuci
 
 ## EMT Madrid (autobuses)
 
-- API MobilityLabs con cuenta personal (detalle en [la investigación de la spec 001](specs/001-viabilidad/research-emt.md)). Cuota comprobada: 20.000 peticiones al día con la cuenta; la de una app registrada sería mayor, pero aún no se ha podido comprobar.
+- API MobilityLabs (detalle en [la investigación de la spec 001](specs/001-viabilidad/research-emt.md)). Cuotas comprobadas: **250.000 peticiones al día** con la app del proyecto, aprobada por la EMT (24/12/2026), y 20.000 con la cuenta personal.
 - **No hay posiciones de toda la red.** La posición de cada autobús (GeoJSON `[lon, lat]`), su número y su distancia vienen en las llegadas a parada, que devuelven los **2 próximos autobuses** de cada línea. `arrives/all/` devuelve todas las líneas de una parada en una sola petición.
 - Sondeo del 09/11/2026 (líneas 27 y 34, unas 140 peticiones): bastaban de 3 a 5 paradas por sentido para ver todos los autobuses. Con margen para su movimiento, son unas 14 peticiones por línea e instantánea.
   - Toda la red (229 líneas): unas 3.200 peticiones por instantánea. Es una estimación a partir de solo 2 líneas.
-  - Con 20.000 al día: ninguna línea con una instantánea por minuto, 1 línea cada 2 min y 4 líneas cada 5 min.
-  - Ni con la cuota de una app aprobada (150.000 al día según terceros, unas 104 por minuto) se llegaría a toda la red.
-- Las credenciales de la app devuelven el código 84 mientras está pendiente de moderación; `tools/emt/probe.py` lo avisa y usa la cuota de la cuenta.
+  - Con los 20.000 al día de la cuenta: ninguna línea con una instantánea por minuto, 1 línea cada 2 min y 4 líneas cada 5 min.
+- Sondeo del 24/12/2026 (línea 27, a las 13:39, 60 peticiones): 15 autobuses, todos con posición. Hacían falta 4 y 5 paradas por sentido, es decir, unas 18 peticiones por instantánea con el margen.
+  - Con los 250.000 al día de la app (unas 173 por minuto): entre 9 y 12 líneas con una instantánea por minuto, 19–24 cada 2 min o 48–62 cada 5 min, según se cuenten 18 o 14 peticiones por línea.
+  - Toda la red sigue sin caber: pide unas 3.200 peticiones por instantánea.
+- El login de la app lleva las cabeceras `X-ClientId` (con guion) y `passKey`. Si la API no acepta la app, responde con el código 84; `tools/emt/probe.py` lo avisa y usa la cuota de la cuenta.
 - Hay que comprobar siempre el campo `code` del JSON: la API responde HTTP 200 también con errores.
 
 ## Alturas de los edificios (OpenStreetMap + LiDAR del PNOA 2024)

@@ -41,8 +41,8 @@ Este documento responde a tres preguntas antes de empezar la v1: si el feed de R
 - La API de MobilityLabs **no tiene posiciones de toda la red**. Cada consulta a una parada devuelve los 2 próximos autobuses de cada línea, con su posición, su número y su distancia.
 - Ver todos los autobuses de una línea cuesta unas 14 peticiones por actualización (medido en las líneas 27 y 34). Toda la red, 229 líneas, serían unas **3.200 peticiones por instantánea**.
 - Con la cuota de la cuenta (20.000 al día, unas 14 por minuto), caben 0 líneas con una actualización por minuto, 1 línea cada 2 min o 4 líneas cada 5 min.
-- **Las credenciales de la app no funcionan todavía.** La app está pendiente de moderación y su login devuelve el código 84 (HTTP 404; con `X-ClientId` con guion, 403). Por eso todas las cifras usan la cuota de la cuenta.
-- **Aunque se aprobara, no cambia el veredicto.** Según terceros, una app tiene 150.000 peticiones al día, unas 104 por minuto: 30 veces menos de lo que pide toda la red cada minuto.
+- **La app se aprobó después del análisis (nota del 24/12/2026).** Las cifras de arriba usan la cuota de la cuenta, porque entonces la app estaba pendiente de moderación. Ya funciona, con 250.000 peticiones al día.
+- **La aprobación no cambia el veredicto.** Son unas 173 peticiones por minuto, 18 veces menos de lo que pide toda la red cada minuto. Sí caben más líneas sueltas: entre 9 y 12 con una actualización por minuto.
 - La EMT envía posiciones GTFS-RT de toda la red a Google Maps, pero ese feed no es público.
 - Las condiciones de uso permiten copiar los datos en servidores propios y difundirlos, con la atribución "Powered by EMT de Madrid". No hablan de caché ni de republicar en tiempo real, y la licencia del catálogo es ambigua, así que una instantánea pública parece permitida, pero no está confirmado.
 - **Conclusión:** no hay autobuses en la v1. Más adelante, cualquiera de estas opciones o una mezcla: unas pocas líneas reales, toda la red **estimada** por horario (GTFS estático del CRTM) o pedir a la EMT acceso a su feed cuando haya una versión pública que enseñar.
@@ -103,6 +103,6 @@ Navegador ── Web Worker: decodifica, filtra Madrid, corrige retrasos,
 - **Condiciones del móvil anotadas a medias:** la batería estaba en torno al 60 % según recuerda Carlos, pero no se anotó en cada sesión. En las variantes, la decodificación estaba en marcha (la escena siempre la arranca), pero no se apuntaron sus tiempos. El tiempo hasta el primer tren se midió tras recargar, sin vaciar la caché.
 - **La escena medida no es exactamente la de RF-32:** había unos 31 trenes de media en la zona navegable, no 100, y el área recorrida iba más allá de la M-30. La v1 tendrá que volver a medir con sus trenes reales dentro de la M-30.
 - **El peso descargado de la escena no se ha podido medir:** las teselas de OpenFreeMap no exponen su tamaño a la página.
-- **La cuota de la EMT** es la de la cuenta personal; la de una app aprobada no se ha podido comprobar (login con código 84 mientras está en moderación).
-- **El coste por línea de la EMT sale de solo 2 líneas** (27 y 34). Otras líneas pueden necesitar más o menos paradas, así que las 3.200 peticiones para toda la red son una estimación.
+- **La cuota de la EMT** usada en el veredicto es la de la cuenta personal. La de la app aprobada se comprobó después, el 24/12/2026: 250.000 peticiones al día.
+- **El coste por línea de la EMT sale de solo 2 líneas** (27 y 34), y cambia con la hora: la 27 pedía unas 18 peticiones en el sondeo del 24/12/2026. Otras líneas pueden necesitar más o menos paradas, así que las 3.200 peticiones para toda la red son una estimación.
 - **Las ausencias de trenes** se han medido en un solo día. El patrón (C3/C4, Atocha–Villaverde Bajo) se mantiene de mañana a noche, pero falta verlo en otro día.
