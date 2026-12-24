@@ -1,0 +1,121 @@
+/**
+ * What the visitor is told about the data: the time and age of the positions
+ * feed (RF-25) and at most one notice (RF-26). All instants are Unix seconds
+ * of the server.
+ */
+import type { ServiceStatus } from "./schedule.js";
+
+/** Older than this, the trains stand still in grey. */
+export const LATE_S = 3 * 60;
+/** Older than this, they are not drawn. */
+export const LOST_S = 10 * 60;
+/** Snapshots without any Madrid train, during service hours, before saying so. */
+export const EMPTY_S = 3 * 60;
+
+export type Notice =
+  | { kind: "offline" }
+  | { kind: "feed_lost" }
+  | { kind: "feed_late" }
+  | { kind: "no_service"; next: { at: number; stopId: string } | null }
+  | { kind: "no_trains" }
+  | { kind: "trains_lost"; count: number };
+
+export interface Facts {
+  now: number;
+  /** The visitor's device cannot reach the network. */
+  offline: boolean;
+  /** Time of the last valid positions snapshot; null while there is none. */
+  feedTs: number | null;
+  /** The server has answered, or failed to, and there are no positions. */
+  feedMissing: boolean;
+  /** Null until the schedule is loaded. */
+  service: ServiceStatus | null;
+  /** Since when the snapshots come without Madrid trains, and when the ones on screen go. */
+  gap: { since: number; endsAt: number } | null;
+  /** Trains we stopped following in the last 5 min. */
+  lostTrains: number;
+}
+
+/** The notice to show: the first of the list in RF-26 that applies. */
+export function noticeFor(facts: Facts): Notice | null {
+  const { now, feedTs, service, gap } = facts;
+  if (facts.offline) return { kind: "offline" };
+  if (feedTs === null) return facts.feedMissing ? { kind: "feed_lost" } : null;
+  if (now - feedTs > LOST_S) return { kind: "feed_lost" };
+  if (now - feedTs > LATE_S) return { kind: "feed_late" };
+  if (gap && now >= gap.endsAt) {
+    if (service && !service.inService) return { kind: "no_service", next: service.next };
+    // Counted within service hours: at 5:32 the first train may take a moment to show up.
+    if (service?.inService && now - Math.max(gap.since, service.since) >= EMPTY_S) return { kind: "no_trains" };
+  }
+  return facts.lostTrains > 0 ? { kind: "trains_lost", count: facts.lostTrains } : null;
+}
+
+/** `still` is grey and not moving. */
+export type TrainsLook = "moving" | "still" | "hidden";
+
+/** How the trains are drawn under a notice (RF-26). */
+export function trainsLook(notice: Notice | null, feedAgeS: number | null): TrainsLook {
+  if (notice?.kind === "feed_lost") return "hidden";
+  if (notice?.kind === "offline") return feedAgeS !== null && feedAgeS <= LOST_S ? "still" : "hidden";
+  return notice?.kind === "feed_late" ? "still" : "moving";
+}
+
+const madridTime = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hourCycle: "h23", minute: "2-digit", ...options });
+const WITH_SECONDS = madridTime({ hour: "2-digit", second: "2-digit" });
+const TO_THE_MINUTE = madridTime({ hour: "numeric" });
+
+/** Time in Madrid, for example «10:42:20» (RNF-8). */
+export const clockText = (ts: number): string => WITH_SECONDS.format(ts * 1000);
+
+/** Time in Madrid without seconds, for example «5:32». */
+export const minuteText = (ts: number): string => TO_THE_MINUTE.format(ts * 1000).replace(/^0(?=\d)/, "");
+
+/** «a las 5:32», «a la 1:05». */
+const atTime = (ts: number): string => {
+  const time = minuteText(ts);
+  return `${time.startsWith("1:") ? "a la" : "a las"} ${time}`;
+};
+
+/** «hace 40 s», «hace 4 min», «hace 2 h». */
+export function ageText(ageS: number): string {
+  const seconds = Math.max(0, Math.floor(ageS));
+  if (seconds < 60) return `hace ${seconds} s`;
+  if (seconds < 3600) return `hace ${Math.floor(seconds / 60)} min`;
+  return `hace ${Math.floor(seconds / 3600)} h`;
+}
+
+/** Names as people say them: Renfe writes «Madrid-Atocha Cercanías». */
+export const stationName = (name: string): string => name.replace(/^Madrid[- ]+/, "").replace(/ Cercanías$/, "");
+
+export interface NoticeText {
+  title: string;
+  detail?: string;
+}
+
+export function noticeText(notice: Notice, stations: Record<string, { name: string }>): NoticeText {
+  switch (notice.kind) {
+    case "offline":
+      return { title: "Sin conexión" };
+    case "feed_lost":
+      return { title: "Conexión perdida con Renfe" };
+    case "feed_late":
+      return { title: "Datos con retraso" };
+    case "no_service": {
+      if (!notice.next) return { title: "No hay servicio" };
+      const station = stations[notice.next.stopId];
+      const from = station ? ` de ${stationName(station.name)}` : "";
+      return { title: "No hay servicio", detail: `Según el horario, el primero sale ${atTime(notice.next.at)}${from}` };
+    }
+    case "no_trains":
+      return { title: "No hay trenes en circulación" };
+    case "trains_lost":
+      return {
+        title:
+          notice.count === 1
+            ? "1 tren se ha dejado de seguir por falta de datos"
+            : `${notice.count} trenes se han dejado de seguir por falta de datos`,
+      };
+  }
+}

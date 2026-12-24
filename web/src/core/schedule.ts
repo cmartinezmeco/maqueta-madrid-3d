@@ -47,7 +47,10 @@ export interface ScheduleIndex {
   days: IndexDay[];
 }
 
-export type ServiceStatus = { inService: true } | { inService: false; next: { at: number; stopId: string } | null };
+export type ServiceStatus =
+  /** `since` is the start of the running period. */
+  | { inService: true; since: number }
+  | { inService: false; next: { at: number; stopId: string } | null };
 
 /** How long before a day's first train its schedule is loaded. */
 export const PRELOAD_S = 30 * 60;
@@ -55,7 +58,8 @@ export const PRELOAD_S = 30 * 60;
 /** Service hours: while some Madrid train is scheduled to run (RF-26, case 4). */
 export function serviceStatus(index: ScheduleIndex, nowS: number): ServiceStatus {
   const periods = index.days.flatMap((day) => day.periods);
-  if (periods.some(([start, end]) => start <= nowS && nowS <= end)) return { inService: true };
+  const running = periods.filter(([start, end]) => start <= nowS && nowS <= end).map(([start]) => start);
+  if (running.length > 0) return { inService: true, since: Math.min(...running) };
   const upcoming = periods.filter(([start]) => start > nowS);
   if (upcoming.length === 0) return { inService: false, next: null };
   const [at, , stopId] = upcoming.reduce((a, b) => (b[0] < a[0] ? b : a));

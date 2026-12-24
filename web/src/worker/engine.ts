@@ -1,0 +1,130 @@
+/**
+ * Keeps the trains up to date: asks for a snapshot every 20 s while the page
+ * is in sight, loads the schedule of the day and tells the page what to draw.
+ * All the decisions are in core/live.ts; here are only the requests and timers.
+ */
+import { FleetSender } from "../core/fleetMessage.js";
+import { NEW_VISIT, onFailure, onHide, onOffline, onReading, onTick, statusOf, type Live, type Timetables } from "../core/live.js";
+import { PathBuilder } from "../core/placement.js";
+import type { Reading } from "../core/reading.js";
+import { daysToLoad, serviceStatus, type ScheduleDay } from "../core/schedule.js";
+import { TripBook } from "../core/tracking.js";
+import type { FromWorker } from "./messages.js";
+import { Unreachable, type Source } from "./source.js";
+
+export const POLL_MS = 20_000;
+/** A first failure is checked again soon, to tell a hiccup from a cut. */
+export const RETRY_MS = 5_000;
+const TICK_MS = 1_000;
+
+export class Engine {
+  private live: Live = NEW_VISIT;
+  private tables: Timetables | null = null;
+  private loadedDays = "";
+  private paths: PathBuilder | null = null;
+  private sender: FleetSender | null = null;
+  private visible = false;
+  private polling = false;
+  private nextPoll: ReturnType<typeof setTimeout> | undefined;
+  private ticker: ReturnType<typeof setInterval> | undefined;
+  /** Whether the past of a simulation has been played. */
+  private replayed = false;
+  private lastStatus = "";
+  private lastFleet: Live["fleet"] | null = null;
+
+  constructor(
+    private readonly source: Source,
+    private readonly post: (message: FromWorker) => void,
+  ) {}
+
+  setVisible(visible: boolean): void {
+    if (visible === this.visible) return;
+    this.visible = visible;
+    clearTimeout(this.nextPoll);
+    clearInterval(this.ticker);
+    if (visible) {
+      this.ticker = setInterval(() => this.change(onTick(this.live, this.tables, Date.now())), TICK_MS);
+      void this.poll();
+    } else {
+      this.change(onHide(this.live, Date.now()));
+    }
+  }
+
+  /** What the device says about its network. */
+  setOnline(online: boolean): void {
+    if (!this.visible) return;
+    if (online) void this.poll();
+    else this.change(onOffline(this.live, this.tables, Date.now()));
+  }
+
+  private async poll(): Promise<void> {
+    clearTimeout(this.nextPoll);
+    if (this.polling) return; // it sets the next one when it ends
+    this.polling = true;
+    const sentAtMs = Date.now();
+    try {
+      const [reading] = await Promise.all([this.source.snapshot(), this.loadTracks()]);
+      const receivedAtMs = Date.now();
+      // While the page is hidden nothing is applied: coming back asks again.
+      if (this.visible) await this.apply(reading, { sentAtMs, receivedAtMs });
+    } catch (error) {
+      if (!(error instanceof Unreachable)) console.warn("snapshot:", error);
+      this.change(onFailure(this.live, error instanceof Unreachable ? "unreachable" : "unusable", this.tables, Date.now()));
+    }
+    this.polling = false;
+    if (!this.visible) return;
+    const wait = this.live.failed === 1 ? RETRY_MS : POLL_MS - (Date.now() - sentAtMs);
+    this.nextPoll = setTimeout(() => void this.poll(), Math.max(0, wait));
+  }
+
+  private async apply(reading: Reading, times: { sentAtMs: number; receivedAtMs: number }): Promise<void> {
+    const now = reading.serverTimeMs / 1000;
+    try {
+      await this.loadSchedule(now);
+    } catch (error) {
+      // The days already loaded still serve; if there are none, it is tried again with the next snapshot.
+      console.warn("schedule:", error);
+    }
+    if (!this.replayed && this.tables) {
+      this.replayed = true;
+      for (const past of this.source.past?.() ?? []) {
+        const at = times.receivedAtMs - (reading.serverTimeMs - past.serverTimeMs);
+        this.live = onReading(this.live, past, { sentAtMs: at, receivedAtMs: at }, this.tables);
+      }
+    }
+    if (this.visible) this.change(onReading(this.live, reading, times, this.tables));
+  }
+
+  private async loadTracks(): Promise<void> {
+    if (this.paths) return;
+    const [tracks, outline, stations] = await Promise.all([this.source.tracks(), this.source.outline(), this.source.stations()]);
+    this.paths = new PathBuilder(tracks, outline);
+    this.sender = new FleetSender(tracks);
+    this.post({ type: "tracks", tracks, stations });
+  }
+
+  /** The days in service now, loaded again when another one begins. */
+  private async loadSchedule(now: number): Promise<void> {
+    if (this.tables && this.daysWanted(now) === this.loadedDays) return;
+    const index = await this.source.scheduleIndex();
+    const dates = daysToLoad(index, now);
+    const days: ScheduleDay[] = await Promise.all(dates.map((date) => this.source.scheduleDay(date)));
+    this.daysWanted = (at) => daysToLoad(index, at).join();
+    this.loadedDays = dates.join();
+    this.tables = { book: new TripBook(days, this.paths!), serviceAt: (at) => serviceStatus(index, at) };
+  }
+  private daysWanted: (now: number) => string = () => "";
+
+  /** Take the new state and tell the page what is different in it. */
+  private change(live: Live): void {
+    this.live = live;
+    const { notice, look } = statusOf(live, this.tables, Date.now());
+    const status = { offsetMs: live.clock?.offsetMs ?? null, feedTs: live.feedTs, notice, look, stillAt: live.stillAt };
+    const text = JSON.stringify(status);
+    const moved = live.fleet !== this.lastFleet && this.sender;
+    if (!moved && text === this.lastStatus) return;
+    this.lastStatus = text;
+    this.lastFleet = live.fleet;
+    this.post({ type: "state", ...status, ...(moved ? { fleet: this.sender!.pack(live.fleet) } : {}) });
+  }
+}

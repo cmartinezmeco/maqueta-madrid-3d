@@ -334,6 +334,21 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
   return { ts, trains, gap: null, lost };
 }
 
+/**
+ * The trains after standing still since `stillAt` (null if they were not even
+ * drawn): the ones that are now somewhere else, or were not in sight, appear
+ * where they are with a fade instead of jumping there (RF-17, RF-28).
+ */
+export function showAgain(before: Fleet, stillAt: number | null, after: Fleet, now: number): Fleet {
+  const trains = new Map<string, Train>();
+  for (const [id, train] of after.trains) {
+    const old = stillAt === null ? undefined : before.trains.get(id);
+    const inPlace = old && drawTrain(before, old, stillAt!) && Math.abs(drawnAt(old, stillAt!) - drawnAt(train, now)) <= 1;
+    trains.set(id, inPlace ? train : { ...train, shownAt: now });
+  }
+  return { ...after, trains };
+}
+
 export interface DrawnTrain extends TrackPoint {
   id: string;
   line: string;

@@ -12,12 +12,14 @@ const files = import.meta.glob<string>("../../../test/fixtures/renfe/*.pb", {
   eager: true,
 });
 
-export function decodeFixture(name: string) {
+export function fixtureBytes(name: string): Uint8Array {
   const file = Object.entries(files).find(([path]) => path.endsWith(`/${name}`));
   if (!file) throw new Error(`no fixture ${name}`);
   const base64 = file[1].slice(file[1].indexOf(",") + 1);
-  return G.transit_realtime.FeedMessage.decode(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 }
+
+export const decodeFixture = (name: string) => G.transit_realtime.FeedMessage.decode(fixtureBytes(name));
 
 interface WindowFile {
   schedule: ScheduleDay;

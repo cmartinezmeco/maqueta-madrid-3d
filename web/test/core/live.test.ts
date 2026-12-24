@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { NEW_VISIT, onFailure, onHide, onOffline, onReading, onTick, statusOf, type Live, type Timetables } from "../../src/core/live.js";
+import { PathBuilder } from "../../src/core/placement.js";
+import { drawFleet, TripBook } from "../../src/core/tracking.js";
+import { day, north, squareOutline, straightRoute, trip } from "../support/tracks.js";
+
+const BASE = 1_794_178_800;
+const T = BASE + 14 * 3600;
+const at = (minutes: number) => 14 * 3600 + minutes * 60;
+const LINE: [string, number][] = [["A", 0], ["B", 3000], ["C", 6000], ["D", 9000], ["E", 12_000]];
+const paths = new PathBuilder({ routes: { c1: straightRoute("C1", LINE) } }, squareOutline(-1000, 20_000));
+const tables: Timetables = {
+  book: new TripBook([day(BASE, [trip("10T", "C1", [["A", at(0)], ["B", at(5)], ["C", at(10)], ["D", at(15)], ["E", at(20)]])])], paths),
+  serviceAt: () => ({ inService: true, since: BASE }),
+};
+
+/** The device runs 100 s late, to be sure that only the server's time counts. */
+const device = (s: number) => (T + s - 100) * 1000;
+const metres = (m: number) => ({
+  tripId: "10T", position: north(m), status: "IN_TRANSIT_TO" as const, stopId: LINE.filter(([, at]) => at <= m).pop()![0],
+});
+/** The answer at second `s`, with the train at `m` in a feed `age` seconds old. */
+const answer = (live: Live, s: number, m: number, age = 20) =>
+  onReading(live, { serverTimeMs: (T + s) * 1000, positions: { ts: T + s - age, vehicles: [metres(m)] }, trips: null },
+    { sentAtMs: device(s), receivedAtMs: device(s) }, tables);
+const status = (live: Live, s: number) => statusOf(live, tables, device(s));
+/** Where the page draws the train at second `s`: metres from A, or null. */
+const drawn = (live: Live, s: number) => {
+  const [train] = drawFleet(live.fleet, live.stillAt === null ? T + s : Math.min(T + s, live.stillAt));
+  return train ? { m: Math.round((train.lat - 40.4) * 111_320), opacity: train.opacity } : null;
+};
+
+/** A train moving at 10 m/s, at 1000 m when the visit starts. */
+const visit = () => [20, 40, 60].reduce((live, s) => answer(live, s, 1000 + s * 10), answer(NEW_VISIT, 0, 1000));
+
+describe("a normal visit", () => {
+  it("moves the train and shows no notice", () => {
+    const live = visit();
+    expect(status(live, 70)).toEqual({ notice: null, look: "moving" });
+    expect(drawn(live, 70)!.m).toBeGreaterThan(drawn(live, 62)!.m);
+  });
+
+  it("says nothing while the first answer is on its way", () => {
+    expect(statusOf(NEW_VISIT, null, 0).notice).toBeNull();
+    expect(statusOf(onFailure(NEW_VISIT, "unreachable", null, 0), null, 0).notice).toBeNull();
+    expect(statusOf(onFailure(onFailure(NEW_VISIT, "unreachable", null, 0), "unreachable", null, 0), null, 0).notice).toEqual({ kind: "offline" });
+  });
+});
+
+describe("without connection", () => {
+  const cut = () => onFailure(onFailure(visit(), "unreachable", tables, device(80)), "unreachable", tables, device(85));
+
+  it("needs two failures in a row, and an answer in between starts again", () => {
+    const once = onFailure(visit(), "unreachable", tables, device(80));
+    expect(status(once, 80).notice).toBeNull();
+    expect(status(onFailure(answer(once, 85, 1850), "unreachable", tables, device(105)), 105).notice).toBeNull();
+    expect(status(cut(), 85)).toEqual({ notice: { kind: "offline" }, look: "still" });
+  });
+
+  it("believes the device at once when it says it has no network", () => {
+    expect(status(onOffline(visit(), tables, device(62)), 62).notice).toEqual({ kind: "offline" });
+  });
+
+  it("stops the trains, and stops drawing them once the data are over 10 min old", () => {
+    const live = cut();
+    expect(drawn(live, 200)).toEqual(drawn(live, 90));
+    expect(status(onTick(live, tables, device(640)), 640).look).toBe("still");
+    expect(status(onTick(live, tables, device(641)), 641)).toEqual({ notice: { kind: "offline" }, look: "hidden" });
+  });
+
+  it("puts the train straight in its place when the connection is back", () => {
+    const live = answer(cut(), 200, 3000);
+    expect(status(live, 200)).toEqual({ notice: null, look: "moving" });
+    expect(drawn(live, 200)).toBeNull(); // appears with a fade
+    expect(drawn(live, 200.5)!.opacity).toBeCloseTo(0.5);
+    expect(drawn(live, 201)).toEqual({ m: 3000, opacity: 1 });
+  });
+
+  it("also with the same snapshot as before, after a short cut", () => {
+    const before = visit();
+    const live = onReading(onOffline(before, tables, device(61)), { serverTimeMs: (T + 75) * 1000, positions: { ts: T + 40, vehicles: [metres(1600)] }, trips: null },
+      { sentAtMs: device(75), receivedAtMs: device(75) }, tables);
+    expect(drawn(live, 75)).toBeNull();
+    expect(drawn(live, 77)).toEqual(drawn(before, 77));
+  });
+});
+
+describe("with late data", () => {
+  it("stops the trains in grey when the feed is over 3 min old, not before", () => {
+    const live = visit(); // the last feed is from second 40
+    expect(onTick(live, tables, device(220))).toBe(live);
+    const still = onTick(live, tables, device(221));
+    expect(status(still, 221)).toEqual({ notice: { kind: "feed_late" }, look: "still" });
+    expect(drawn(still, 400)!.m).toBe(drawn(live, 221)!.m);
+  });
+
+  it("does not move them while the new data are late too, but gives their time", () => {
+    const still = onTick(visit(), tables, device(221));
+    const live = answer(still, 300, 3500, 200);
+    expect(status(live, 300).notice).toEqual({ kind: "feed_late" });
+    expect(live.feedTs).toBe(T + 100);
+    expect(drawn(live, 310)).toEqual(drawn(still, 310));
+    expect(drawn(answer(live, 320, 4000), 322)).toEqual({ m: 4000, opacity: 1 });
+  });
+
+  it("draws the trains, still and complete, when the visit starts with late data", () => {
+    const live = answer(NEW_VISIT, 0, 1000, 300);
+    expect(status(live, 0).look).toBe("still");
+    expect(drawn(live, 60)).toEqual({ m: 1000, opacity: 1 });
+  });
+
+  it("does not draw them with a lost feed, and brings them back in grey if it is only late again", () => {
+    const lost = onTick(visit(), tables, device(700));
+    expect(status(lost, 700)).toEqual({ notice: { kind: "feed_lost" }, look: "hidden" });
+    const late = answer(lost, 720, 5000, 300);
+    expect(status(late, 720).look).toBe("still");
+    expect(drawn(late, 730)).toEqual({ m: 5000, opacity: 1 });
+  });
+
+  it("does not blame the connection when the server answers with errors", () => {
+    const live = onFailure(onFailure(visit(), "unusable", tables, device(80)), "unusable", tables, device(85));
+    expect(status(live, 85).notice).toBeNull(); // the data are still fresh
+    expect(status(onTick(live, tables, device(230)), 230).notice).toEqual({ kind: "feed_late" });
+  });
+});
+
+describe("in the background", () => {
+  it("shows no old notice on coming back, and puts the train in its place", () => {
+    const hidden = onHide(visit(), device(65));
+    expect(status(hidden, 2000)).toEqual({ notice: null, look: "moving" });
+    expect(drawn(hidden, 2000)).toEqual(drawn(hidden, 65));
+    const back = answer(hidden, 400, 5000);
+    expect(back.away).toBe(false);
+    expect(drawn(back, 402)).toEqual({ m: 5000, opacity: 1 });
+  });
+
+  it("tells of the lost connection if there is none on coming back", () => {
+    const hidden = onHide(visit(), device(65));
+    const once = onFailure(hidden, "unreachable", tables, device(300));
+    expect(status(once, 300).notice).toBeNull();
+    expect(status(onFailure(once, "unreachable", tables, device(305)), 305)).toEqual({ notice: { kind: "offline" }, look: "still" });
+  });
+});
+
+it("without the schedule keeps the time of the feed and draws nothing", () => {
+  const live = onReading(NEW_VISIT, { serverTimeMs: T * 1000, positions: { ts: T - 20, vehicles: [metres(1000)] }, trips: null },
+    { sentAtMs: device(0), receivedAtMs: device(0) }, null);
+  expect(live.feedTs).toBe(T - 20);
+  expect(live.fleet.ts).toBeNull(); // the same snapshot can still be used once it is loaded
+});

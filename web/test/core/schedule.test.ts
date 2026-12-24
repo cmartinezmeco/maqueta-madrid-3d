@@ -87,11 +87,11 @@ const INDEX: ScheduleIndex = {
 
 describe("serviceStatus", () => {
   it("is in service between the first train and the last arrival", () => {
-    expect(serviceStatus(INDEX, utc(2026, 11, 12, 11))).toEqual({ inService: true });
+    expect(serviceStatus(INDEX, utc(2026, 11, 12, 11))).toEqual({ inService: true, since: BASE_12 + hms(4, 55) });
   });
 
   it("is still in service after midnight while yesterday's last trains run", () => {
-    expect(serviceStatus(INDEX, utc(2026, 11, 11, 23, 30))).toEqual({ inService: true }); // 00:30 in Madrid
+    expect(serviceStatus(INDEX, utc(2026, 11, 11, 23, 30))).toEqual({ inService: true, since: BASE_11 + hms(5, 30) }); // 00:30 in Madrid
   });
 
   it("gives the next first train and its station outside service hours", () => {
@@ -102,7 +102,7 @@ describe("serviceStatus", () => {
   });
 
   it("counts night trains listed on the next day, and the gap after them as no service", () => {
-    expect(serviceStatus(INDEX, utc(2026, 11, 11, 23, 50))).toEqual({ inService: true }); // 00:50, both days running
+    expect(serviceStatus(INDEX, utc(2026, 11, 11, 23, 50))).toEqual({ inService: true, since: BASE_11 + hms(5, 30) }); // 00:50, both days running
     expect(serviceStatus(INDEX, utc(2026, 11, 12, 0, 30)).inService).toBe(false); // 01:30
   });
 
