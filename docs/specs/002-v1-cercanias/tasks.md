@@ -86,7 +86,7 @@ La función `card`, la ficha al tocar, el resumen al pasar el cursor, la elecci�
 
 ## 10. Medidas y cierre
 
-Rendimiento y carga en el Vivo Y28, navegadores, 24 h de ingesta, frescura y uso real frente al previsto. Se actualiza `viability.md` (D1 en vez de R2) y el reviewer valida la versión RF por RF.
+Rendimiento y carga en el Vivo Y28, navegadores, 24 h de ingesta, frescura y uso real frente al previsto. El reviewer valida la versión RF por RF.
 
 - **RF:** RNF-1–RNF-4, RNF-9 y los criterios de finalización.
 - **Hecho cuando:** RNF-2 y RNF-3 están medidos y apuntados en `docs/performance.md`; el resumen de 24 h cumple los criterios; RNF-4 está comprobado; el uso real está comparado con el plan; la revisión de QA no deja nada pendiente. El push y la publicación los hace Carlos.

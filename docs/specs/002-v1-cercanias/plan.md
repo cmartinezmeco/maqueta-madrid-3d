@@ -152,4 +152,4 @@ Si se pasa del límite de peticiones del Worker «web», el visitante no recibe 
 
 ## Cambio respecto a la viabilidad
 
-La arquitectura de [viability.md](../../viability.md) preveía R2. Se cambia por D1 porque R2 exige tarjeta. Al cerrar la spec 001 se actualizará viability.md para que lo diga.
+La arquitectura de [viability.md](../../viability.md) preveía R2. Se cambia por D1 porque R2 exige tarjeta. viability.md lo recoge en una nota, junto con los demás cambios.

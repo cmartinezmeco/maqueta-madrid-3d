@@ -9,7 +9,7 @@ La [spec 001](../001-viabilidad/spec.md) indica que la idea es viable sin coste:
 - La ingesta cabe en un plan gratuito si guarda los feeds sin decodificarlos.
 - Un móvil de gama de entrada a media (el Vivo Y28 de Carlos) mueve la escena si se limita la resolución.
 
-Las conclusiones y la arquitectura están en [docs/viability.md](../../viability.md). Sus cifras de Renfe son aún provisionales: falta la punta de la mañana, que se capturará el 13/11/2026. Si cambian de forma relevante, esta spec se revisará.
+Las conclusiones y la arquitectura están en [docs/viability.md](../../viability.md). Sus cifras de Renfe son aún provisionales: falta la punta de la mañana, que no se llegó a capturar el 13/11/2026 como estaba previsto y sigue pendiente. Si cambian de forma relevante, esta spec se revisará.
 
 La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M-30 por la que circulan los trenes de Cercanías en tiempo real**. Debe:
 - Verse como una maqueta física, con el estilo de [docs/design.md](../../design.md).

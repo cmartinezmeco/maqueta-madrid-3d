@@ -1,6 +1,6 @@
 # Viabilidad de la maqueta (spec 001)
 
-> **Borrador provisional (10/11/2026).** Las cifras de Renfe salen del lunes 09/11/2026, de 09:24 a medianoche: 14,6 h de servicio, con la punta de la tarde. El martes 10/11 se capturó, pero queda fuera de las cifras porque hubo huelga de maquinistas (ver «Días de huelga»). Falta la punta de la mañana, que se capturará el viernes 13/11/2026. Todas las cifras se reproducen con [notebooks/001-viability.ipynb](../notebooks/001-viability.ipynb).
+> **Borrador provisional (10/11/2026).** Las cifras de Renfe salen del lunes 09/11/2026, de 09:24 a medianoche: 14,6 h de servicio, con la punta de la tarde. El martes 10/11 se capturó, pero queda fuera de las cifras porque hubo huelga de maquinistas (ver «Días de huelga»). Falta la punta de la mañana: estaba prevista para el viernes 13/11/2026, pero no se llegó a capturar y sigue pendiente (nota del 24/12/2026). Todas las cifras se reproducen con [notebooks/001-viability.ipynb](../notebooks/001-viability.ipynb).
 
 Este documento responde a tres preguntas antes de empezar la v1: si el feed de Renfe cabe en la ingesta gratuita y es fiable, si la EMT da posiciones de autobuses, y si una escena 3D con edificios y trenes va fluida en un móvil de gama de entrada a media. Detalle de cada pregunta en la [spec](specs/001-viabilidad/spec.md).
 
@@ -96,7 +96,7 @@ Navegador ── Web Worker: decodifica, filtra Madrid, corrige retrasos,
 
 ## Limitaciones de este análisis
 
-- **Captura provisional:** un lunes de 09:24 a medianoche (14,6 h de servicio, con la punta de la tarde). Falta la punta de la mañana: la del martes 10/11 no sirve por la huelga, y el 11 (huelga general) y el 12 (paros de 6:20 a 9:20) tampoco, así que se repite el viernes 13/11/2026.
+- **Captura provisional:** un lunes de 09:24 a medianoche (14,6 h de servicio, con la punta de la tarde). Falta la punta de la mañana: la del martes 10/11 no sirve por la huelga, y el 11 (huelga general) y el 12 (paros de 6:20 a 9:20) tampoco. Se iba a repetir el viernes 13/11/2026, pero no se hizo. Sigue pendiente, para un laborable sin huelga ni vacaciones.
 - **La madrugada capturada es la del día de huelga.** Fuera del horario de servicio el feed es solo una cabecera, sin trenes. Es lo esperable, pero con huelga no se puede saber cómo terminan y empiezan normalmente los últimos y primeros trenes.
 - **La CPU se ha medido en un portátil** (i7-13620H), no en Cloudflare, con tiempo de reloj como cota superior y solo 15 arranques en frío. Se aplica un margen ×2.
 - **Las medidas del móvil se hicieron a mano**, recorriendo zonas distintas en cada sesión, y la comparación entre resoluciones no está del todo controlada. En la v1 se usará un recorrido de cámara automático y fijo.
