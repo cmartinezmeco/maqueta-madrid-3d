@@ -61,6 +61,12 @@ Detalle en [docs/performance.md](performance.md).
 
 ## Arquitectura de la v1
 
+> **Qué cambió después (nota del 24/12/2026).** Esta sección se queda como se escribió antes de empezar la v1. Al diseñarla y desplegarla cambiaron cuatro cosas, explicadas en el [plan de la spec 002](specs/002-v1-cercanias/plan.md):
+> - **D1 en vez de R2.** R2 exige una tarjeta y no tiene tope de gasto; D1 da error al pasar del límite, pero no cobra. Los visitantes leen la instantánea a través del Worker de la web (decisiones D2 y D4).
+> - **Tres Workers de ingesta en vez de uno.** Cada uno hace una descarga por minuto, en un segundo distinto (:02, :22 y :42), y así los datos se renuevan cada 20 s. Con las tres descargas en una sola ejecución se pasaba de los 10 ms de CPU (decisión D1). Medido ya en Cloudflare: ~6 ms de mediana.
+> - **Teselas propias en vez de OpenFreeMap.** El mapa y los edificios se generan con tippecanoe, recortados a la M-30, y se sirven desde la propia web (decisión D5).
+> - **Recorridos encajados en las vías de OpenStreetMap.** Sus relaciones de ruta están incompletas, así que cada trazado de Renfe se ajusta sobre el grafo de vías (decisión D6).
+
 ```
 Renfe GTFS-RT ──► Worker programado (cada minuto, plan gratuito)
                     · descarga los 3 feeds
