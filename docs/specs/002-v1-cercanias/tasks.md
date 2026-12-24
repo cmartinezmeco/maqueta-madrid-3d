@@ -75,6 +75,7 @@ Las funciones puras `madrid`, `delays`, `placement`, `motion` y `tracking`, sin 
   - **El 0,4 % de las posiciones contradice su propio mensaje**, a veces por kilómetros. Se ignoran.
   - **Retrasos imposibles:** corregido el día, un retraso de más de 4 h se da por no comunicado (una C8a del 09/11 traía −43.980 s).
   - **Trenes cancelados:** Renfe nunca les da posición. Si un tren desaparece y su viaje figura como cancelado, se desvanece en vez de avanzarlo. Si Renfe se salta sus últimas paradas, llega en la última que sí hace.
+  - **Para la tarea 8:** quien pida las instantáneas tiene que avisar a `applySnapshot` (`resume`) al volver de segundo plano y siempre que se haya mostrado un aviso de los casos 1 a 3 de RF-26. Por sí solo únicamente detecta los cortes de más de 3 min entre instantáneas.
   - **Pendiente para la tarea 8:** con la duración que pide RF-11, el 18 % de los movimientos dentro de la M-30 va a más de 216 km/h, porque Renfe adelanta el tren a la estación siguiente. Repartir cada movimiento a un máximo de 120 km/h, sin pasar de 60 s, lo bajaría al 2 %. Cambia RF-11, así que se decide con Carlos al ver los trenes en el móvil.
 
 ## 8. Trenes en la maqueta

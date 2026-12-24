@@ -70,6 +70,9 @@ export function motionOpacity(motion: Motion, t: number): number {
   return clamp01(Math.abs(t - jumpTime(motion)) / (FADE_S / 2));
 }
 
+/** Whether a held train has already changed place. */
+export const hasJumped = (motion: Motion, t: number): boolean => t >= jumpTime(motion);
+
 /**
  * The motion towards a new real position, from wherever the train is drawn.
  * `sinceChange` is the time between its last two changes of coordinates, so

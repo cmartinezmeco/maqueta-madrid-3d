@@ -13,6 +13,7 @@ import type { Vehicle } from "./madrid.js";
 import {
   FADE_S,
   followTimetable,
+  hasJumped,
   motionOpacity,
   moveTo,
   positionAt,
@@ -89,6 +90,10 @@ export interface Train {
   changedAt: number;
   seenAt: number;
   missed: number;
+  /** Feed time since when its positions are impossible, while they are. */
+  impossibleSince: number | null;
+  /** After a cut: the next time we know where it is, it goes there at once. */
+  relocate: boolean;
   /** Last known status of the trip, and the feed time of its last delay. */
   trip: TripStatus;
   delayAt: number | null;
@@ -168,6 +173,7 @@ function placeDirectly(train: Train, m: number, now: number) {
   if (Math.abs(drawnAt(train, now) - m) > 1) train.shownAt = now;
   train.motion = rest(m, now);
   train.before = null;
+  train.relocate = false;
 }
 
 /** Take the new status of a trip, keeping the last known delay. True if anything changed. */
@@ -194,16 +200,23 @@ function estimate(train: Train, now: number, since: number, atOnce: boolean) {
   if (atOnce) {
     train.before = null;
     train.shownAt = now;
+    train.relocate = false;
   }
+  settleEnd(train, now, atOnce);
+}
+
+/** How an estimated train will end, with what is known now. */
+function settleEnd(train: Train, now: number, atOnce = false) {
   const arrival = train.trip.canceled || lastStop(train) === 0 ? now : expectedArrivalOf(train);
-  const limit = since + MAX_ESTIMATED_S;
+  const limit = train.estimatedSince! + MAX_ESTIMATED_S;
   // If it had already arrived when we noticed, it fades out now.
   train.end = arrival <= limit ? { at: atOnce ? arrival : Math.max(now, arrival), reason: "arrived" } : { at: limit, reason: "lost" };
 }
 
 /** Whether the train went away unfollowed inside the model, the only ones a visitor misses. */
-const wentMissing = (train: Train, now: number): boolean =>
-  train.end?.reason === "lost" && train.end.at <= now && isInModel(train.info.path, drawnAt(train, train.end.at));
+const wentMissing = (fleet: Fleet, train: Train, now: number): boolean =>
+  train.end?.reason === "lost" &&
+  train.end.at <= Math.min(now, fleet.gap?.endsAt ?? Infinity) && isInModel(train.info.path, drawnAt(train, train.end.at));
 
 /** Apply a snapshot of the positions feed. Older or repeated ones change nothing. */
 export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Context): Fleet {
@@ -218,11 +231,10 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
   const fresh = pause > FORGET_S || gone;
   const lost = previous.lost.filter((at) => at > now - LOST_COUNT_S);
   const trains = new Map<string, Train>();
-  if (!fresh) {
-    for (const [id, train] of previous.trains) {
-      if (!train.end || now < train.end.at + FADE_S) trains.set(id, { ...train });
-      else if (wentMissing(train, now)) lost.push(train.end.at);
-    }
+  for (const [id, train] of previous.trains) {
+    if (!fresh && (!train.end || now < train.end.at + FADE_S)) {
+      trains.set(id, { ...train, relocate: train.relocate || resume !== undefined });
+    } else if (wentMissing(previous, train, now)) lost.push(train.end!.at);
   }
 
   if (vehicles.length === 0) {
@@ -246,6 +258,7 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
 
     if (!train || train.end?.reason === "off_tracks" || (train.end && now >= train.end.at)) {
       if (!placed.ok || offTracks) continue;
+      if (train && wentMissing(previous, train, now)) lost.push(train.end!.at);
       trains.set(tripId, {
         id: tripId,
         info,
@@ -259,6 +272,8 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
         changedAt: ts,
         seenAt: ts,
         missed: 0,
+        impossibleSince: null,
+        relocate: false,
         trip: status ?? UNKNOWN_TRIP,
         delayAt: status && status.delayS !== null ? ts : null,
         end: null,
@@ -269,11 +284,17 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
     train.seenAt = ts;
     train.missed = 0;
     if (status) updateTrip(train, status, ts);
-    // An impossible position is ignored: the train goes on as it was.
     if (!placed.ok) {
-      train.atStation = false;
+      // An impossible position is ignored: the train goes on as it was. If it
+      // was estimated it stays so, but it is in the feed: it is not being lost.
+      train.impossibleSince ??= ts;
+      if (train.estimatedSince !== null) {
+        train.estimatedSince = now;
+        settleEnd(train, now);
+      }
       continue;
     }
+    train.impossibleSince = null;
     if (offTracks) {
       train.end = { at: now, reason: "off_tracks" };
       continue;
@@ -289,7 +310,7 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
       train.changedAt = ts;
     }
     train.realM = placed.m;
-    if (resume) placeDirectly(train, placed.m, now);
+    if (train.relocate) placeDirectly(train, placed.m, now);
     else if (changed || back) setMotion(train, moveTo(train.motion, now, placed.m, sinceChange), now);
   }
 
@@ -304,10 +325,10 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
         : train.missed + 1;
     if (train.missed < MISSED_SNAPSHOTS) continue;
     if (train.estimatedSince !== null) {
-      if (changed || resume) estimate(train, now, train.estimatedSince, !!resume);
+      if (changed || train.relocate) estimate(train, now, train.estimatedSince, train.relocate);
     } else {
       const since = resume === "background" ? train.seenAt + MISSED_SNAPSHOTS * SNAPSHOT_EVERY_S : now;
-      estimate(train, now, since, !!resume);
+      estimate(train, now, since, train.relocate);
     }
   }
   return { ts, trains, gap: null, lost };
@@ -346,6 +367,8 @@ export function drawTrain(fleet: Fleet, train: Train, t: number): DrawnTrain | n
     train.end ? fadeOut(train.end.at, t) : 1,
     fleet.gap ? fadeOut(fleet.gap.endsAt, t) : 1,
     motionOpacity(train.motion, t),
+    // A change of place that was under way when the last position came.
+    train.before && hasJumped(train.before.motion, train.before.until) ? motionOpacity(train.before.motion, t) : 1,
     // Fading in just after the edge and out just before it, it is never drawn off the table.
     shareInside(train, t - FADE_S, t),
     shareInside(train, t, t + FADE_S),
@@ -360,7 +383,7 @@ export function drawFleet(fleet: Fleet, t: number): DrawnTrain[] {
 
 /** Trains we stopped following inside the model in the last 5 min (RF-26, case 6). */
 export function lostCount(fleet: Fleet, now: number): number {
-  const recent = [...fleet.trains.values()].filter((train) => wentMissing(train, now)).map((train) => train.end!.at);
+  const recent = [...fleet.trains.values()].filter((train) => wentMissing(fleet, train, now)).map((train) => train.end!.at);
   return [...fleet.lost, ...recent].filter((at) => at > now - LOST_COUNT_S).length;
 }
 
@@ -369,4 +392,6 @@ export const positionAge = (train: Train, now: number): number => now - train.ch
 
 /** A real train whose position has not been renewed for over 3 min, unless it is stopped at a station. */
 export const isDoubtful = (train: Train, now: number): boolean =>
-  train.estimatedSince === null && !train.atStation && positionAge(train, now) > DOUBTFUL_S;
+  train.estimatedSince === null &&
+  ((!train.atStation && positionAge(train, now) > DOUBTFUL_S) ||
+    (train.impossibleSince !== null && now - train.impossibleSince > DOUBTFUL_S));

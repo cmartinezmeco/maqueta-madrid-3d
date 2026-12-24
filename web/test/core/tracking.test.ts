@@ -100,6 +100,8 @@ describe("real trains", () => {
     expect(draw(fleet, 200.25)!.opacity).toBeCloseTo(0.5);
     expect(metres(fleet, 202)).toBe(3000);
     expect(draw(fleet, 202)!.opacity).toBe(1);
+    // A new position in the middle of the fade does not cut it short.
+    expect(draw(send(fleet, 200.6, [train(3300)]), 200.6)!.opacity).toBeCloseTo(0.2);
   });
 
   it("ignore an impossible position, even if it is the first one", () => {
@@ -124,6 +126,16 @@ describe("real trains", () => {
 });
 
 describe("frozen coordinates", () => {
+  it("are doubtful after 3 min of impossible positions, but not at the first one", () => {
+    const impossible: Vehicle = { ...train(3400), position: north(11_000) };
+    let fleet = repeat(EMPTY_FLEET, 0, 400, [{ ...train(3000), status: "STOPPED_AT" }]);
+    fleet = send(fleet, 420, [impossible]);
+    expect(isDoubtful(fleet.trains.get("10T")!, T + 430)).toBe(false);
+    fleet = repeat(fleet, 440, 620, [impossible]);
+    expect(isDoubtful(fleet.trains.get("10T")!, T + 621)).toBe(true);
+    expect(isDoubtful(send(fleet, 640, [train(3500)]).trains.get("10T")!, T + 641)).toBe(false);
+  });
+
   it("are doubtful after 3 min, unless the train is stopped at a station", () => {
     let fleet = repeat(EMPTY_FLEET, 0, 180, [train(4000)]);
     expect(isDoubtful(fleet.trains.get("10T")!, T + 180)).toBe(false);
@@ -211,6 +223,21 @@ describe("a train that disappears (RF-13 to RF-15)", () => {
     expect(metres(back, 1620.5, "10S")).toBe(8000);
   });
 
+  it("is still followed while it is in the feed, even without a usable position", () => {
+    let fleet = repeat(send(EMPTY_FLEET, 660, [train(3300, "10S"), other]), 680, 740, [other]);
+    fleet = repeat(fleet, 760, 1500, [{ ...train(3300, "10S"), position: null }, other]);
+    expect(draw(fleet, 1500, "10S")).toMatchObject({ estimated: true, opacity: 1 });
+    expect(lostCount(fleet, T + 1500)).toBe(0);
+  });
+
+  it("stays in the count if it comes back at that moment, or if Madrid disappears", () => {
+    const fleet = repeat(send(EMPTY_FLEET, 660, [train(3300, "10S"), other]), 680, 1300, [other]);
+    const back = send(fleet, 1320, [train(8000, "10S"), other]);
+    expect(lostCount(back, T + 1330)).toBe(1);
+    const gap = repeat(send(fleet, 1301, []), 1320, 1500, []);
+    expect(lostCount(gap, T + 1500)).toBe(1);
+  });
+
   it("is not counted if it was off the table when we stopped following it", () => {
     const parked = send(EMPTY_FLEET, 0, [{ ...train(0, "10S"), status: "STOPPED_AT" }, other], { trips: new Map([["10S", status(3000)]]) });
     const fleet = repeat(parked, 20, 700, [other]);
@@ -281,6 +308,25 @@ describe("coming back (RF-28, RF-38)", () => {
     expect(metres(fleet, 440.5)).toBeCloseTo(7342, -1);
     const arrived = send(seen, 780, [other], { resume: "background" });
     expect(draw(arrived, 780)).toBeNull();
+  });
+
+  it("also puts at once a train that is missing, or cannot be placed, in the first snapshot", () => {
+    const impossible: Vehicle = { ...train(3400), position: north(11_000) };
+    for (const resume of ["cut", "background"] as const) {
+      for (const first of [[], [impossible, other], ...(resume === "cut" ? [[other]] : [])]) {
+        let fleet = send(seen, 500, first, { resume });
+        fleet = send(fleet, 520, [train(8900), other]);
+        expect(metres(fleet, 520.5)).toBe(8900);
+        expect(draw(fleet, 520.5)!.opacity).toBeCloseTo(0.5);
+      }
+    }
+  });
+
+  it("puts a train that stays missing after a cut straight in its estimated place", () => {
+    const fleet = repeat(send(seen, 500, [other], { resume: "cut" }), 520, 540, [other]);
+    expect(draw(fleet, 540.5)).toMatchObject({ estimated: true });
+    expect(metres(fleet, 540.5)).toBeCloseTo(9008, -1);
+    expect(draw(fleet, 540.5)!.opacity).toBeCloseTo(0.5);
   });
 
   it("starts again after more than 10 min", () => {
