@@ -80,7 +80,7 @@ tools/
 | `madrid` | trenes y avisos de Madrid; avisos vigentes y sin espacios de relleno | RF-10, RF-31–RF-33 |
 | `delays` | retraso de cada viaje, con la corrección de un día de desfase | RF-18, RF-20 |
 | `schedule` | horario de servicio, día de servicio, llegada prevista, primer tren | RF-13, RF-26 (caso 4), RF-29 |
-| `placement` | posición de Renfe → fracción entre estaciones → punto sobre el recorrido real | RF-10, RF-19 |
+| `placement` | recorrido de cada viaje por el orden de sus paradas; posición de Renfe → fracción entre estaciones → punto sobre el recorrido real | RF-10, RF-19 |
 | `motion` | movimiento continuo entre posiciones, sin ir hacia atrás, límite de 60 s, fundidos, segundo plano | RF-11, RF-12, RF-14, RF-17, RF-28, RF-38 |
 | `tracking` | real / estimado / llegado / dejado de seguir, huecos de Madrid y posición dudosa | RF-13–RF-16, RF-20, RF-27 |
 | `status` | aviso de estado según la prioridad de RF-26 y antigüedad de los feeds | RF-25, RF-26, RF-33 |
@@ -99,7 +99,7 @@ tools/
 
 ## Estrategia de tests
 
-- **Funciones puras:** Vitest, con las instantáneas reales de `test/fixtures/renfe/` (de día, de madrugada y de la huelga, que se añadirá) y con casos construidos para cada caso límite de la spec:
+- **Funciones puras:** Vitest, con las instantáneas reales de `test/fixtures/renfe/` (de día, de madrugada y de la huelga del 10/11/2026) y con casos construidos para cada caso límite de la spec:
   - un tren que desaparece y vuelve;
   - un retraso con desfase;
   - posiciones que van hacia atrás;

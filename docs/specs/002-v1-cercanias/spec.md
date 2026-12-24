@@ -1,6 +1,6 @@
 # 002 · v1: Cercanías de Madrid en vivo
 
-Estado: aprobada · v5 (11/11/2026: RF-1, los avisos se descargan una vez por minuto)
+Estado: aprobada · v6 (24/12/2026: RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
 
 ## Contexto y objetivo
 
@@ -80,7 +80,9 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 
   > Nota: en la spec 001, los trazados de Renfe se apartaban de las vías hasta 258 m.
 - **RF-11.** CUANDO cambien las coordenadas de un tren, EL SISTEMA lo moverá de forma continua por la vía, desde la posición en que se dibuja en ese momento hasta la nueva posición real, durante un tiempo igual al que pasó entre los dos últimos cambios de coordenadas, con un máximo de 60 s. El tren nunca irá hacia atrás en su sentido de marcha ni se dibujará más allá de su última posición real, salvo los estimados (RF-13) y los que acaban de volver al feed (RF-14).
-- **RF-12.** SI la nueva posición real de un tren queda detrás de la que se dibuja en su sentido de marcha, ENTONCES EL SISTEMA lo dejará quieto hasta que la posición real lo alcance, durante un máximo de 60 s. Pasado ese tiempo, lo colocará en su posición real con un fundido de alrededor de 1 s.
+- **RF-12.** SI la nueva posición real de un tren queda detrás de la que se dibuja en su sentido de marcha, ENTONCES EL SISTEMA lo dejará quieto hasta que la posición real lo alcance, durante un máximo de 3 min. Pasado ese tiempo, lo colocará en su posición real con un fundido de alrededor de 1 s.
+
+  > Nota (24/12/2026): antes eran 60 s. Renfe devuelve a ratos las coordenadas de la última estación en vez de la posición, y el 20 % de los cambios de coordenadas dentro de la M-30 van hacia atrás. El 75 % de esos retrocesos dura menos de 60 s y el 95 %, menos de 3 min. Con 60 s se vería un salto cada 2–3 min en la maqueta; con 3 min, uno cada 14.
 - **RF-13.** SI un tren de Madrid falta en 3 instantáneas válidas seguidas de posiciones que sí traen otros trenes de Madrid, y aún no ha llegado su llegada prevista, ENTONCES EL SISTEMA lo pasará a **estimado** y lo avanzará por su recorrido según el horario y su último retraso conocido. CUANDO llegue su llegada prevista, EL SISTEMA lo dará por llegado y lo desvanecerá, sin contarlo como dejado de seguir. SI falta así pero ya ha pasado su llegada prevista, ENTONCES EL SISTEMA lo desvanecerá como llegado.
 - **RF-14.** CUANDO un tren estimado vuelva a aparecer en el feed, EL SISTEMA lo pasará a real y lo llevará a su posición real según RF-11 y RF-12, sin saltos.
 - **RF-15.** SI un tren lleva 10 min como estimado sin volver al feed, ENTONCES EL SISTEMA lo desvanecerá y lo contará como dejado de seguir. SI vuelve después, ENTONCES EL SISTEMA lo tratará como un tren que aparece (RF-17).
@@ -95,7 +97,9 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 
   Un tren que se quede en el borde no parpadeará.
 - **RF-18.** SI un retraso llega con un día de desfase, ENTONCES EL SISTEMA lo corregirá al valor equivalente dentro del mismo día, como se observó en la spec 001.
-- **RF-19.** SI un tren no se puede asociar a una línea o a un viaje del horario, ENTONCES EL SISTEMA no lo dibujará.
+- **RF-19.** SI un tren no se puede asociar a una línea o a un viaje del horario, ENTONCES EL SISTEMA no lo dibujará. Además (24/12/2026):
+  - si su viaje va más allá del recorrido de su línea, lo colocará por el de otra línea que pare en las mismas estaciones, y solo dejará de dibujarlo donde no haya ninguno;
+  - si su posición está a más de 150 m de donde dice su propio mensaje (la estación y el estado), la ignorará y mantendrá la última buena. Si dura más de 3 min, la posición es dudosa.
 
 ### Ficha del tren
 

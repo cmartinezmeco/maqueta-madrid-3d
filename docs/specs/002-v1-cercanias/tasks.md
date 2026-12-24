@@ -62,12 +62,20 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
 - **Hecho cuando:** la maqueta se ve en el Vivo Y28 sin pedir nada a servicios de mapas de terceros; está medido el peso de la primera carga (RNF-3) y apuntado en `docs/performance.md`; las decisiones están aprobadas y apuntadas.
 - **Avance (11/11/2026):** 6.1 (teselas propias, 448 ficheros, 16,6 MB; vista general ~1,1 MB comprimida), 6.2 (web con MapLibre, cámara con límites, mensaje sin 3D) y 6.3 (decisiones de diseño: vía neutra con nombres de línea, túneles «fantasma» por encima de los edificios, tejadillos como losa translúcida, botón «Vista general» que aparece al moverse, nombres en placa invertida confirmados) hechos. Por el camino se corrigió el cálculo de alturas: las plantas de las torres inclinadas (Torres KIO) se descartaban. 6.4: primera carga medida en el Vivo Y28 y apuntada en `docs/performance.md` (1,22 MB tras comprimir las teselas; 3,3–4,1 s, con una medida de 15,2 s probablemente por la Wi-Fi, a confirmar en la tarea 10).
 
-## 7. Lógica de los trenes
+## 7. Lógica de los trenes · hecha (24/12/2026)
 
 Las funciones puras `madrid`, `delays`, `placement`, `motion` y `tracking`, sin vista, con las instantáneas reales (de día, de madrugada y de la huelga) y con un caso construido para cada caso límite de la spec.
 
 - **RF:** RF-10–RF-19, RF-27, RF-28, RF-38, RNF-7.
 - **Hecho cuando:** todos los tests están en verde, incluidos: un tren que desaparece y vuelve, un retraso con desfase, posiciones hacia atrás, un hueco de Madrid, coordenadas congeladas, un estimado que llega a su destino y uno que se deja de seguir a los 10 min.
+- **Resultado (24/12/2026):** los cinco módulos en `web/src/core/`, con tests sobre 30 min reales del 09/11/2026, sobre la huelga del 10/11/2026 (sin trenes hasta las 08:09, los primeros y pocos) y con casos construidos para el resto. Las muestras se cortan de la captura con `tools/fixtures/build_window.py`. Lo que se ha aprendido de los datos de Renfe:
+  - **«IN_TRANSIT_TO X» es que el tren ya ha salido de X**, no que va hacia X. La próxima estación de la ficha (tarea 9) sale del viaje, no de ese campo. «INCOMING_AT» y «STOPPED_AT» traen las coordenadas de la propia estación.
+  - **El trazado que Renfe asigna a los viajes de la C2, C3, C4 y C7, y a casi todos los de la C8a, es el del sentido contrario.** El recorrido se elige por el orden de las paradas.
+  - **Los viajes que se salen de su trazado son menos de lo que parecía** (el 1–8 % de la tarea 5): de 2 a 5 al día dentro de la M-30 (C1 desde Atocha, C4 a Tres Cantos y C7 a Príncipe Pío), y otra línea los cubre todos.
+  - **El 0,4 % de las posiciones contradice su propio mensaje**, a veces por kilómetros. Se ignoran.
+  - **Retrasos imposibles:** corregido el día, un retraso de más de 4 h se da por no comunicado (una C8a del 09/11 traía −43.980 s).
+  - **Trenes cancelados:** Renfe nunca les da posición. Si un tren desaparece y su viaje figura como cancelado, se desvanece en vez de avanzarlo. Si Renfe se salta sus últimas paradas, llega en la última que sí hace.
+  - **Pendiente para la tarea 8:** con la duración que pide RF-11, el 18 % de los movimientos dentro de la M-30 va a más de 216 km/h, porque Renfe adelanta el tren a la estación siguiente. Repartir cada movimiento a un máximo de 120 km/h, sin pasar de 60 s, lo bajaría al 2 %. Cambia RF-11, así que se decide con Carlos al ver los trenes en el móvil.
 
 ## 8. Trenes en la maqueta
 
@@ -83,7 +91,7 @@ La función `card`, la ficha al tocar, el resumen al pasar el cursor, la elecci�
 
 - **RF:** RF-20–RF-24, RF-31–RF-35.
 - **Decisiones de diseño:** la ficha, el panel de avisos y su señal, y la atribución en el móvil.
-- **Hecho cuando:** los tests de `card` y de los avisos están en verde; la ficha se mantiene al día y se cierra con su aviso; la duda sobre los trenes que no salen en el feed de viajes está resuelta con la captura y el texto de la ficha cerrado; `docs/credits.md` está al día; las decisiones están aprobadas y apuntadas.
+- **Hecho cuando:** los tests de `card` y de los avisos están en verde; la ficha se mantiene al día y se cierra con su aviso; la duda sobre los trenes que no salen en el feed de viajes está resuelta con la captura (en una muestra de uno de cada diez ficheros, casi todos los trenes con posición salían también en el de viajes) y el texto de la ficha cerrado; `docs/credits.md` está al día; las decisiones están aprobadas y apuntadas.
 
 ## 10. Medidas y cierre
 

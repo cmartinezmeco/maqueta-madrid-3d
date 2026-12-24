@@ -232,11 +232,11 @@ def checks(data: dict) -> list[dict]:
             add("doc", f"La tarea {task['n']} espera tu revisión",
                 f"tasks.md dice «{task['nota']}». Si ya lo miraste (la C1 se aprobó el 11/11), se puede quitar.", "")
     captures = ROOT / "data" / "capture"
-    strike = [p for p in captures.glob("*") if p.name in ("2026-11-12", "2026-11-13")] if captures.exists() else []
-    fixtures = list((ROOT / "test" / "fixtures" / "renfe").glob("*1112*")) + list((ROOT / "test" / "fixtures" / "renfe").glob("*1113*"))
+    strike = [p for p in captures.glob("*") if p.name in ("2026-11-10", "2026-11-12", "2026-11-13")] if captures.exists() else []
+    fixtures = list((ROOT / "test" / "fixtures" / "renfe").glob("madrid-20261110*"))
     if not strike and not fixtures:
         add("dato", "No se llegó a capturar la huelga",
-            "La tarea 7 cuenta con instantáneas de un día de huelga para sus tests, y no hay captura del 12-13 de noviembre.",
+            "Los tests de los trenes necesitan instantáneas de un día de huelga (la del 10/11/2026), y no están.",
             "Buscar otra huelga o fallo grande en el futuro, o construir el caso a mano en los tests.")
     for fail in data["vivo"].get("acciones", {}).get("fallos", []):
         own = [p for p in fail["problemas"] if "own failure" in p]
