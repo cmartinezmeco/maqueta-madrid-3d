@@ -92,6 +92,8 @@ class Builder {
         this.quad([place(front, k, 1), place(back, k, 1), place(back, k + 1, 1), place(front, k + 1, 1)], part);
         this.quad([place(back, k, -1), place(front, k, -1), place(front, k + 1, -1), place(back, k + 1, -1)], part);
       }
+      // The floor: never seen, but the outline of the near side is drawn with it.
+      this.quad([place(back, 0, 1), place(front, 0, 1), place(front, 0, -1), place(back, 0, -1)], PART.under);
     }
     for (const [slice, part, ahead] of [[slices[0], caps.back, false], [slices[slices.length - 1], caps.front, true]] as const) {
       for (let k = 0; k + 1 < section.length; k++) {

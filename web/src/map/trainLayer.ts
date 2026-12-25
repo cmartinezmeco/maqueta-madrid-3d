@@ -6,11 +6,10 @@
  * They are ink drawings: cream paper, with lines taken from the edges of the
  * mesh and a darker outline, which keeps its width on the screen.
  *
- * Their noses and a stripe have the colour of the line.
+ * Their noses, a stripe and an edge all around have the colour of the line.
  *
- * Design decision 5 in progress (?opcion=), how they stand out from the
- * buildings: A with a thicker outline, B with an edge of the colour of the
- * line inside it, and C with a band of that colour along the roof.
+ * Design decision 6 in progress (?opcion=), the trains inside tunnels: A looks
+ * the same as outside, B is see-through like the tunnels, and C is hollow.
  */
 import maplibregl from "maplibre-gl";
 import { metresPerPixel } from "../core/pace.js";
@@ -33,11 +32,20 @@ const LINES: Record<string, Rgb> = Object.fromEntries(
 
 const lineColor = (line: string): Rgb => LINES[line.replace(/[ab]$/, "")] ?? INK;
 
-/** Widths on the screen, in pixels: the ink around the car, and the edge of colour inside it. */
-const OPTIONS: Record<string, { ink: number; edge: number; band: boolean }> = {
-  A: { ink: 1.5, edge: 0, band: false },
-  B: { ink: 2.1, edge: 1.4, band: false },
-  C: { ink: 1.4, edge: 0, band: true },
+/** Widths on the screen, in pixels: the edge of colour around the car, and up to where the ink around it goes. */
+const EDGE_PX = 1.4;
+const INK_PX = 2.1;
+
+/** How solid the car and its edge are inside a tunnel, from 0 to 1. */
+interface Look {
+  car: number;
+  edge: number;
+}
+const OUTSIDE: Look = { car: 1, edge: 1 };
+const OPTIONS: Record<string, Look> = {
+  A: OUTSIDE,
+  B: { car: 0.6, edge: 0.6 },
+  C: { car: 0.25, edge: 1 },
 };
 
 /** Always a little larger than life, and from far away at least this size on the screen. */
@@ -58,8 +66,8 @@ const VERTEX = `#version 300 es
 const int FACES = ${PASS.faces}; const int LINES = ${PASS.lines}; const int EDGE = ${PASS.edge}; const int OUTLINE = ${PASS.outline};
 layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in float part;
 layout(location=3) in vec4 place; layout(location=4) in vec3 scale; layout(location=5) in vec4 paint; layout(location=6) in float state;
-uniform mat4 matrix; uniform vec3 parts[7]; uniform float far; uniform bool end; uniform bool band; uniform int pass; uniform float outline; uniform vec3 ink;
-out vec4 color; out vec4 painted; out vec2 spot; flat out int where;
+uniform mat4 matrix; uniform vec3 parts[7]; uniform float far; uniform bool end; uniform float solid; uniform int pass; uniform float outline; uniform vec3 ink;
+out vec4 color; out vec4 painted; out float ahead; flat out int paintable;
 vec4 finish(vec3 base, float state, float opacity) {
   if (state == 1.0) base = mix(base, vec3(0.96, 0.92, 0.84), 0.55);
   if (state == 2.0) base = mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), vec3(0.55, 0.53, 0.5), 0.6);
@@ -80,21 +88,20 @@ void main() {
   if (pass == LINES) { base = mix(ink, base * light, far); light = 1.0; }
   if (pass == OUTLINE) { base = ink; light = 1.0; }
   if (pass == EDGE) { base = paint.rgb; light = 1.0; }
-  color = finish(base * light, state, paint.a);
-  painted = finish(paint.rgb * light, state, paint.a);
-  spot = position.xy;
-  // What the colour of the line may cover: 1 the noses, 2 also the band of the roof.
-  where = pass != FACES || which == 2 ? 0 : band && (which == 3 || (which == 4 && position.z > 2.0)) ? 2 : 1;
+  color = finish(base * light, state, paint.a * solid);
+  painted = finish(paint.rgb * light, state, paint.a * solid);
+  ahead = position.x;
+  // The colour of the line may cover it, unless it is a window.
+  paintable = pass == FACES && which != 2 ? 1 : 0;
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform bool end; uniform float far;
-in vec4 color; in vec4 painted; in vec2 spot; flat in int where;
+in vec4 color; in vec4 painted; in float ahead; flat in int paintable;
 out vec4 result;
 void main() {
   // From far away the noses are too small to be seen: the colour takes half of the end cars.
-  bool nose = end && where > 0 && spot.x > mix(100.0, 0.0, far);
-  result = nose || (where == 2 && abs(spot.y) < 0.55) ? painted : color;
+  result = end && paintable == 1 && ahead > mix(100.0, 0.0, far) ? painted : color;
 }`;
 
 interface Drawable {
@@ -110,7 +117,7 @@ export interface Scene {
 }
 
 export class TrainLayer {
-  private readonly option: (typeof OPTIONS)[string];
+  private readonly inTunnel: Look;
   private program: WebGLProgram | null = null;
   private readonly drawables = new Map<Mesh, { faces: Drawable; edges: Drawable }>();
   private readonly origin: maplibregl.MercatorCoordinate;
@@ -119,7 +126,7 @@ export class TrainLayer {
 
   /** `scene` is asked on every drawing of the map, so the trains always go with the camera. */
   constructor(private readonly map: maplibregl.Map, option: string | null, private readonly scene: () => Scene) {
-    this.option = OPTIONS[option ?? ""] ?? OPTIONS.A;
+    this.inTunnel = OPTIONS[option ?? ""] ?? OPTIONS.A;
     this.origin = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter());
     this.metre = this.origin.meterInMercatorCoordinateUnits();
     map.addLayer(this.layer("trains", false), "roofs");
@@ -190,7 +197,6 @@ export class TrainLayer {
     gl.uniform3fv(uniform("parts"), PARTS.flat());
     gl.uniform3fv(uniform("ink"), INK);
     gl.uniform1f(uniform("far"), this.far);
-    gl.uniform1i(uniform("band"), Number(this.option.band));
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
@@ -213,17 +219,26 @@ export class TrainLayer {
   }
 
   private drawCars(gl: WebGL2RenderingContext, uniform: (name: string) => WebGLUniformLocation | null, tunnel: boolean): void {
-    for (const end of [true, false]) {
-      const data = new Float32Array(this.cars.filter((car) => car.tunnel === tunnel && car.end === end).flatMap((car) => car.data));
-      const { faces, edges } = this.drawables.get(end ? CIVIA.end : CIVIA.middle)!;
-      for (const [one, which] of [[faces, PASS.outline], [faces, PASS.edge], [faces, PASS.faces], [edges, PASS.lines]] as const) {
-        const outline = which === PASS.outline ? this.option.ink : which === PASS.edge ? this.option.edge : 0;
-        const around = which >= PASS.edge;
-        if (around && outline === 0) continue;
-        gl.uniform1i(uniform("pass"), which);
+    const groups = [true, false].map((end) => ({
+      end,
+      data: new Float32Array(this.cars.filter((car) => car.tunnel === tunnel && car.end === end).flatMap((car) => car.data)),
+      ...this.drawables.get(end ? CIVIA.end : CIVIA.middle)!,
+    }));
+    const look = tunnel ? this.inTunnel : OUTSIDE;
+    // From the inside out, so that what is behind a see-through car does not show in it.
+    for (const { pass, outline, solid } of [
+      { pass: PASS.faces, outline: 0, solid: look.car },
+      { pass: PASS.lines, outline: 0, solid: look.car },
+      { pass: PASS.edge, outline: EDGE_PX, solid: look.edge },
+      { pass: PASS.outline, outline: INK_PX, solid: look.edge },
+    ]) {
+      gl.uniform1i(uniform("pass"), pass);
+      gl.uniform1f(uniform("solid"), solid);
+      gl.uniform1f(uniform("outline"), outline * this.px);
+      gl.cullFace(outline > 0 ? gl.FRONT : gl.BACK);
+      for (const { end, data, faces, edges } of groups) {
+        const one = pass === PASS.lines ? edges : faces;
         gl.uniform1i(uniform("end"), Number(end));
-        gl.uniform1f(uniform("outline"), outline * this.px);
-        gl.cullFace(around ? gl.FRONT : gl.BACK);
         gl.bindVertexArray(one.vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, one.instances);
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);

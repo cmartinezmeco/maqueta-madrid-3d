@@ -22,7 +22,7 @@ Worker «web» (workers.dev, sin registros de invocación)
                          ▼
 Navegador ── Web Worker: decodifica, filtra Madrid, corrige retrasos, valida,
              coloca cada tren sobre las vías y calcula su movimiento
-          ── MapLibre 5 + deck.gl 9.4: maqueta, edificios, vías, trenes
+          ── MapLibre 5: maqueta, edificios y vías; los trenes, con WebGL propio sobre el mapa
 
 GitHub Actions (cada día):
   · horario estático de Renfe → horario compacto de Madrid → nuevo despliegue si ha cambiado
@@ -95,7 +95,9 @@ tools/
   - `wrangler` y `@cloudflare/workers-types`, en desarrollo, para desarrollar y desplegar los Workers.
   - **tippecanoe**, una herramienta del sistema que solo se instala en GitHub Actions y en el portátil para generar las teselas.
 
-  El resto ya está en el proyecto: MapLibre, deck.gl, gtfs-realtime-bindings, Vite, Vitest, y en Python shapely, pyproj y polars.
+  *Cambio del 25/12/2026 (aprobado):* deck.gl, previsto para los trenes, se ha quitado. Los trenes son un modelo 3D propio que se dibuja directamente en el contexto WebGL de MapLibre, y la web descarga menos.
+
+  El resto ya está en el proyecto: MapLibre, gtfs-realtime-bindings, Vite, Vitest, y en Python shapely, pyproj y polars.
 
 ## Estrategia de tests
 

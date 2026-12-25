@@ -80,7 +80,7 @@ Las funciones puras `madrid`, `delays`, `placement`, `motion` y `tracking`, sin 
 
 ## 8. Trenes en la maqueta
 
-El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de deck.gl, la petición a `/api/snapshot` cada 20 s con la pestaña visible, y las funciones `clock` y `status` con la línea de antigüedad y los avisos de estado.
+El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de los trenes sobre el mapa, la petición a `/api/snapshot` cada 20 s con la pestaña visible, y las funciones `clock` y `status` con la línea de antigüedad y los avisos de estado.
 
 - **RF:** RF-10–RF-17, RF-25–RF-30, RF-38.
 - **Decisiones de diseño:** los trenes; cómo se distinguen los reales de los estimados; la línea de antigüedad y los avisos de estado.
