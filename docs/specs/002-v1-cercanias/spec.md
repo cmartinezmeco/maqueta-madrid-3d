@@ -1,6 +1,6 @@
 # 002 · v1: Cercanías de Madrid en vivo
 
-Estado: aprobada · v7 (25/12/2026: RF-19, trenes que aún no han salido, y RF-40, posiciones recientes al abrir la web; la v6, del 24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
+Estado: aprobada · v8 (25/12/2026: RF-19, los trenes no se dibujan hasta que salen; RF-20, retraso calculado con la hora prevista; RF-26, aviso de horario no cargado, y RF-31, avisos de estación; la v7, del mismo día: RF-19, trenes que aún no han salido, y RF-40, posiciones recientes al abrir la web; la v6, del 24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
 
 ## Contexto y objetivo
 
@@ -100,21 +100,23 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 - **RF-19.** SI un tren no se puede asociar a una línea o a un viaje del horario, ENTONCES EL SISTEMA no lo dibujará. Además (24/12/2026):
   - si su viaje va más allá del recorrido de su línea, lo colocará por el de otra línea que pare en las mismas estaciones, y solo dejará de dibujarlo donde no haya ninguno;
   - si su posición está a más de 150 m de donde dice su propio mensaje (la estación y el estado), la ignorará y mantendrá la última buena. Si dura más de 3 min, la posición es dudosa;
-  - si aún no ha salido de su estación de origen, no lo dibujará hasta 2 min antes de su salida prevista: la hora del horario más su último retraso conocido (25/12/2026). Mientras tanto no cuenta como tren de Madrid para RF-13, RF-26 y RF-27.
+  - si aún no ha salido de su estación de origen, no lo dibujará hasta que Renfe diga que ha salido (25/12/2026). Mientras tanto no cuenta como tren de Madrid para RF-13, RF-26 y RF-27.
 
-  > Nota (25/12/2026): Renfe anuncia los viajes hasta una hora antes, parados en su origen, a veces varios en el mismo andén. Eran el 25 % de los trenes dibujados el 09/11/2026 y la mitad el 25/12/2026 a mediodía.
+  > Nota (25/12/2026): Renfe anuncia los viajes hasta una hora antes, parados en su origen, a veces varios en el mismo andén. Eran el 25 % de los trenes dibujados el 09/11/2026 y la mitad el 25/12/2026 a mediodía. Primero se dejaron ver desde 2 min antes de su salida prevista, pero algunos no salen nunca: el 09/11/2026, 58 de los 747 que seguían en su origen a su hora. Renfe les va sumando retraso y los quita al rato, y la web hizo circular a 13 de ellos como estimados.
 
 ### Ficha del tren
 
 - **RF-20.** CUANDO el visitante toque un tren, EL SISTEMA mostrará su ficha:
   - la línea;
   - el destino;
-  - el retraso, con el texto «va con X min de retraso» o «va X min adelantado», o «sin retraso comunicado» si el feed no trae ninguno;
+  - el retraso, con el texto «va con X min de retraso», «va X min adelantado» o «va a su hora», o «sin retraso comunicado» si no se puede saber. SI el feed no trae el retraso, pero sí la hora a la que Renfe espera el tren en su próxima parada, ENTONCES el retraso es la diferencia entre esa hora y la del horario;
   - la próxima estación;
   - si es real o estimado;
   - la antigüedad de su posición, por ejemplo «posición de hace 35 s».
 
   En un tren estimado, la antigüedad será la de su última posición real, y la ficha dirá que su posición actual es una estimación. Si la posición es dudosa, la ficha lo dirá, por ejemplo «posición sin renovar desde hace 4 min». Una posición dudosa no se marca en el mapa.
+
+  > Nota (25/12/2026): en noviembre el feed traía el retraso de cada viaje; el 25/12/2026, el de ninguno, solo la hora prevista en la próxima parada. En la captura del 09/11/2026 esa hora se aparta de la llegada real 72–83 s de media, algo menos que la del horario más el retraso (101–106 s).
 - **RF-21.** SI varios trenes quedan bajo el dedo del visitante, ENTONCES EL SISTEMA dejará elegir entre ellos.
 - **RF-22.** CUANDO el visitante pase el cursor por encima de un tren, en escritorio, EL SISTEMA mostrará un resumen breve: línea, destino, si es real o estimado y la antigüedad de su posición.
 - **RF-23.** MIENTRAS la ficha esté abierta, EL SISTEMA la mantendrá al día, también si el tren pasa de real a estimado o al revés.
@@ -127,10 +129,11 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
   1. **«Sin conexión»:** el dispositivo del visitante no tiene red. Los trenes se quedan quietos en gris, y dejan de dibujarse cuando los datos que tenía tienen más de 10 min.
   2. **«Conexión perdida con Renfe»:** el feed de posiciones tiene más de 10 min de antigüedad. Los trenes dejan de dibujarse.
   3. **«Datos con retraso»:** el feed de posiciones tiene más de 3 min de antigüedad. Los trenes, también los estimados, se quedan quietos en gris en su última posición dibujada.
-  4. **«No hay servicio»:** está fuera del horario de servicio y no hay trenes de Madrid en el feed. Indica la hora del próximo primer tren de Madrid según el horario y su estación de origen, por ejemplo «Según el horario, el primero sale a las 5:32 de Atocha».
-  5. **«No hay trenes en circulación»:** está dentro del horario de servicio y las instantáneas válidas llevan más de 3 min sin trenes de Madrid. Si hay avisos de Renfe, el aviso de estado remite al panel.
-  6. **«N trenes se han dejado de seguir por falta de datos»:** N son los trenes dejados de seguir (RF-15) en los últimos 5 min.
-- **RF-27.** SI una instantánea válida llega sin ningún tren de Madrid durante el horario de servicio, ENTONCES EL SISTEMA seguirá mostrando los trenes de la anterior, moviéndolos según RF-11, durante un máximo de 3 min, y no contará a nadie como desaparecido a efectos de RF-13. SI se cumplen los 3 min, ENTONCES los desvanecerá (RF-17) y se aplicará el caso 5 de RF-26.
+  4. **«No se ha podido cargar el horario»:** hay datos de Renfe, pero no el horario, y sin él no se puede colocar ningún tren. Explica: «Sin él no se pueden colocar los trenes. Se está volviendo a intentar». Se muestra tras dos intentos fallidos seguidos, y solo si no hay ningún horario cargado (25/12/2026).
+  5. **«No hay servicio»:** está fuera del horario de servicio y no hay trenes de Madrid en el feed. Indica la hora del próximo primer tren de Madrid según el horario y su estación de origen, por ejemplo «Según el horario, el primero sale a las 5:32 de Atocha».
+  6. **«No hay trenes en circulación»:** está dentro del horario de servicio y las instantáneas válidas llevan más de 3 min sin trenes de Madrid. Si hay avisos de Renfe, el aviso de estado remite al panel.
+  7. **«N trenes se han dejado de seguir por falta de datos»:** N son los trenes dejados de seguir (RF-15) en los últimos 5 min.
+- **RF-27.** SI una instantánea válida llega sin ningún tren de Madrid durante el horario de servicio, ENTONCES EL SISTEMA seguirá mostrando los trenes de la anterior, moviéndolos según RF-11, durante un máximo de 3 min, y no contará a nadie como desaparecido a efectos de RF-13. SI se cumplen los 3 min, ENTONCES los desvanecerá (RF-17) y se aplicará el caso 6 de RF-26.
 
   > Nota: en la captura, estos huecos duran 10–33 s.
 - **RF-28.** CUANDO lleguen datos frescos tras un aviso de los casos 1 a 3 de RF-26, EL SISTEMA colocará los trenes directamente en su posición, como en RF-38, sin recorrer a toda velocidad el camino perdido.
@@ -139,7 +142,11 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 
 ### Avisos de Renfe
 
-- **RF-31.** EL SISTEMA mostrará en un panel los avisos del feed de Renfe que afectan a Cercanías Madrid y están vigentes, con su texto sin espacios de relleno y la hora del feed de avisos. Una señal indicará que hay avisos, sin tapar la maqueta.
+- **RF-31.** EL SISTEMA mostrará en un panel los avisos del feed de Renfe que afectan a Cercanías Madrid y están vigentes, con su texto sin espacios de relleno y la hora del feed de avisos. Una señal indicará que hay avisos, sin tapar la maqueta. Afectan a Cercanías Madrid (25/12/2026):
+  - los que nombran alguna de sus líneas;
+  - en un grupo aparte, los que solo nombran estaciones, como un ascensor averiado, si alguna está dentro de la maqueta.
+
+  Un aviso que Renfe publica por adelantado no está vigente hasta que empieza.
 - **RF-32.** SI no hay avisos vigentes, ENTONCES EL SISTEMA no mostrará ni el panel ni la señal.
 - **RF-33.** SI el feed de avisos tiene más de 10 min de antigüedad, ENTONCES EL SISTEMA dirá en el panel que los avisos no están disponibles, en vez de ocultarlo.
 
@@ -199,8 +206,8 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 
 ## Casos límite
 
-- **De madrugada:** el feed llega vacío y es normal (RF-26, caso 4).
-- **Huelga:** el feed llega bien, pero sin trenes o con muchos menos, y los avisos lo explican (RF-26, caso 5, y RF-31). La hora del primer tren sale del horario y puede no cumplirse, y por eso se dice «según el horario».
+- **De madrugada:** el feed llega vacío y es normal (RF-26, caso 5).
+- **Huelga:** el feed llega bien, pero sin trenes o con muchos menos, y los avisos lo explican (RF-26, caso 6, y RF-31). La hora del primer tren sale del horario y puede no cumplirse, y por eso se dice «según el horario».
 - **Huecos de Madrid de 10–33 s**, con la cabecera avanzando y ningún tren de Madrid (RF-27).
 - **El feed no se puede leer, no avanza o trae una fecha en el futuro** (RF-2).
 - **Las posiciones al día pero los viajes viejos:** el retraso de la ficha es el último conocido, y la ficha no lo presenta como actual. Se resuelve en el plan con la hora de cada feed.
@@ -210,6 +217,8 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 - **Retrasos con 24 h de desfase** (RF-18).
 - **Viajes que cruzan la medianoche** (definición de día de servicio).
 - **Un tren sin línea o sin viaje en el horario** (RF-19).
+- **Un tren anunciado que no llega a salir** de su origen (RF-19).
+- **El horario no se puede cargar** (RF-26, caso 4).
 - **Un tren parado en una estación del borde** (RF-17).
 - **Varios trenes juntos** en un andén o un tramo compartido (RF-21).
 - **La pestaña en segundo plano** (RF-38).
@@ -251,11 +260,11 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN] Qué significa que un tren no aparezca en el feed de viajes (RF-20). Terceros dicen que Renfe solo publica los trenes que se desvían del horario. Se comprobará con la captura antes de cerrar el texto de la ficha.
 - Las cifras de carga (RNF-3), 5 s y 5 MB, son una propuesta razonable para una primera visita por wifi. Se medirán pronto en la v1, y si resultan imposibles o demasiado holgadas se ajustarán aquí con Carlos.
 
 ## Dudas resueltas
 
+- **Trenes que no salen en el feed de viajes** (25/12/2026): no los hay. En la captura, los 953 trenes con posición salen siempre también en el de viajes, y los únicos viajes sin posición son los cancelados. Lo de que Renfe solo publica los que se desvían del horario no es cierto. Si algún día faltara uno, la ficha diría «sin retraso comunicado».
 - **Interacción:** tocar un tren y ver su ficha. Las estaciones quedan para más adelante.
 - **Movimiento:** continuo, siempre entre posiciones reales.
 - **Retraso respecto a la realidad:** la ingesta descarga cada 20 s para acercarlo a 1 min, en vez de 1–2,5 min con una descarga por minuto.

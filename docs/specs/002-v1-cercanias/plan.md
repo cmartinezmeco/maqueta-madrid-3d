@@ -5,7 +5,7 @@ Estado: aprobado (11/11/2026). Desarrolla la [spec 002](spec.md). Las cifras de 
 ## Arquitectura
 
 ```
-Renfe GTFS-RT ──► 3 Workers «ingesta» (cron cada minuto, una ronda cada uno: :02, :22 y :42)
+Renfe GTFS-RT ──► 3 Workers «ingesta» (cron cada minuto, una ronda cada uno: :08, :28 y :48)
                     · descargan posiciones y viajes; los avisos, una vez por minuto
                     · comprueba solo la cabecera (no decodifica)
                     · guarda cada instantánea válida y el registro en D1
@@ -35,7 +35,7 @@ Una vez (y cuando haga falta):
 
 | # | Decisión | Alternativa descartada y por qué |
 |---|---|---|
-| D1 | **Tres Workers de ingesta con el mismo código, una ronda cada uno.** Cada uno tiene su cron por minuto y espera con `scheduler.wait()`, que no gasta CPU, hasta su segundo fijo del reloj: :02, :22 y :42, unos 5 s después de que Renfe publique (:57, :17, :37). Los avisos solo se descargan en uno de los tres. *Cambio del 11/11/2026:* el diseño inicial era un solo cron con 3 rondas, pero medido en Cloudflare gastaba ~16 ms de CPU por ejecución (2 ms fijos y 4,6 ms por ronda). Con una ronda por ejecución se queda en ~6 ms. Las rondas se colocan por el reloj, porque Cloudflare arranca el cron de cada Worker en un segundo distinto del minuto. | *Un cron con 3 rondas o con 2:* ~16 y ~11 ms, por encima de 10. *Durable Object con alarma cada 20 s:* gastaría ~83 % de su cupo diario, por encima del aviso del 80 %. *Queues:* ~86 % de su cupo y retrasos poco precisos. | *Durable Object con alarma cada 20 s:* gastaría ~83 % de su cupo diario, por encima del aviso del 80 %. *Queues:* ~86 % de su cupo y retrasos poco precisos. |
+| D1 | **Tres Workers de ingesta con el mismo código, una ronda cada uno.** Cada uno tiene su cron por minuto y espera con `scheduler.wait()`, que no gasta CPU, hasta su segundo fijo del reloj: :08, :28 y :48, unos 5 s después de que Renfe publique (:03, :23, :43). Hasta el 25/12/2026 eran :02, :22 y :42, porque en noviembre Renfe publicaba a las :57, :17 y :37. Los avisos solo se descargan en uno de los tres. *Cambio del 11/11/2026:* el diseño inicial era un solo cron con 3 rondas, pero medido en Cloudflare gastaba ~16 ms de CPU por ejecución (2 ms fijos y 4,6 ms por ronda). Con una ronda por ejecución se queda en ~6 ms. Las rondas se colocan por el reloj, porque Cloudflare arranca el cron de cada Worker en un segundo distinto del minuto. | *Un cron con 3 rondas o con 2:* ~16 y ~11 ms, por encima de 10. *Durable Object con alarma cada 20 s:* gastaría ~83 % de su cupo diario, por encima del aviso del 80 %. *Queues:* ~86 % de su cupo y retrasos poco precisos. | *Durable Object con alarma cada 20 s:* gastaría ~83 % de su cupo diario, por encima del aviso del 80 %. *Queues:* ~86 % de su cupo y retrasos poco precisos. |
 | D2 | **D1 para la instantánea y el registro.** Una fila por feed con la última instantánea válida, guardada como texto base64, y una fila por intento en el registro. Al pasar del límite da error, no cobra. *Cambio del 11/11/2026:* al principio los feeds se guardaban como BLOB, pero D1 los envía como una lista de números en JSON, y la ingesta gastaba ~27 ms de CPU por minuto. Con base64 cada ronda cuesta menos de 1 ms. | *R2:* exige tarjeta y no tiene tope de gasto, así que un fallo del código podría cobrarse (principio 1). *KV:* 1.000 escrituras al día, y harían falta 4.320. |
 | D3 | **Dos Workers:** «ingesta» (con registros, para ver la CPU) y «web» (ficheros estáticos más `/api/*`, sin registros de invocación por privacidad). Los dos en workers.dev, sin dominio propio. | *Un solo Worker:* los registros se configuran por Worker, y el de visitantes no debe guardarlos. *GitHub Pages:* registra la IP de cada visitante y no puede servir la instantánea. |
 | D4 | **Una sola respuesta con los 3 feeds** en `/api/snapshot`: una cabecera JSON pequeña (horas, tamaños y hora del servidor) seguida de los bytes de cada feed tal cual. El visitante la pide cada 20 s mientras la pestaña está visible. | *Tres peticiones:* triplicarían el gasto de las 100.000 peticiones diarias. *JSON con base64:* un tercio más grande. |
@@ -80,7 +80,7 @@ tools/
 | `ingestLog` | resultado de cada intento y resumen de 24 h (esperados, hechos, por resultado) | RF-3 |
 | `madrid` | trenes y avisos de Madrid; avisos vigentes y sin espacios de relleno | RF-10, RF-31–RF-33 |
 | `delays` | retraso de cada viaje, con la corrección de un día de desfase | RF-18, RF-20 |
-| `schedule` | horario de servicio, día de servicio, llegada prevista, primer tren | RF-13, RF-26 (caso 4), RF-29 |
+| `schedule` | horario de servicio, día de servicio, llegada prevista, primer tren | RF-13, RF-26 (no hay servicio), RF-29 |
 | `placement` | recorrido de cada viaje por el orden de sus paradas; posición de Renfe → fracción entre estaciones → punto sobre el recorrido real | RF-10, RF-19 |
 | `motion` | movimiento continuo entre posiciones, sin ir hacia atrás, límite de 60 s, fundidos, segundo plano | RF-11, RF-12, RF-14, RF-17, RF-28, RF-38 |
 | `tracking` | real / estimado / llegado / dejado de seguir, huecos de Madrid y posición dudosa | RF-13–RF-16, RF-20, RF-27 |

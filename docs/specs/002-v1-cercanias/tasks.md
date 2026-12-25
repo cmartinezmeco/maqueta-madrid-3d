@@ -36,7 +36,7 @@ Carlos crea la cuenta de Cloudflare y los dos secretos de GitHub, con los pasos 
 
 `tools/schedule` (GTFS de Renfe → horario de Madrid), la función `schedule` y `data.yml`, que lo regenera cada día y solo redespliega si el GTFS ha cambiado.
 
-- **RF:** RF-13 (llegada prevista), RF-26 caso 4 (primer tren), RF-29, RNF-8, RNF-12.
+- **RF:** RF-13 (llegada prevista), RF-26 (primer tren), RF-29, RNF-8, RNF-12.
 - **Hecho cuando:** los tests de Python y de Vitest están en verde, incluidos los viajes que cruzan la medianoche y el cambio de hora; `data.yml` pasa en GitHub, y un GTFS roto deja el horario anterior y hace fallar la tarea.
 - **Resultado (11/11/2026):**
   - El GTFS de Renfe trae un servicio por día para unos 30 días. El horario publicado tiene un fichero por día (~440 KB, ~62 KB comprimido al servirlo), `stops.json` e `index.json`. Los identificadores de viaje del tiempo real casan con el horario: 53 de 53 trenes en la comprobación del día.
