@@ -100,3 +100,49 @@ Para separar el efecto de la carga del mapa del de la resolución: sin recargar 
 - Descargado: **1,22 MB**, la mitad que antes (objetivo ≤ 5 MB: cumple con margen para los trenes y el horario).
 - Tiempo: **3,3 y 4,1 s** cumplen; **15,2 s** no. Los bytes son idénticos en las tres, así que no se debe a descargar más. Carlos cree que fue la Wi-Fi, pero el método no permitía saberlo. Desde ahora `?medir=1` reparte el tiempo entre la red (hasta que termina la última descarga) y el dibujo, para confirmarlo si vuelve a pasar.
 - **Veredicto provisional de RNF-3 para la maqueta sola:** cumple el peso; el tiempo cumple en 5 de 6 medidas, con una lenta sin explicar. Se vuelve a medir, ya con trenes y con el reparto del tiempo, en la tarea 10.
+
+## Spec 002 · Fluidez con trenes (25/12/2026)
+
+**Datos grabados, no en directo.** La medida usa la hora punta del lunes 09/11/2026 que capturó el proyecto, desde las 18:50:45, el tramo con más trenes dentro de la maqueta. Son trenes reales de Renfe y el código es el que se publica, servido desde el portátil con `tools/replay/replay.sh`. La grabación no se publica.
+
+**Dispositivo:** Vivo Y28, Chrome para Android, por Wi-Fi, 384×667 px CSS a ×1,5. Navegador cerrado entre sesiones, caché llena y sin tocar la pantalla. Se pidió batería por encima del 50 % y sin ahorro de energía; el porcentaje exacto no se anotó.
+
+**Método:** `?medir=fps`. La cámara hace sola un recorrido fijo de 15 s: vista general, Sol, Atocha, Nuevos Ministerios, Chamartín y vuelta.
+
+| Sesión | fps medio | Peor segundo | Pausa más larga | Trenes de media |
+|---|---|---|---|---|
+| 1 (19:49) | 47,1 | 32 | 102 ms | 18,2 |
+| 2 (19:50) | 46,4 | 27 | 174 ms | 18,3 |
+| 3 (19:54) | 46,6 | 31 | 136 ms | 18,2 |
+
+- Mediana del fps medio: **46,6** (objetivo ≥ 30: cumple). Peor segundo: **27–32** (objetivo ≥ 24: cumple). **Veredicto de RNF-2: cumple.**
+
+### Lo que hubo que arreglar
+
+La primera versión medida no cumplía: 44,2, 43,8, 41,0 y 45,5 fps de media, pero 26, 28, **23** y 28 en el peor segundo, siempre al arrancar desde la vista general. Para encontrar la causa se repitió ese primer segundo con varios cambios (media de 3 repeticiones):
+
+| Variante | fps en el primer segundo |
+|---|---|
+| Como estaba | 27,7 |
+| Resolución ×1,25 | 31,0 |
+| Resolución ×1 | 30,7 |
+| Empezar con las teselas del nivel 12 | 26,3 |
+| Sin edificios | 51,7 |
+
+- **El límite son las paredes de los edificios, no los píxeles.** En la vista general se dibuja toda la ciudad. Bajar la resolución apenas ayuda.
+- **Arreglo:** en los niveles 11 y 12 los edificios llevan menos paredes. No se dibujan los de menos de 60 m² (menos de un píxel desde tan lejos) y los contornos se simplifican 6 m. Las alturas y los tonos no cambian. Son un 28 % menos de paredes en el nivel 11 y un 48 % menos en el 12. Desde el nivel 13 las teselas son idénticas a las de antes.
+- **Descartado:** empezar en el nivel 12. Evitaba un cambio de teselas al acercarse, pero bajó la media (42,6, 38,9 y 40,7 fps) sin mejorar el peor segundo. El botón «Vista general» y el reposo de la gráfica tampoco eran la causa.
+- La resolución adaptativa que permite la spec no ha hecho falta.
+
+## Spec 002 · Carga con trenes (25/12/2026)
+
+**Método:** `?medir=1` en la web publicada, con la caché vacía y trenes en servicio. Ahora espera a que se vean los trenes, cuenta también lo que descarga el Web Worker y dice qué peticiones tardan más.
+
+| Dónde | Maqueta con trenes | Red | Descargado | Peticiones |
+|---|---|---|---|---|
+| Vivo Y28, Wi-Fi, incógnito (hacia las 19:57) | **3,8 s** | 1,9 s | 1,50 MB | 17 |
+| Portátil, 6 cargas | 3,2–3,7 s | 1,7–2,4 s | 1,50 MB | 17 |
+
+- **Veredicto de RNF-3: cumple** (objetivo ≤ 5 s y ≤ 5 MB). En el Vivo hay una sola medida con trenes.
+- De los 1,50 MB, 0,35 son de la web, 0,23 de datos y 0,92 de teselas. Con los edificios ligeros las teselas bajan algo más; se medirá al publicarlos.
+- **Los 15,2 s de noviembre no se han repetido** y su causa no se puede saber: aquella medida no repartía el tiempo. Si vuelve a pasar, `?medir=1` ya dice qué petición fue.
