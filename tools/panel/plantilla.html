@@ -109,7 +109,7 @@ footer{max-width:1400px;margin:auto;padding:48px var(--lado) 56px;color:var(--ti
   <button type="button" id="luz" aria-pressed="false">Modo noche</button></div>
 <main>
   <section class="portada" id="ahora"><div class="hoja" id="portada"></div></section>
-  <section class="sec" id="recorrido"><header><h2>El recorrido</h2><p>Commits de cada día desde que empezó el proyecto. Cuatro días de trabajo intenso y, después, la maqueta funcionando sola.</p></header><div class="hoja"><div class="calendario" id="calendario"></div><div class="hitos" id="hitos"></div></div></section>
+  <section class="sec" id="recorrido"><header><h2>El recorrido</h2><p>Commits de cada día desde que empezó el proyecto. Entre las semanas de trabajo, la ingesta sigue funcionando sola.</p></header><div class="hoja"><div class="calendario" id="calendario"></div><div class="hitos" id="hitos"></div></div></section>
   <section class="sec" id="sistema"><header><h2>El sistema por dentro</h2><p>El camino de los datos, de Renfe hasta tu móvil. Lo hecho va en línea continua; lo que falta, punteado. Pulsa una pieza y te cuento qué es.</p></header><div class="sistema"><div class="hoja plano" id="plano"></div><aside class="hoja lupa" id="lupa" aria-live="polite"></aside></div></section>
   <section class="sec" id="tareas"><header><h2>Las tareas de la v1</h2><p>Las diez tareas de la spec 002, tal como están en <code>tasks.md</code>.</p></header><div class="tareas" id="lista-tareas"></div></section>
   <section class="sec" id="diseno"><header><h2>Las decisiones de diseño</h2><p>Lo que elegiste en tu móvil, una decisión cada vez, y lo que queda por decidir.</p></header><div class="hoja diseno" id="decisiones"></div></section>
@@ -148,7 +148,7 @@ luz.onclick = () => { const noche = document.documentElement.dataset.luz !== "no
   $("#portada").innerHTML = `
     <div><span class="etiqueta">v1 · spec 002 ${esc((D.spec.version.match(/aprobada · v\d+/) || [D.spec.version.split("(")[0]])[0].trim())}</span>
       <h1>Cercanías de Madrid en vivo</h1>
-      <p class="lead">La maqueta de Madrid dentro de la M-30 ya está publicada y la ingesta de Renfe funciona sola en Cloudflare. Faltan los trenes.</p>
+      <p class="lead">La maqueta de Madrid dentro de la M-30 está publicada, con los trenes de Cercanías en vivo, su ficha y los avisos de Renfe. La ingesta funciona sola en Cloudflare.</p>
       ${sig ? `<div class="siguiente"><span>Lo siguiente</span><b>Tarea ${sig.n}: ${esc(sig.titulo)}</b><span>${md(sig.que)}</span></div>` : ""}
     </div>
     <dl class="cifras">
@@ -195,11 +195,11 @@ function lineaTareas(T) {
   for (const [a, b] of runs) { const xa = x0 + dias(primero, a) * ancho, xb = x0 + (dias(primero, b) + 1) * ancho; s += `<text class="dia-t" x="${Math.max(x0 + 24, (xa + xb) / 2)}" y="${base + 20}">${a === b ? fecha(a) : `${new Date(a + "T12:00").getDate()}–${fecha(b)}`}</text>`; }
   s += `<line class="suelo" x1="${x0}" y1="${base}" x2="${W - x0}" y2="${base}"/><line class="hoy" x1="${W - x0 - ancho / 2}" y1="30" x2="${W - x0 - ancho / 2}" y2="${base}"/><text class="hoy-t" x="${W - x0 - ancho / 2 - 6}" y="24" text-anchor="end">hoy</text></svg>`;
   $("#calendario").innerHTML = s;
-  const hechas = D.tareas.filter((t) => t.hecha).map((t) => t.n);
   $("#hitos").innerHTML = [
     ["8–9 nov", "Spec 001: ¿es viable?", "Captura de Renfe, la API de la EMT y una escena 3D de prueba en el móvil."],
     ["10 nov", "Alturas de los edificios", "OpenStreetMap + LiDAR del PNOA: la altura medida de 52.000 edificios."],
-    ["11 nov", "Spec 002 y tareas " + (hechas.length ? `${hechas[0]}–${hechas[hechas.length - 1]}` : ""), "Ingesta en Cloudflare, horario diario, vías reales, la maqueta y su diseño."],
+    ["11 nov", "Spec 002 y tareas 1–6", "Ingesta en Cloudflare, horario diario, vías reales, la maqueta y su diseño."],
+    ["24–25 dic", "Tareas 7–9", "Los trenes en vivo, la ficha del tren y los avisos de Renfe."],
     [fecha(D.hoy), "Ahora", D.tareas.find((t) => t.estado === "siguiente") ? `Toca la tarea ${D.tareas.find((t) => t.estado === "siguiente").n}.` : "Todas las tareas hechas."],
   ].map(([cuando, que, txt]) => `<div><span>${esc(cuando)}</span><b>${esc(que)}</b><span>${esc(txt)}</span></div>`).join("");
 })();
