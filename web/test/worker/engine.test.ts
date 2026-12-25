@@ -46,12 +46,12 @@ async function open(name: string, changes: Partial<Source> = {}) {
 }
 
 describe("the notices of RF-26, one by one", () => {
-  it("dia: none, with some 25 trains", async () => {
+  it("dia: none, with some 15 trains", async () => {
     const visit = await open("dia");
     for (const second of [2, 30, 90]) {
       const { notice, trains, age } = await visit.at(second);
       expect(notice).toBeNull();
-      expect(trains.length).toBeGreaterThan(18);
+      expect(trains.length).toBeGreaterThan(12);
       expect(age).toBeLessThan(65);
     }
   });
@@ -70,7 +70,7 @@ describe("the notices of RF-26, one by one", () => {
     expect((await visit.at(14)).notice).toBeNull();
     const late = await visit.at(20);
     expect(late).toMatchObject({ notice: { kind: "feed_late" }, look: "still" });
-    expect(late.trains.length).toBeGreaterThan(18);
+    expect(late.trains.length).toBeGreaterThan(12);
     expect((await visit.at(85)).notice).toBeNull();
   });
 
@@ -78,7 +78,7 @@ describe("the notices of RF-26, one by one", () => {
     const visit = await open("perdida");
     expect((await visit.at(5)).notice).toEqual({ kind: "feed_late" });
     expect(await visit.at(20)).toMatchObject({ notice: { kind: "feed_lost" }, trains: [] });
-    expect((await visit.at(85)).trains.length).toBeGreaterThan(18);
+    expect((await visit.at(85)).trains.length).toBeGreaterThan(12);
   });
 
   it("noche: no service, with the time and station of the first train", async () => {
@@ -92,7 +92,7 @@ describe("the notices of RF-26, one by one", () => {
     expect(await visit.at(27)).toMatchObject({ notice: { kind: "no_trains" }, trains: [] });
     const back = await visit.at(85);
     expect(back.notice).toBeNull();
-    expect(back.trains.length).toBeGreaterThan(18);
+    expect(back.trains.length).toBeGreaterThan(12);
   });
 
   it("perdidos: three trains are given up", async () => {
@@ -124,7 +124,7 @@ describe("requests", () => {
     const back = await visit.at(302);
     expect(visit.requests).toHaveBeenCalledTimes(5);
     expect(back.notice).toBeNull();
-    expect(back.trains.length).toBeGreaterThan(18);
+    expect(back.trains.length).toBeGreaterThan(12);
     expect(back.trains.every(({ opacity }) => opacity > 0)).toBe(true);
   });
 
@@ -137,6 +137,19 @@ describe("requests", () => {
     visit.engine.setVisible(true);
     for (const second of [900, 905, 915]) expect(await visit.at(second)).toMatchObject({ notice: null, look: "hidden", trains: [] });
     expect(await visit.at(926)).toMatchObject({ notice: { kind: "offline" }, look: "hidden" });
+  });
+
+  it("asks for the earlier positions only when the trains start from still, and does without them if it fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const past = vi.fn<Source["past"]>().mockRejectedValue(new Unreachable("no"));
+    const visit = await open("dia", { past });
+    expect((await visit.at(45)).trains.length).toBeGreaterThan(12);
+    expect(past).toHaveBeenCalledTimes(1);
+    visit.engine.setVisible(false);
+    await visit.at(120);
+    visit.engine.setVisible(true);
+    expect((await visit.at(125)).notice).toBeNull();
+    expect(past).toHaveBeenCalledTimes(2);
   });
 
   it("drops an answer that arrives with the page already hidden", async () => {
@@ -167,7 +180,7 @@ describe("requests", () => {
     const visit = await open("dia", { stations });
     const { notice, trains } = await visit.at(2);
     expect(notice).toBeNull();
-    expect(trains.length).toBeGreaterThan(18);
+    expect(trains.length).toBeGreaterThan(12);
     expect(visit.names).toEqual([]);
     await visit.at(62);
     expect(visit.names).toEqual([{ 18000: { name: "Atocha" } }]);

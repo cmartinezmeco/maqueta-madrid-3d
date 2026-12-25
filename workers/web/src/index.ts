@@ -4,8 +4,9 @@
  * runs here. Invocation logs are off for this Worker (wrangler.jsonc), and
  * nothing about the visitor is read or stored.
  */
-import { handleApi, type DataSource, type StoredSnapshot } from "./app.js";
+import { handleApi, type DataSource, type StoredPositions, type StoredSnapshot } from "./app.js";
 import type { OwnFailure, SummaryRow } from "../../ingest/src/ingestLog.js";
+import { SELECT_RECENT } from "../../ingest/src/statements.js";
 
 export interface Env {
   DB: D1Database;
@@ -30,6 +31,10 @@ function d1Source(db: D1Database): DataSource {
       const { results } = await db
         .prepare("SELECT feed, body_b64, source_ts, fetched_at_ms FROM feed_snapshot")
         .all<StoredSnapshot>();
+      return results;
+    },
+    async recentPositions() {
+      const { results } = await db.prepare(SELECT_RECENT).all<StoredPositions>();
       return results;
     },
     async logSince(fromMs) {

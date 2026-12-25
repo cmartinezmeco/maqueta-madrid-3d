@@ -11,6 +11,7 @@ import { LOG_COLUMNS, toLogRow, type Attempt, type Feed } from "./ingestLog.js";
 import { resilientStore } from "./resilientStore.js";
 import { runSlot, type SnapshotWrite, type Store } from "./rounds.js";
 import { slotFromEnv } from "./slot.js";
+import { DROP_OLD_RECENT, KEEP_RECENT, UPSERT_SNAPSHOT } from "./statements.js";
 
 export interface Env {
   DB: D1Database;
@@ -66,11 +67,6 @@ const INSERT_LOG =
   `INSERT INTO ingest_log (${LOG_COLUMNS.join(", ")}) VALUES (${LOG_COLUMNS.map(() => "?").join(", ")}) ` +
   // The first try may have been stored although its answer never arrived.
   "ON CONFLICT (attempted_at_ms) DO NOTHING";
-const UPSERT_SNAPSHOT =
-  "INSERT INTO feed_snapshot (feed, body_b64, source_ts, fetched_at_ms) VALUES (?, ?, ?, ?) " +
-  "ON CONFLICT (feed) DO UPDATE SET body_b64 = excluded.body_b64, source_ts = excluded.source_ts, fetched_at_ms = excluded.fetched_at_ms " +
-  // A slow slot finishing after the next one must not replace a newer snapshot.
-  "WHERE excluded.source_ts > feed_snapshot.source_ts";
 
 function d1Store(db: D1Database): Store {
   const logStatement = (attempt: Attempt) => {
@@ -89,7 +85,13 @@ function d1Store(db: D1Database): Store {
     },
     async save(writes, attempt) {
       // A batch runs as a single transaction: snapshots and log row, or nothing.
-      await db.batch([...writes.map(snapshotStatement), logStatement(attempt)]);
+      const positions = writes.find(({ feed }) => feed === "positions");
+      await db.batch([
+        ...(positions ? [db.prepare(KEEP_RECENT)] : []),
+        ...writes.map(snapshotStatement),
+        ...(positions ? [db.prepare(DROP_OLD_RECENT).bind(positions.sourceTs)] : []),
+        logStatement(attempt),
+      ]);
     },
     async log(attempt) {
       await logStatement(attempt).run();

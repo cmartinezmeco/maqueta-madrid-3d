@@ -1,6 +1,6 @@
 # 002 · v1: Cercanías de Madrid en vivo
 
-Estado: aprobada · v6 (24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
+Estado: aprobada · v7 (25/12/2026: RF-19, trenes que aún no han salido, y RF-40, posiciones recientes al abrir la web; la v6, del 24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
 
 ## Contexto y objetivo
 
@@ -99,7 +99,10 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 - **RF-18.** SI un retraso llega con un día de desfase, ENTONCES EL SISTEMA lo corregirá al valor equivalente dentro del mismo día, como se observó en la spec 001.
 - **RF-19.** SI un tren no se puede asociar a una línea o a un viaje del horario, ENTONCES EL SISTEMA no lo dibujará. Además (24/12/2026):
   - si su viaje va más allá del recorrido de su línea, lo colocará por el de otra línea que pare en las mismas estaciones, y solo dejará de dibujarlo donde no haya ninguno;
-  - si su posición está a más de 150 m de donde dice su propio mensaje (la estación y el estado), la ignorará y mantendrá la última buena. Si dura más de 3 min, la posición es dudosa.
+  - si su posición está a más de 150 m de donde dice su propio mensaje (la estación y el estado), la ignorará y mantendrá la última buena. Si dura más de 3 min, la posición es dudosa;
+  - si aún no ha salido de su estación de origen, no lo dibujará hasta 2 min antes de su salida prevista: la hora del horario más su último retraso conocido (25/12/2026). Mientras tanto no cuenta como tren de Madrid para RF-13, RF-26 y RF-27.
+
+  > Nota (25/12/2026): Renfe anuncia los viajes hasta una hora antes, parados en su origen, a veces varios en el mismo andén. Eran el 25 % de los trenes dibujados el 09/11/2026 y la mitad el 25/12/2026 a mediodía.
 
 ### Ficha del tren
 
@@ -161,6 +164,9 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 ### Segundo plano y errores
 
 - **RF-38.** CUANDO el visitante vuelva a la web tras tenerla en segundo plano, EL SISTEMA colocará los trenes directamente en su posición actual, sin recorrer a toda velocidad el camino perdido.
+- **RF-40.** CUANDO se abra la web, o vuelva del segundo plano o de un corte, EL SISTEMA usará también las posiciones de los 2 min anteriores, para que los trenes ya estén en marcha, según RF-11, en vez de esperar quietos a que Renfe las renueve (25/12/2026). SI esas posiciones no se pueden cargar, ENTONCES los trenes aparecerán igualmente en su última posición.
+
+  > Nota: Renfe renueva las coordenadas de cada tren cada 40 s de mediana. Sin las anteriores, al abrir la web no se movía nada durante 20–50 s.
 - **RF-39.** SI el dispositivo no puede dibujar 3D, ENTONCES EL SISTEMA lo dirá con un mensaje claro en vez de quedarse en blanco.
 
 ## Requisitos no funcionales

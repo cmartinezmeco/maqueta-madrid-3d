@@ -3,7 +3,7 @@
  * them. It is slow on a phone (about 45 ms), so it runs in the Web Worker.
  */
 import G from "gtfs-realtime-bindings";
-import { decodeSnapshot } from "../../../workers/web/src/snapshotFormat.js";
+import { decodeRecent, decodeSnapshot } from "../../../workers/web/src/snapshotFormat.js";
 import { tripStatuses } from "../core/delays.js";
 import { madridVehicles } from "../core/madrid.js";
 import type { Reading } from "../core/reading.js";
@@ -27,4 +27,13 @@ export function decodeReading(data: Uint8Array): Reading {
     positions: positions && bodies.positions ? { ts: positions.sourceTs, vehicles: madridVehicles(entities(bodies.positions)) } : null,
     trips: statuses,
   };
+}
+
+/** Decodes the answer of /api/recent. Each reading counts from when the server had it. */
+export function decodePast(data: Uint8Array): Reading[] {
+  return decodeRecent(data).map(({ sourceTs, fetchedAtMs, body }) => ({
+    serverTimeMs: fetchedAtMs,
+    positions: { ts: sourceTs, vehicles: madridVehicles(entities(body)) },
+    trips: null,
+  }));
 }

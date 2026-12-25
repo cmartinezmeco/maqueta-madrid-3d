@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OwnFailure, Summary, SummaryRow } from "../../ingest/src/ingestLog.js";
 import { handleApi, type DataSource, type StoredSnapshot } from "../src/app.js";
 import { toBase64 } from "../../ingest/src/base64.js";
-import { decodeSnapshot } from "../src/snapshotFormat.js";
+import { decodeRecent, decodeSnapshot } from "../src/snapshotFormat.js";
 
 const NOW = Date.UTC(2026, 10, 11, 9, 30, 0);
 const get = (path: string, method = "GET") => new Request(`https://example.workers.dev${path}`, { method });
@@ -15,6 +15,10 @@ function source(options: { snapshots?: StoredSnapshot[]; rows?: SummaryRow[]; fi
   };
   const data: DataSource = {
     async snapshots() {
+      fail();
+      return options.snapshots ?? [];
+    },
+    async recentPositions() {
       fail();
       return options.snapshots ?? [];
     },
@@ -40,6 +44,32 @@ const stored = (feed: StoredSnapshot["feed"], bytes: number[]): StoredSnapshot =
   body_b64: toBase64(new Uint8Array(bytes)),
   source_ts: 1_794_384_819,
   fetched_at_ms: NOW - 7_000,
+});
+
+describe("/api/recent", () => {
+  it("serves the earlier positions in one answer that can be compressed", async () => {
+    const { data } = source({ snapshots: [stored("positions", [1, 2, 3]), { ...stored("positions", [4]), source_ts: 1_794_384_839 }] });
+    const response = await handleApi(get("/api/recent"), data, NOW);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("application/x-protobuf");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(decodeRecent(new Uint8Array(await response.arrayBuffer()))).toEqual([
+      { sourceTs: 1_794_384_819, fetchedAtMs: NOW - 7_000, body: new Uint8Array([1, 2, 3]) },
+      { sourceTs: 1_794_384_839, fetchedAtMs: NOW - 7_000, body: new Uint8Array([4]) },
+    ]);
+  });
+
+  it("serves an empty list when there are none, and 503 without the database", async () => {
+    const empty = await handleApi(get("/api/recent"), source().data, NOW);
+    expect(decodeRecent(new Uint8Array(await empty.arrayBuffer()))).toEqual([]);
+    expect((await handleApi(get("/api/recent"), source({ broken: true }).data, NOW)).status).toBe(503);
+  });
+
+  it("is not readable if a part is missing", async () => {
+    const answer = await handleApi(get("/api/recent"), source({ snapshots: [stored("positions", [1, 2, 3])] }).data, NOW);
+    const bytes = new Uint8Array(await answer.arrayBuffer());
+    expect(() => decodeRecent(bytes.subarray(0, bytes.length - 1))).toThrow();
+  });
 });
 
 describe("/api/snapshot", () => {

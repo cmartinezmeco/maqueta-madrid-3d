@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { encodeSnapshot } from "../../../workers/web/src/snapshotFormat.js";
-import { decodeReading } from "../../src/worker/decode.js";
+import { encodeRecent, encodeSnapshot } from "../../../workers/web/src/snapshotFormat.js";
+import { decodePast, decodeReading } from "../../src/worker/decode.js";
 import { fixtureBytes } from "../support/renfe.js";
 
 const feed = (body: Uint8Array, sourceTs: number) => ({ body, sourceTs, fetchedAtMs: (sourceTs + 5) * 1000 });
@@ -34,4 +34,14 @@ describe("decodeReading", () => {
   it("fails with something that is not a snapshot", () => {
     expect(() => decodeReading(new TextEncoder().encode("<!doctype html><title>Error</title>"))).toThrow();
   });
+});
+
+it("reads the earlier positions, each at the moment the server had it", () => {
+  const night = feed(fixtureBytes("vehicle_positions-20261110T023939Z.pb"), 1_794_278_377);
+  const past = decodePast(encodeRecent([positions, night]));
+  expect(past.map(({ serverTimeMs, trips }) => [serverTimeMs, trips])).toEqual([[1_794_212_275_000, null], [1_794_278_382_000, null]]);
+  expect(past[0].positions!.ts).toBe(1_794_212_270);
+  expect(past[0].positions!.vehicles.length).toBeGreaterThan(50);
+  expect(past[1].positions!.vehicles).toEqual([]);
+  expect(decodePast(encodeRecent([]))).toEqual([]);
 });

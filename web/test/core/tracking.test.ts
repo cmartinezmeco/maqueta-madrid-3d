@@ -125,6 +125,42 @@ describe("real trains", () => {
   });
 });
 
+describe("trains that have not left yet (RF-19)", () => {
+  // The model reaches the first station, and the trip leaves it 10 min from now.
+  const wide = new PathBuilder({ routes: { c1: straightRoute("C1", LINE) } }, squareOutline(-1000, 20_000));
+  const later = (["A", "B", "C", "D", "E"] as const).map((stop, i): [string, number] => [stop, at(10 + 3 * i)]);
+  const early = new TripBook([day(BASE, [trip("10T", "C1", later), trip("10X", "C1", stops)])], wide);
+  const waiting: Vehicle = { tripId: "10T", position: north(0), status: "STOPPED_AT", stopId: "A" };
+  const go = (fleet: Fleet, seconds: number, vehicles: Vehicle[], options: Parameters<typeof send>[3] = {}) =>
+    send(fleet, seconds, vehicles, { book: early, ...options });
+
+  it("appear at their station 2 min before, with a fade", () => {
+    const before = go(EMPTY_FLEET, 479, [waiting, other]);
+    expect(draw(before, 500)).toBeNull();
+    expect(before.trains.has("10T")).toBe(false);
+    const boarding = go(before, 480, [waiting, other]);
+    expect(draw(boarding, 480.5)!.opacity).toBeCloseTo(0.5);
+    expect(metres(boarding, 482)).toBe(0);
+  });
+
+  it("wait for longer with a known delay, but do not go once they are at the platform", () => {
+    const trips = new Map([["10T", status(300)]]);
+    expect(go(EMPTY_FLEET, 500, [waiting], { trips }).trains.size).toBe(0);
+    const boarding = go(EMPTY_FLEET, 480, [waiting, other]);
+    expect(draw(go(boarding, 500, [waiting, other], { trips }), 510)).not.toBeNull();
+  });
+
+  it("are drawn as soon as they move, even if they leave early", () => {
+    expect(metres(go(EMPTY_FLEET, 0, [train(500)]), 2)).toBe(500);
+  });
+
+  it("do not count as trains: with only those, the model is empty", () => {
+    expect(go(EMPTY_FLEET, 0, [waiting]).gap).toEqual({ since: T, endsAt: T + 180 });
+    expect(go(EMPTY_FLEET, 0, [waiting], { inService: false }).gap).toEqual({ since: T, endsAt: T });
+    expect(go(EMPTY_FLEET, 0, [waiting, other]).gap).toBeNull();
+  });
+});
+
 describe("frozen coordinates", () => {
   it("are doubtful after 3 min of impossible positions, but not at the first one", () => {
     const impossible: Vehicle = { ...train(3400), position: north(11_000) };

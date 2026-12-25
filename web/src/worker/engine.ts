@@ -4,7 +4,7 @@
  * All the decisions are in core/live.ts; here are only the requests and timers.
  */
 import { FleetSender } from "../core/fleetMessage.js";
-import { NEW_VISIT, onFailure, onHide, onOffline, onReading, onTick, statusOf, type Live, type Timetables } from "../core/live.js";
+import { needsPast, NEW_VISIT, onFailure, onHide, onOffline, onReading, onTick, statusOf, type Live, type Timetables } from "../core/live.js";
 import { PathBuilder } from "../core/placement.js";
 import type { Reading } from "../core/reading.js";
 import { daysToLoad, serviceStatus, type ScheduleDay } from "../core/schedule.js";
@@ -28,8 +28,6 @@ export class Engine {
   private polling = false;
   private nextPoll: ReturnType<typeof setTimeout> | undefined;
   private ticker: ReturnType<typeof setInterval> | undefined;
-  /** Whether the past of a simulation has been played. */
-  private replayed = false;
   private lastStatus = "";
   private lastFleet: Live["fleet"] | null = null;
 
@@ -66,10 +64,10 @@ export class Engine {
     const sentAtMs = Date.now();
     void this.loadNames();
     try {
-      const [reading] = await Promise.all([this.source.snapshot(), this.loadTracks()]);
+      const [reading, past] = await Promise.all([this.source.snapshot(), this.loadPast(), this.loadTracks()]);
       const receivedAtMs = Date.now();
       // While the page is hidden nothing is applied: coming back asks again.
-      if (this.visible) await this.apply(reading, { sentAtMs, receivedAtMs });
+      if (this.visible) await this.apply(reading, past, { sentAtMs, receivedAtMs });
     } catch (error) {
       if (!(error instanceof Unreachable)) console.warn("snapshot:", error);
       this.change(onFailure(this.live, error instanceof Unreachable ? "unreachable" : "unusable", this.tables, Date.now()));
@@ -80,7 +78,7 @@ export class Engine {
     this.nextPoll = setTimeout(() => void this.poll(), Math.max(0, wait));
   }
 
-  private async apply(reading: Reading, times: { sentAtMs: number; receivedAtMs: number }): Promise<void> {
+  private async apply(reading: Reading, past: Reading[], times: { sentAtMs: number; receivedAtMs: number }): Promise<void> {
     const now = reading.serverTimeMs / 1000;
     try {
       await this.loadSchedule(now);
@@ -88,14 +86,17 @@ export class Engine {
       // The days already loaded still serve; if there are none, it is tried again with the next snapshot.
       console.warn("schedule:", error);
     }
-    if (!this.replayed && this.tables) {
-      this.replayed = true;
-      for (const past of this.source.past?.() ?? []) {
-        const at = times.receivedAtMs - (reading.serverTimeMs - past.serverTimeMs);
-        this.live = onReading(this.live, past, { sentAtMs: at, receivedAtMs: at }, this.tables);
-      }
+    if (this.visible) this.change(onReading(this.live, reading, times, this.tables, past));
+  }
+
+  private async loadPast(): Promise<Reading[]> {
+    if (!needsPast(this.live)) return [];
+    try {
+      return await this.source.past();
+    } catch (error) {
+      console.warn("recent positions:", error);
+      return []; // the trains start from still
     }
-    if (this.visible) this.change(onReading(this.live, reading, times, this.tables));
   }
 
   private async loadTracks(): Promise<void> {

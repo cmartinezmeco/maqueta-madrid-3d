@@ -3,7 +3,7 @@ import type { LngLat } from "../core/camera.js";
 import type { Tracks } from "../core/placement.js";
 import type { Reading } from "../core/reading.js";
 import type { ScheduleDay, ScheduleIndex } from "../core/schedule.js";
-import { decodeReading } from "./decode.js";
+import { decodePast, decodeReading } from "./decode.js";
 
 export interface Source {
   tracks(): Promise<Tracks>;
@@ -13,19 +13,21 @@ export interface Source {
   scheduleDay(date: string): Promise<ScheduleDay>;
   /** Rejects with Unreachable if the server could not be reached. */
   snapshot(): Promise<Reading>;
-  /** Readings from before the visit, only in simulations. */
-  past?(): Reading[];
+  /** The readings of the minutes before, oldest first, so that the trains are already moving (RF-40). */
+  past(): Promise<Reading[]>;
 }
 
 /** The request did not get to the server, or took too long. */
 export class Unreachable extends Error {}
 
 const LIMIT_MS = 10_000;
+/** The past is only for a better start: the trains do not wait for long for it. */
+const PAST_LIMIT_MS = 3_000;
 
-async function get(path: string): Promise<Response> {
+async function get(path: string, limitMs = LIMIT_MS): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(path, { signal: AbortSignal.timeout(LIMIT_MS) });
+    response = await fetch(path, { signal: AbortSignal.timeout(limitMs) });
   } catch (error) {
     throw new Unreachable(String(error));
   }
@@ -42,6 +44,7 @@ async function body<T>(read: Promise<T>): Promise<T> {
   }
 }
 
+const bytes = async (response: Response) => new Uint8Array(await body(response.arrayBuffer()));
 const json = async <T>(path: string): Promise<T> => body((await get(path)).json() as Promise<T>);
 
 export const server: Source = {
@@ -50,5 +53,6 @@ export const server: Source = {
   stations: async () => (await json<{ stops: Record<string, { name: string }> }>("/schedule/stops.json")).stops,
   scheduleIndex: () => json("/schedule/index.json"),
   scheduleDay: (date) => json(`/schedule/${date}.json`),
-  snapshot: async () => decodeReading(new Uint8Array(await body((await get("/api/snapshot")).arrayBuffer()))),
+  snapshot: async () => decodeReading(await bytes(await get("/api/snapshot"))),
+  past: async () => decodePast(await bytes(await get("/api/recent", PAST_LIMIT_MS))),
 };

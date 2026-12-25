@@ -30,6 +30,11 @@ export const SNAPSHOT_EVERY_S = 20;
 export const MAX_ESTIMATED_S = 10 * 60;
 /** How long the trains stay when a snapshot comes without any Madrid train. */
 export const MAX_MADRID_GAP_S = 3 * 60;
+/**
+ * How long before its departure a train appears. Renfe lists the trips up to
+ * an hour early, standing at their first station (RF-19).
+ */
+export const BOARDING_S = 2 * 60;
 /** Coordinates unchanged for longer than this are doubtful, except at a station. */
 export const DOUBTFUL_S = 3 * 60;
 /** Older than this, the trains on screen are no longer drawn: start again. */
@@ -213,6 +218,14 @@ function settleEnd(train: Train, now: number, atOnce = false) {
   train.end = arrival <= limit ? { at: atOnce ? arrival : Math.max(now, arrival), reason: "arrived" } : { at: limit, reason: "lost" };
 }
 
+/** Whether a train Renfe already lists is still a while from leaving its first station. */
+function isWaiting(info: TripInfo, vehicle: Vehicle, delayS: number, now: number): boolean {
+  const [first, , departure] = info.path.trip.stops[0];
+  if (vehicle.stopId !== first || now >= info.baseUtc + departure + delayS - BOARDING_S) return false;
+  const placed = placeVehicle(info.path, vehicle);
+  return !placed.ok || placed.m < 1;
+}
+
 /** Whether the train went away unfollowed inside the model, the only ones a visitor misses. */
 const wentMissing = (fleet: Fleet, train: Train, now: number): boolean =>
   train.end?.reason === "lost" &&
@@ -220,9 +233,14 @@ const wentMissing = (fleet: Fleet, train: Train, now: number): boolean =>
 
 /** Apply a snapshot of the positions feed. Older or repeated ones change nothing. */
 export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Context): Fleet {
-  const { ts, vehicles, trips } = snapshot;
+  const { ts, trips } = snapshot;
   const { now, book, inService } = context;
   if (previous.ts !== null && ts <= previous.ts) return previous;
+  // The ones that are already at the platform stay, even if they are delayed later.
+  const vehicles = snapshot.vehicles.filter((vehicle) => {
+    const info = previous.trains.has(vehicle.tripId) ? null : book.get(vehicle.tripId);
+    return !info || !isWaiting(info, vehicle, trips?.get(vehicle.tripId)?.delayS ?? 0, now);
+  });
 
   const pause = previous.ts === null ? 0 : ts - previous.ts;
   const resume = context.resume ?? (pause > MAX_MADRID_GAP_S ? "cut" : undefined);

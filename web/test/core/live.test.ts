@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { NEW_VISIT, onFailure, onHide, onOffline, onReading, onTick, statusOf, type Live, type Timetables } from "../../src/core/live.js";
+import { needsPast, NEW_VISIT, onFailure, onHide, onOffline, onReading, onTick, statusOf, type Live, type Timetables } from "../../src/core/live.js";
 import { PathBuilder } from "../../src/core/placement.js";
+import type { Reading } from "../../src/core/reading.js";
 import { drawFleet, TripBook } from "../../src/core/tracking.js";
 import { day, north, squareOutline, straightRoute, trip } from "../support/tracks.js";
 
@@ -44,6 +45,48 @@ describe("a normal visit", () => {
     expect(statusOf(NEW_VISIT, null, 0).notice).toBeNull();
     expect(statusOf(onFailure(NEW_VISIT, "unreachable", null, 0), null, 0).notice).toBeNull();
     expect(statusOf(onFailure(onFailure(NEW_VISIT, "unreachable", null, 0), "unreachable", null, 0), null, 0).notice).toEqual({ kind: "offline" });
+  });
+});
+
+describe("with the positions of the minutes before (RF-40)", () => {
+  const reading = (s: number, m: number) => ({ serverTimeMs: (T + s) * 1000, positions: { ts: T + s - 20, vehicles: [metres(m)] }, trips: null });
+  const openWith = (live: Live, s: number, m: number, past: Reading[]) =>
+    onReading(live, reading(s, m), { sentAtMs: device(s), receivedAtMs: device(s) }, tables, past);
+  const past = [reading(0, 1000), reading(40, 1400)];
+
+  it("the train is already moving when the visit starts, and appears with a fade", () => {
+    const live = openWith(NEW_VISIT, 60, 1800, past);
+    expect(drawn(live, 60)).toBeNull();
+    expect(drawn(live, 60.5)!.opacity).toBeCloseTo(0.5);
+    expect(drawn(live, 65)!.m).toBeGreaterThan(drawn(live, 62)!.m);
+    // Without them it stands still at its last position.
+    const still = openWith(NEW_VISIT, 60, 1800, []);
+    expect(drawn(still, 65)!.m).toBe(drawn(still, 62)!.m);
+  });
+
+  it("is never drawn beyond its last real position", () => {
+    const live = openWith(NEW_VISIT, 60, 1800, past);
+    expect(drawn(live, 300)!.m).toBe(1800);
+  });
+
+  it("is also moving on coming back from the background, in its new place", () => {
+    const hidden = onHide(visit(), device(65));
+    const live = openWith(hidden, 400, 6000, [reading(340, 5000), reading(380, 5600)]);
+    expect(live).toMatchObject({ away: false, stillAt: null });
+    expect(drawn(live, 402)!.m).toBeGreaterThanOrEqual(5000);
+    expect(drawn(live, 406)!.m).toBeGreaterThan(drawn(live, 402)!.m);
+  });
+
+  it("ignores the ones it had already seen", () => {
+    const live = visit(); // the last feed is from second 40
+    expect(openWith(onOffline(live, tables, device(61)), 80, 1800, [reading(20, 1200), reading(60, 1600)]).fleet.ts).toBe(T + 60);
+  });
+
+  it("are only needed when the trains start from still", () => {
+    expect(needsPast(NEW_VISIT)).toBe(true);
+    expect(needsPast(visit())).toBe(false);
+    expect(needsPast(onHide(visit(), device(65)))).toBe(true);
+    expect(needsPast(onOffline(visit(), tables, device(65)))).toBe(true);
   });
 });
 

@@ -13,7 +13,7 @@ import { FADE_S } from "./motion.js";
 import type { Reading } from "./reading.js";
 import type { ServiceStatus } from "./schedule.js";
 import { LATE_S, lookForAge, noticeFor, trainsLook, type Notice, type TrainsLook } from "./status.js";
-import { applySnapshot, EMPTY_FLEET, lostCount, showAgain, type Fleet, type TripBook } from "./tracking.js";
+import { applySnapshot, EMPTY_FLEET, lostCount, showAgain, type Context, type Fleet, type TripBook } from "./tracking.js";
 
 /** Requests in a row that do not reach the server before saying there is no connection. */
 export const OFFLINE_AFTER = 2;
@@ -70,11 +70,17 @@ function settle(live: Live, tables: Timetables | null, deviceMs: number): Live {
   return { ...live, stillAt: serverSeconds(live.clock, deviceMs) + FADE_S };
 }
 
+/** Whether the trains start from still, and need the positions before the next ones to be already moving (RF-40). */
+export const needsPast = (live: Live): boolean =>
+  live.fleet.ts === null || live.away || live.unreachable >= OFFLINE_AFTER;
+
+/** `past` are the readings before this one, oldest first: the trains go through them as if the page had been open. */
 export function onReading(
   live: Live,
   reading: Reading,
   times: { sentAtMs: number; receivedAtMs: number },
   tables: Timetables | null,
+  past: Reading[] = [],
 ): Live {
   const deviceMs = times.receivedAtMs;
   const clock = updateClock(live.clock, reading.serverTimeMs, times.sentAtMs, deviceMs);
@@ -91,14 +97,22 @@ export function onReading(
   // Late data that keep coming do not move the trains that already stand still in grey.
   if (wasStill && !fresh && !live.away && !wasHidden) return next;
 
-  const resume = !wasStill ? undefined : live.away ? "background" : "cut";
-  const fleet = applySnapshot(
-    live.fleet,
-    { ts, vehicles, trips: reading.trips },
-    { now, book: tables.book, inService: tables.serviceAt(now).inService, resume },
-  );
+  let resume: Context["resume"] = !wasStill ? undefined : live.away ? "background" : "cut";
+  const apply = (fleet: Fleet, one: Reading): Fleet => {
+    if (!one.positions) return fleet;
+    const at = one.serverTimeMs / 1000;
+    const inService = tables.serviceAt(at).inService;
+    // Without their own delays, the ones of now are the best that is known.
+    const snapshot = { ...one.positions, trips: one.trips ?? reading.trips };
+    const next = applySnapshot(fleet, snapshot, { now: at, book: tables.book, inService, resume });
+    if (next !== fleet) resume = undefined; // only the first one goes over the cut
+    return next;
+  };
+  const before = past.filter((one) => one.positions && one.positions.ts < ts).reduce(apply, live.fleet);
+  const fleet = apply(before, { serverTimeMs: now * 1000, positions: { ts, vehicles }, trips: reading.trips });
+  const starts = live.fleet.ts === null;
   return settle(
-    wasStill ? { ...next, fleet: showAgain(live.fleet, wasHidden ? null : live.stillAt, fleet, now), stillAt: null } : { ...next, fleet },
+    wasStill || starts ? { ...next, fleet: showAgain(live.fleet, wasHidden || starts ? null : live.stillAt, fleet, now), stillAt: null } : { ...next, fleet },
     tables,
     deviceMs,
   );

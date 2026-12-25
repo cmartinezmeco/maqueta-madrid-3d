@@ -40,12 +40,12 @@ export const SCENARIOS: Record<string, Scenario> = {
   // They run inside the model for the 10 min they are estimated, and are given up at about 20 s.
   perdidos: {
     what: "tres trenes que Renfe dejó de dar hace 10 min",
-    missing: { from: -625, trips: ["1012L19876C1", "1012L27050C3", "1012L27767C5"] },
+    missing: { from: -625, trips: ["1012L27458C4b", "1012L75838C7", "1012L27767C5"] },
   },
   // No notice: to see real and estimated trains side by side.
   estimados: {
-    what: "cuatro trenes estimados entre los reales",
-    missing: { from: -100, trips: ["1012L75236C10", "1012L75518C2", "1012L27050C3", "1012L27767C5"] },
+    what: "cinco trenes estimados entre los reales",
+    missing: { from: -100, trips: ["1012L75838C7", "1012L75518C2", "1012L27465C4b", "1012L27767C5", "1012L27950C5"] },
   },
 };
 
@@ -112,7 +112,7 @@ export function simulation(name: string): Source {
       if (within(t, scenario.offline)) throw new Unreachable("simulated");
       return readingAt(t);
     },
-    past: () => {
+    past: async () => {
       const readings: Reading[] = [];
       for (let t = DELAY_S - START_S; t < 0; t += 20) readings.push(readingAt(t));
       return readings;

@@ -46,6 +46,7 @@ Una vez (y cuando haga falta):
 | D9 | **Toda la lógica en funciones puras** en `web/src/core/`, sin dependencias de MapLibre ni del DOM, con tests en Vitest. La interfaz solo las llama. | Mezclarla con la vista impediría probarla (principio 5). |
 | D10 | **Fuentes del dispositivo** para los nombres (MapLibre ≥ 5.11, sin glifos). Si el diseño pide una tipografía concreta, se generan glifos propios de Noto Sans (OFL). | *Copiar los glifos de otro proyecto:* va contra el principio 8. |
 | D11 | **Avisos a Carlos con GitHub Actions**: una tarea diaria lee `/api/health` y el uso de Cloudflare, y falla si hay fallos propios, uso por encima del 80 % (RNF-1) o un horario que no se pudo procesar (RNF-12). GitHub avisa por correo cuando una tarea falla. | *Un servicio de alertas externo:* sería otra cuenta, y con esto basta. |
+| D12 | **Posiciones recientes en `/api/recent`** (25/12/2026, RF-40): una tabla `recent_positions` con las de los 2 min anteriores. En cada ronda, D1 copia dentro de la propia base la instantánea que va a reemplazar y borra las viejas, así que la ingesta casi no gasta CPU. El navegador la pide una vez al abrir o al volver a la web, y repasa esas posiciones antes de la actual. Si falla, los trenes salen quietos, como antes. | *Añadirlas a `/api/snapshot`:* irían en cada petición sin hacer falta. *Adelantar los trenes con el horario:* se verían como reales unas posiciones estimadas. |
 
 ## Estructura
 
@@ -120,9 +121,9 @@ tools/
 |---|---|---|
 | CPU de la ingesta | medida el 11/11/2026: ~6 ms de mediana por ejecución, con picos (ver tareas) | 10 ms |
 | Subrequests por ejecución | ~5 | 50 |
-| D1, filas escritas | 30.000–43.000 al día | 100.000 al día |
+| D1, filas escritas | 30.000–43.000 al día, más ~9.000 de las posiciones recientes (25/12/2026) | 100.000 al día |
 | D1, filas leídas | hasta ~100.000 al día | 5 M al día |
-| Worker «web», peticiones | 3 por minuto y visitante; ~550 horas de visitante al día | 100.000 al día |
+| Worker «web», peticiones | 3 por minuto y visitante, más una al abrir o volver a la web; ~550 horas de visitante al día | 100.000 al día |
 | Ficheros estáticos | sin límite de peticiones; ~1.000 ficheros | 20.000 ficheros, 25 MiB cada uno |
 | GitHub Actions | 2 tareas al día | gratis en repositorio público |
 
