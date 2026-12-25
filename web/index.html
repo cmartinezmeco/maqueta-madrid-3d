@@ -37,13 +37,14 @@
       .status .title { font-size: 14.5px; font-weight: 650; white-space: nowrap; }
       .status .time { font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .status .credits { margin-top: 5px; padding-top: 6px; border-top: 1px solid #d9ccb6; font-size: 11px; }
-      /* Close up, or with a notice, the sources of the map wait behind a button, with room around it for a finger. */
+      .status .all { margin: -14px; padding: 14px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      /* When something else needs the room, the sources of the map wait behind a button, with space around it for a finger. */
       .status .more {
         display: none; justify-self: end; margin: calc(-1.35em - 14px) -14px -14px; padding: 14px;
         border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; -webkit-tap-highlight-color: transparent;
       }
-      .away .status .more, .status.with-notice .more { display: block; }
-      .away .status:not(.open) .credits, .status.with-notice:not(.open) .credits { display: none; }
+      :is(.away .status, .with-train .status, .status.with-notice, .status.folded):not(.look-C) .more { display: block; }
+      :is(.away .status, .with-train .status, .status.with-notice, .status.folded):not(.look-C) .credits { display: none; }
       /* The notice: a sepia band over the card. Without one it is empty but still there, or screen readers would miss it when it comes. */
       .status .notice { margin-bottom: -2px; }
       .status.with-notice .notice { margin: -11px -14px 8px; padding: 9px 14px 10px; background: #3b2a1c; color: #fbf4e6; border-radius: 2px 2px 0 0; }
@@ -72,9 +73,6 @@
         position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; color: inherit;
         font: 24px/1 system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent;
       }
-      .with-train .status .credits { display: none; }
-      .with-train .status .more { display: block; }
-      .with-train .status.open .credits { display: block; }
       /* What the train under the cursor is: the card of the train, in small (ui/trainSummary.ts, design.md). */
       .train-summary {
         position: fixed; z-index: 3; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 7px 11px 8px; pointer-events: none;
@@ -110,23 +108,28 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); -webkit-tap-highlight-color: transparent;
       }
       .alerts-signal .icon { flex: none; width: 17px; height: 17px; border-radius: 50%; font: 800 12px/17px system-ui, sans-serif; text-align: center; background: #fbf4e6; color: #3b2a1c; }
-      .alerts-signal[hidden], .alerts-panel[hidden], .alerts-panel [hidden] { display: none; }
-      .alerts-panel {
-        position: fixed; z-index: 3; top: 64px; left: 12px; right: 12px; max-width: 400px; max-height: 52vh; box-sizing: border-box; display: flex; flex-direction: column;
+      .alerts-signal[hidden], .sheet[hidden], .sheet [hidden] { display: none; }
+      /* A sheet of cream paper to read: the alerts, and the sources (ui/sourcesPanel.ts). */
+      .sheet {
+        position: relative; max-height: 52vh; box-sizing: border-box; display: flex; flex-direction: column;
         background: #fbf4e6; color: #3b2a1c; font: 13px/1.4 system-ui, sans-serif;
         border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
       }
-      .alerts-panel :is(h2, h3, p) { margin: 0; }
-      .alerts-panel .head { padding: 11px 44px 9px 14px; border-bottom: 1px solid #d9ccb6; }
-      .alerts-panel h2 { font-size: 17px; font-weight: 650; line-height: 1.2; }
-      .alerts-panel .age { font-size: 12px; font-variant-numeric: tabular-nums; }
-      .alerts-panel .list { overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px 14px; }
-      .alerts-panel h3 { margin: 4px 0 6px; font-size: 12px; font-weight: 650; }
-      .alerts-panel article { padding: 8px 0 10px; border-top: 1px solid #d9ccb6; }
-      .alerts-panel .about { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
-      .alerts-panel .line { padding: 1px 5px; border-radius: 3px; background: var(--line); color: var(--on-line); font-size: 12px; font-weight: 750; }
-      .alerts-panel .text { white-space: pre-line; overflow-wrap: anywhere; }
-      .alerts-panel .close { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; color: inherit; font: 24px/1 system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .sheet :is(h2, h3, p) { margin: 0; }
+      .sheet .head { padding: 11px 44px 9px 14px; border-bottom: 1px solid #d9ccb6; }
+      .sheet h2 { font-size: 17px; font-weight: 650; line-height: 1.2; }
+      .sheet .age { font-size: 12px; font-variant-numeric: tabular-nums; }
+      .sheet .list { overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px 14px; }
+      .sheet h3 { margin: 4px 0 6px; font-size: 12px; font-weight: 650; }
+      .sheet article { padding: 8px 0 10px; border-top: 1px solid #d9ccb6; }
+      .sheet .about { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+      .sheet .line { padding: 1px 5px; border-radius: 3px; background: var(--line); color: var(--on-line); font-size: 12px; font-weight: 750; }
+      .sheet .text { white-space: pre-line; overflow-wrap: anywhere; }
+      .sheet .close { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; color: inherit; font: 24px/1 system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .alerts-panel { position: fixed; z-index: 3; top: 64px; left: 12px; right: 12px; max-width: 400px; }
+      .sources-panel .list p { margin-bottom: 10px; }
+      .sheet a { color: inherit; }
+      .sheet[hidden] { display: none; }
       .farewell {
         box-sizing: border-box; margin: 0; padding: 10px 14px;
         background: #3b2a1c; color: #fbf4e6; font: 13px/1.4 system-ui, sans-serif; border-radius: 2px;

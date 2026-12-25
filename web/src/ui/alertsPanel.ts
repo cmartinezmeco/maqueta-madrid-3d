@@ -8,7 +8,7 @@ import { element, setText } from "./elements.js";
 export class AlertsPanel {
   private readonly signal = element("button", "alerts-signal") as HTMLButtonElement;
   private readonly count = element("span", "count");
-  private readonly panel = element("section", "alerts-panel");
+  private readonly panel = element("section", "sheet alerts-panel");
   private readonly age = element("p", "age");
   private readonly list = element("div", "list");
   private written = "";

@@ -13,7 +13,8 @@ import { CURSOR_PX, FINGER_PX, trainsUnder, type ScreenPoint } from "./core/pick
 import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
 import { TrainLayer } from "./map/trainLayer.js";
 import { AlertsPanel } from "./ui/alertsPanel.js";
-import { StatusLine } from "./ui/statusLine.js";
+import { SourcesPanel } from "./ui/sourcesPanel.js";
+import { StatusLine, type SourcesLook } from "./ui/statusLine.js";
 import { TrainCard } from "./ui/trainCard.js";
 import { TrainChoice } from "./ui/trainChoice.js";
 import { TrainSummary } from "./ui/trainSummary.js";
@@ -21,11 +22,21 @@ import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
+/** In development, ?opcion=<letter> shows one of the looks of the decision that is being taken. */
+const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as SourcesLook;
 
 /** `outline` is the edge of the model. */
 export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
-  const line = new StatusLine();
-  const panel = new AlertsPanel(() => choose(null));
+  // One thing to read at a time, or they would cover the model.
+  const line = new StatusLine(LOOK, () => sources.toggle());
+  const sources = new SourcesPanel(() => {
+    panel.close();
+    choose(null);
+  });
+  const panel = new AlertsPanel(() => {
+    sources.close();
+    choose(null);
+  });
   let receiver: FleetReceiver | null = null;
   let stations: Stations = {};
   let state: StateMessage | null = null;
@@ -85,7 +96,10 @@ export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
   const card = new TrainCard(() => choose(null));
   const choose = (id: string | null) => {
     chosen = id;
-    if (id !== null) panel.close(); // one at a time, or they would cover the model
+    if (id !== null) {
+      panel.close();
+      sources.close();
+    }
     if (id === null) return card.hide();
     updateCard();
     updateChoice(); // it makes the card taller
