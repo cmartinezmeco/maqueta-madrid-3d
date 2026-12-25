@@ -90,6 +90,7 @@ El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de los t
   - **Dibujo:** los trenes son un modelo 3D propio con WebGL sobre el mapa. deck.gl se probó y se quitó (ver el plan).
   - **Diseño:** once decisiones, todas en `docs/design.md`.
   - **Para ver los avisos en local:** `?simular=` con `sin-red`, `perdida`, `retraso`, `noche`, `sin-trenes`, `perdidos` o `estimados` (`web/src/dev/simulation.ts`). Ese código no llega a la web publicada.
+  - **Queda por decidir:** si falla la carga del horario, la maqueta sale sin trenes y nada lo explica. RF-26 no contempla ese caso.
 
 ## 9. Ficha, avisos de Renfe y atribución
 
