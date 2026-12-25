@@ -22,52 +22,45 @@
         border-radius: 8px; background: rgba(59, 42, 28, 0.92); color: #fbf4e6;
         font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap;
       }
-      /* Time and age of the data, sources and notices (ui/statusLine.ts). */
-      .status { position: fixed; z-index: 1; left: 12px; color: #3b2a1c; font: 12px/1.35 system-ui, sans-serif; }
+      /* Card on the table with the time and age of the data, the sources and the notices (ui/statusLine.ts, design.md). */
+      .status {
+        position: fixed; z-index: 1; left: 12px; right: 12px; bottom: 12px; max-width: 400px; box-sizing: border-box; padding: 11px 14px 10px;
+        display: grid; row-gap: 2px;
+        background: #fbf4e6; color: #3b2a1c; font: 12px/1.35 system-ui, sans-serif;
+        border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
+      }
       .status p { margin: 0; }
-      .status .time { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
-      .status .notice { font-size: 15px; font-weight: 650; } /* provisional */
       .status a { color: inherit; }
+      .status .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 12px; }
+      .status .title { font-size: 15px; font-weight: 650; white-space: nowrap; }
+      .status .time { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .status .credits { margin-top: 5px; padding-top: 6px; border-top: 1px solid #d9ccb6; font-size: 11px; }
+      /* Close up, or with a notice, the sources of the map wait behind a button, with room around it for a finger. */
       .status .more {
-        padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
+        display: none; justify-self: end; margin: calc(-1.35em - 14px) -14px -14px; padding: 14px;
+        border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; -webkit-tap-highlight-color: transparent;
       }
+      .away .status .more, .status.with-notice .more { display: block; }
+      .away .status:not(.open) .credits, .status.with-notice:not(.open) .credits { display: none; }
+      .status .notice { display: none; }
+      .status .notice strong { display: block; font-size: 15px; font-weight: 650; }
+      .status .notice span { display: block; }
+      .status [hidden] { display: none; }
 
-      /* A: written on the table. */
-      .look-A { top: 12px; right: 170px; pointer-events: none; text-shadow: 0 0 3px #cbc4b8, 0 0 3px #cbc4b8, 0 0 6px #cbc4b8; }
-      .look-A .title, .look-A .more { display: none; }
-      .look-A .credits { position: fixed; left: 12px; right: 12px; bottom: 12px; font-size: 11px; }
-      .look-A a { pointer-events: auto; }
-      .look-A .time { white-space: nowrap; }
-      /* Over the model, like the names of the places. */
-      .away .look-A { color: #fbf4e6; text-shadow: 0 0 2px #3b2a1c, 0 0 2px #3b2a1c, 0 0 3px #3b2a1c, 0 0 3px #3b2a1c, 0 0 5px #3b2a1c; }
-      .away .look-A .time { font-size: 15px; }
+      /* A: the notice takes the place of the title. */
+      .notice-A.with-notice .notice { display: block; margin-bottom: 6px; padding-bottom: 7px; border-bottom: 1px solid #d9ccb6; }
+      .notice-A.with-notice .title { display: none; }
 
-      /* B: a card on the table. */
-      .look-B {
-        bottom: 12px; right: 12px; max-width: 400px; box-sizing: border-box; padding: 11px 14px 10px;
-        display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 2px; align-items: baseline;
-        background: #fbf4e6; border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
+      /* B: a sepia band over the card. */
+      .notice-B.with-notice .notice { display: block; margin: -11px -14px 8px; padding: 9px 14px 10px; background: #3b2a1c; color: #fbf4e6; border-radius: 2px 2px 0 0; }
+
+      /* C: a plate of its own at the top. */
+      .notice-C.with-notice .notice {
+        display: block; position: fixed; top: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px);
+        box-sizing: border-box; padding: 9px 16px 10px; border-radius: 12px; background: #3b2a1c; color: #fbf4e6; text-align: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
       }
-      .look-B .notice { grid-column: 1 / -1; }
-      .look-B .title { font-size: 15px; font-weight: 650; white-space: nowrap; }
-      .look-B .time { font-size: 13px; text-align: right; white-space: nowrap; }
-      .look-B .source { grid-area: auto / 1 / auto / -1; }
-      .look-B .more { display: none; grid-column: 2; justify-self: end; margin-top: -1.35em; }
-      .look-B .credits { grid-column: 1 / -1; margin-top: 5px; padding-top: 6px; border-top: 1px solid #d9ccb6; font-size: 11px; }
-      .away .look-B .more { display: block; }
-      .away .look-B:not(.open) .credits { display: none; }
-
-      /* C: a sepia plate, like the names of the stations. */
-      .look-C {
-        bottom: 12px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 14px 9px;
-        display: grid; grid-template-columns: auto auto; column-gap: 18px; align-items: baseline;
-        background: #3b2a1c; color: #fbf4e6; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-      }
-      .look-C .title { display: none; }
-      .look-C .notice, .look-C .time, .look-C .credits { grid-column: 1 / -1; }
-      .look-C .credits { display: none; margin-top: 5px; font-size: 11px; }
-      .look-C.open .credits { display: block; }
+      .away .notice-C.with-notice .notice { top: 66px; }
       .simulation { position: fixed; z-index: 3; left: 0; top: 50%; transform-origin: 0 0; transform: rotate(-90deg); margin: 0; padding: 2px 6px; background: #fff3a0; color: #000; font: 12px/1.2 ui-monospace, monospace; }
       #problem {
         position: fixed; inset: auto 16px 24px 16px; padding: 12px 16px; border-radius: 8px;

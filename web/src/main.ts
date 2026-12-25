@@ -10,14 +10,15 @@ import { formatReport, summarizeLoad } from "./core/loadReport.js";
 import { modelStyle } from "./map/style.js";
 import { startTrains } from "./trains.js";
 import { addBackButton, cameraOf } from "./ui/backButton.js";
-import { MARGIN } from "./ui/statusLine.js";
+import { marginFor } from "./ui/statusLine.js";
 
 /** Overview: the whole model, tilted and slightly turned (approved mock-ups). */
 const OVERVIEW = { pitch: 38, bearing: -10 };
 
 function overviewFor(map: maplibregl.Map, ring: LngLat[]): Camera {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
-  const box = { left: MARGIN.side, right: width - MARGIN.side, top: MARGIN.top, bottom: height - MARGIN.bottom };
+  const { side, top, bottom } = marginFor(width);
+  const box = { left: side, right: width - side, top, bottom: height - bottom };
   return fitOutline(ring, { width, height }, box, OVERVIEW);
 }
 

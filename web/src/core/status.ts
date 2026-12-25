@@ -97,11 +97,11 @@ export interface NoticeText {
 export function noticeText(notice: Notice, stations: Record<string, { name: string }>): NoticeText {
   switch (notice.kind) {
     case "offline":
-      return { title: "Sin conexión" };
+      return { title: "Sin conexión", detail: "La maqueta se pondrá al día cuando vuelva la red" };
     case "feed_lost":
-      return { title: "Conexión perdida con Renfe" };
+      return { title: "Conexión perdida con Renfe", detail: "No llegan datos nuevos desde hace más de 10 min" };
     case "feed_late":
-      return { title: "Datos con retraso" };
+      return { title: "Datos con retraso", detail: "Los trenes esperan a que lleguen datos nuevos" };
     case "no_service": {
       if (!notice.next) return { title: "No hay servicio" };
       const station = stations[notice.next.stopId];
@@ -109,7 +109,7 @@ export function noticeText(notice: Notice, stations: Record<string, { name: stri
       return { title: "No hay servicio", detail: `Según el horario, el primero sale ${atTime(notice.next.at)}${from}` };
     }
     case "no_trains":
-      return { title: "No hay trenes en circulación" };
+      return { title: "No hay trenes en circulación", detail: "Renfe no da ningún tren desde hace más de 3 min" };
     case "trains_lost":
       return {
         title:

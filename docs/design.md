@@ -71,11 +71,14 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Estimados, semitransparentes** (opción A, elegida el 25/12/2026): el mismo tren al 50 % de opacidad, con su color de línea. Se nota a cualquier distancia y dice lo que es: una posición menos segura. Descartados: borde a trozos y tren hueco.
 - **Parados, enteros en gris** (25/12/2026): sin conexión o con datos con retraso, todos los trenes se quedan quietos y pierden el color, también el cuerpo blanco. No se confunden con la C8, que solo tiene gris el borde y las puntas.
 
+## Hora de los datos y fuentes
+
+- **Cartela de museo** (opción B, elegida el 25/12/2026): una tarjeta crema (`#fbf4e6`) apoyada en la mesa, abajo a la izquierda, con el título «Cercanías de Madrid», la hora y la antigüedad de los datos, «Origen de los datos: Renfe Operadora» y las fuentes del mapa. Sustituye a la caja blanca de atribución. Al acercarse se encoge, y las fuentes del mapa pasan a un botón «Fuentes». Descartados: texto escrito en la mesa, que cuesta leer sobre los edificios, y placa sepia.
+
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
 - La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
-- La atribución.
 
 ## Para el futuro
 
