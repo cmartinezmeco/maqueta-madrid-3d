@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { correctDelay, tripStatuses } from "../../src/core/delays.js";
+import { correctDelay, tripStatuses, withDelay } from "../../src/core/delays.js";
 import { decodeFixture } from "../support/renfe.js";
+import { trip } from "../support/tracks.js";
 
 describe("correctDelay", () => {
   it("leaves normal delays as they are", () => {
@@ -50,5 +51,47 @@ describe("tripStatuses", () => {
       "1012L2C3": { delayS: null, canceled: true, skipped: [] },
       "1012L3C3": { delayS: 60, canceled: false, skipped: ["17000"] },
     });
+  });
+
+  it("reads when Renfe expects each train at its next stop, the only news about delays since December", () => {
+    const statuses = [...tripStatuses(decodeFixture("trip_updates-20261225T114541Z.pb").entity).values()].filter(({ canceled }) => !canceled);
+    expect(statuses.length).toBeGreaterThan(50);
+    expect(statuses.every(({ delayS, expected }) => delayS === null && !!expected)).toBe(true);
+  });
+
+  it("leaves out the stops the train skips when looking for the next one", () => {
+    const [status] = tripStatuses([
+      {
+        tripUpdate: {
+          trip: { tripId: "1012L1C3" },
+          stopTimeUpdate: [{ stopId: "17000", scheduleRelationship: 1, arrival: { time: 50 } }, { stopId: "18000 ", arrival: { time: 100 } }],
+        },
+      },
+    ]).values();
+    expect(status.expected).toEqual({ stopId: "18000", at: 100 });
+  });
+});
+
+describe("withDelay", () => {
+  const DAY = 1_000_000;
+  const one = trip("10T", "C1", [["A", 0], ["B", 600], ["C", 1200]]);
+  const expecting = (stopId: string, at: number, delayS: number | null = null) =>
+    withDelay({ delayS, canceled: false, skipped: [], expected: { stopId, at } }, one, DAY).delayS;
+
+  it("is what Renfe expects at the next stop less what the schedule says", () => {
+    expect(expecting("B", DAY + 780)).toBe(180);
+    expect(expecting("C", DAY + 1140)).toBe(-60);
+    expect(expecting("B", DAY + 600)).toBe(0);
+  });
+
+  it("keeps the delay Renfe gives, and corrects or drops the impossible ones", () => {
+    expect(expecting("B", DAY + 780, 60)).toBe(60);
+    expect(expecting("B", DAY + 780 - 86_400)).toBe(180);
+    expect(expecting("B", DAY + 780 + 43_200)).toBeNull();
+  });
+
+  it("is unknown at a stop that is not in the trip, or without a time", () => {
+    expect(expecting("Z", DAY + 780)).toBeNull();
+    expect(withDelay({ delayS: null, canceled: false, skipped: [] }, one, DAY)).toEqual({ delayS: null, canceled: false, skipped: [] });
   });
 });

@@ -59,7 +59,7 @@ export type ServiceStatus =
  */
 export const PRELOAD_S = 90 * 60;
 
-/** Service hours: while some Madrid train is scheduled to run (RF-26, case 4). */
+/** Service hours: while some Madrid train is scheduled to run (RF-26, «No hay servicio»). */
 export function serviceStatus(index: ScheduleIndex, nowS: number): ServiceStatus {
   const periods = index.days.flatMap((day) => day.periods);
   const running = periods.filter(([start, end]) => start <= nowS && nowS <= end).map(([start]) => start);

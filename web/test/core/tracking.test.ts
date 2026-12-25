@@ -134,24 +134,28 @@ describe("trains that have not left yet (RF-19)", () => {
   const go = (fleet: Fleet, seconds: number, vehicles: Vehicle[], options: Parameters<typeof send>[3] = {}) =>
     send(fleet, seconds, vehicles, { book: early, ...options });
 
-  it("appear at their station 2 min before, with a fade", () => {
-    const before = go(EMPTY_FLEET, 479, [waiting, other]);
-    expect(draw(before, 500)).toBeNull();
-    expect(before.trains.has("10T")).toBe(false);
-    const boarding = go(before, 480, [waiting, other]);
-    expect(draw(boarding, 480.5)!.opacity).toBeCloseTo(0.5);
-    expect(metres(boarding, 482)).toBe(0);
+  it("are not drawn until Renfe says they have left, however late it is", () => {
+    const late = go(EMPTY_FLEET, 1800, [waiting, other], { trips: new Map([["10T", status(1200)]]) });
+    expect(late.trains.has("10T")).toBe(false);
+    const left = go(late, 1820, [{ ...waiting, status: "IN_TRANSIT_TO" }, other]);
+    expect(draw(left, 1820.5)!.opacity).toBeCloseTo(0.5); // at the platform, about to pull away
+    expect(metres(go(left, 1840, [train(500), other]), 1870)).toBe(500);
   });
 
-  it("wait for longer with a known delay, but do not go once they are at the platform", () => {
-    const trips = new Map([["10T", status(300)]]);
-    expect(go(EMPTY_FLEET, 500, [waiting], { trips }).trains.size).toBe(0);
-    const boarding = go(EMPTY_FLEET, 480, [waiting, other]);
-    expect(draw(go(boarding, 500, [waiting, other], { trips }), 510)).not.toBeNull();
+  it("are never estimated if Renfe takes them off without having left", () => {
+    let fleet = repeat(EMPTY_FLEET, 0, 1200, [waiting, other], { book: early });
+    fleet = repeat(fleet, 1220, 1400, [other], { book: early });
+    expect(fleet.trains.has("10T")).toBe(false);
+    expect(lostCount(fleet, T + 1400)).toBe(0);
   });
 
   it("are drawn as soon as they move, even if they leave early", () => {
     expect(metres(go(EMPTY_FLEET, 0, [train(500)]), 2)).toBe(500);
+  });
+
+  it("stay if Renfe puts them back at the station once they have left", () => {
+    const left = go(EMPTY_FLEET, 600, [train(500), other]);
+    expect(draw(go(left, 620, [waiting, other]), 622)).not.toBeNull();
   });
 
   it("do not count as trains: with only those, the model is empty", () => {
@@ -211,6 +215,13 @@ describe("a train that disappears (RF-13 to RF-15)", () => {
     fleet = send(fleet, 320, [other], { trips: new Map([["10T", status(120)]]) });
     expect(metres(fleet, 380)).toBe(4333); // it waits: with 2 min late it should not be further
     expect(expectedArrivalOf(fleet.trains.get("10T")!)).toBe(T + 14 * 60);
+  });
+
+  it("works out the delay from the time Renfe expects it at its next stop, if it gives no delay (RF-20)", () => {
+    const expected = (minutes: number) => new Map([["10T", status(null, { expected: { stopId: "C", at: T + minutes * 60 } })]]);
+    const fleet = send(EMPTY_FLEET, 0, [train(3500)], { trips: expected(10) });
+    expect(fleet.trains.get("10T")!.trip).toEqual(status(240));
+    expect(send(fleet, 20, [train(3600)], { trips: expected(9) }).trains.get("10T")!.trip.delayS).toBe(180);
   });
 
   it("goes back to real without a jump when it returns ahead or behind", () => {
@@ -429,7 +440,7 @@ describe("half an hour of real data (09/11/2026, 15:19 to 15:49)", () => {
     expect(REAL_WINDOW.snapshots.filter((s) => s.vehicles.length === 0).length).toBeGreaterThan(0);
     for (const { ts, fleet } of fleets.slice(1)) {
       const drawn = drawFleet(fleet, ts + 5);
-      expect(drawn.length).toBeGreaterThan(10);
+      expect(drawn.length).toBeGreaterThan(8); // up to 11 more are waiting at their first station
       expect(drawn.length).toBeLessThan(50);
     }
   });
@@ -480,7 +491,7 @@ describe("the strike of 10/11/2026", () => {
   const apply = (fleet: Fleet, snapshot: Snapshot) =>
     applySnapshot(fleet, snapshot, { now: snapshot.ts, book: strikeBook, inService: true });
 
-  it("has no trains although it is service time, and shows the first ones as they appear at 08:09", () => {
+  it("has no trains although it is service time, and does not draw the 31 that are announced but have not left", () => {
     const message = decodeFixture("vehicle_positions-20261110T070654Z.pb");
     const ts = Number(message.header.timestamp);
     const waiting = apply(EMPTY_FLEET, { ts, vehicles: madridVehicles(message.entity), trips: null });
@@ -495,9 +506,9 @@ describe("the strike of 10/11/2026", () => {
       now = snapshot.ts;
     }
     expect(fleet.gap).toBeNull();
-    const drawn = drawFleet(fleet, now + 5);
-    expect(drawn.length).toBeGreaterThan(0);
-    expect(drawn.length).toBeLessThan(20);
+    expect(STRIKE_WINDOW.snapshots.at(-1)!.vehicles.length).toBe(35);
+    expect(fleet.trains.size).toBeLessThan(5);
+    expect(drawFleet(fleet, now + 5)).toEqual([]); // the few that run are still outside the model
     expect(lostCount(fleet, now)).toBe(0);
   });
 });

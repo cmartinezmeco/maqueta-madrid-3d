@@ -47,12 +47,12 @@ async function open(name: string, changes: Partial<Source> = {}) {
 }
 
 describe("the notices of RF-26, one by one", () => {
-  it("dia: none, with some 15 trains", async () => {
+  it("dia: none, with more than 9 trains", async () => {
     const visit = await open("dia");
     for (const second of [2, 30, 90]) {
       const { notice, trains, age } = await visit.at(second);
       expect(notice).toBeNull();
-      expect(trains.length).toBeGreaterThan(12);
+      expect(trains.length).toBeGreaterThan(9);
       expect(age).toBeLessThan(65);
     }
   });
@@ -71,7 +71,7 @@ describe("the notices of RF-26, one by one", () => {
     expect((await visit.at(14)).notice).toBeNull();
     const late = await visit.at(20);
     expect(late).toMatchObject({ notice: { kind: "feed_late" }, look: "still" });
-    expect(late.trains.length).toBeGreaterThan(12);
+    expect(late.trains.length).toBeGreaterThan(9);
     expect((await visit.at(85)).notice).toBeNull();
   });
 
@@ -79,7 +79,7 @@ describe("the notices of RF-26, one by one", () => {
     const visit = await open("perdida");
     expect((await visit.at(5)).notice).toEqual({ kind: "feed_late" });
     expect(await visit.at(20)).toMatchObject({ notice: { kind: "feed_lost" }, trains: [] });
-    expect((await visit.at(85)).trains.length).toBeGreaterThan(12);
+    expect((await visit.at(85)).trains.length).toBeGreaterThan(9);
   });
 
   it("noche: no service, with the time and station of the first train", async () => {
@@ -93,7 +93,7 @@ describe("the notices of RF-26, one by one", () => {
     expect(await visit.at(27)).toMatchObject({ notice: { kind: "no_trains" }, trains: [] });
     const back = await visit.at(85);
     expect(back.notice).toBeNull();
-    expect(back.trains.length).toBeGreaterThan(12);
+    expect(back.trains.length).toBeGreaterThan(9);
   });
 
   it("perdidos: three trains are given up", async () => {
@@ -125,7 +125,7 @@ describe("requests", () => {
     const back = await visit.at(302);
     expect(visit.requests).toHaveBeenCalledTimes(5);
     expect(back.notice).toBeNull();
-    expect(back.trains.length).toBeGreaterThan(12);
+    expect(back.trains.length).toBeGreaterThan(9);
     expect(back.trains.every(({ opacity }) => opacity > 0)).toBe(true);
   });
 
@@ -144,7 +144,7 @@ describe("requests", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const past = vi.fn<Source["past"]>().mockRejectedValue(new Unreachable("no"));
     const visit = await open("dia", { past });
-    expect((await visit.at(45)).trains.length).toBeGreaterThan(12);
+    expect((await visit.at(45)).trains.length).toBeGreaterThan(9);
     expect(past).toHaveBeenCalledTimes(1);
     visit.engine.setVisible(false);
     await visit.at(120);
@@ -192,7 +192,7 @@ describe("requests", () => {
     const visit = await open("dia", { stations });
     const { notice, trains } = await visit.at(2);
     expect(notice).toBeNull();
-    expect(trains.length).toBeGreaterThan(12);
+    expect(trains.length).toBeGreaterThan(9);
     expect(visit.names).toEqual([]);
     await visit.at(62);
     expect(visit.names).toEqual([{ 18000: { name: "Atocha" } }]);

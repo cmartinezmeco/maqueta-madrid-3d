@@ -8,7 +8,7 @@
  *
  * `now` is always the server's time and `ts` the feed's, in Unix seconds.
  */
-import type { TripStatus } from "./delays.js";
+import { withDelay, type TripStatus } from "./delays.js";
 import type { Vehicle } from "./madrid.js";
 import {
   FADE_S,
@@ -30,16 +30,11 @@ export const SNAPSHOT_EVERY_S = 20;
 export const MAX_ESTIMATED_S = 10 * 60;
 /** How long the trains stay when a snapshot comes without any Madrid train. */
 export const MAX_MADRID_GAP_S = 3 * 60;
-/**
- * How long before its departure a train appears. Renfe lists the trips up to
- * an hour early, standing at their first station (RF-19).
- */
-export const BOARDING_S = 2 * 60;
 /** Coordinates unchanged for longer than this are doubtful, except at a station. */
 export const DOUBTFUL_S = 3 * 60;
 /** Older than this, the trains on screen are no longer drawn: start again. */
 export const FORGET_S = 10 * 60;
-/** How long a train we stopped following is counted (RF-26, case 6). */
+/** How long a train we stopped following is counted (RF-26, the last notice). */
 export const LOST_COUNT_S = 5 * 60;
 
 /** What the schedule and the tracks say about a trip. */
@@ -218,13 +213,13 @@ function settleEnd(train: Train, now: number, atOnce = false) {
   train.end = arrival <= limit ? { at: atOnce ? arrival : Math.max(now, arrival), reason: "arrived" } : { at: limit, reason: "lost" };
 }
 
-/** Whether a train Renfe already lists is still a while from leaving its first station. */
-function isWaiting(info: TripInfo, vehicle: Vehicle, delayS: number, now: number): boolean {
-  const [first, , departure] = info.path.trip.stops[0];
-  if (vehicle.stopId !== first || now >= info.baseUtc + departure + delayS - BOARDING_S) return false;
-  const placed = placeVehicle(info.path, vehicle);
-  return !placed.ok || placed.m < 1;
-}
+/**
+ * Whether a train is still at its first station (RF-19). Renfe lists the trips
+ * up to an hour early, and some never leave: it adds delay to them until it
+ * takes them off. IN_TRANSIT_TO the first station is that it has already left.
+ */
+const hasNotLeft = (info: TripInfo, vehicle: Vehicle): boolean =>
+  vehicle.stopId === info.path.trip.stops[0][0] && vehicle.status !== "IN_TRANSIT_TO";
 
 /** Whether the train went away unfollowed inside the model, the only ones a visitor misses. */
 const wentMissing = (fleet: Fleet, train: Train, now: number): boolean =>
@@ -236,10 +231,10 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
   const { ts, trips } = snapshot;
   const { now, book, inService } = context;
   if (previous.ts !== null && ts <= previous.ts) return previous;
-  // The ones that are already at the platform stay, even if they are delayed later.
+  // The ones that had left stay, even if Renfe puts them back at the station for a while.
   const vehicles = snapshot.vehicles.filter((vehicle) => {
     const info = previous.trains.has(vehicle.tripId) ? null : book.get(vehicle.tripId);
-    return !info || !isWaiting(info, vehicle, trips?.get(vehicle.tripId)?.delayS ?? 0, now);
+    return !info || !hasNotLeft(info, vehicle);
   });
 
   const pause = previous.ts === null ? 0 : ts - previous.ts;
@@ -262,6 +257,10 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
     return { ts, trains, gap: { since, endsAt }, lost };
   }
 
+  const statusOf = (id: string, info: TripInfo): TripStatus | undefined => {
+    const status = trips?.get(id);
+    return status && withDelay(status, info.path.trip, info.baseUtc);
+  };
   const present = new Set<string>();
   for (const vehicle of vehicles) {
     const { tripId } = vehicle;
@@ -269,7 +268,7 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
     if (!info) continue;
     present.add(tripId);
     const placed = placeVehicle(info.path, vehicle);
-    const status = trips?.get(tripId);
+    const status = statusOf(tripId, info);
     const train = trains.get(tripId);
     // No route covers it and it would stand still inside the model: do not draw it (RF-19).
     const offTracks = placed.ok && !placed.covered && isInModel(info.path, placed.m);
@@ -334,7 +333,7 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
 
   for (const train of trains.values()) {
     if (present.has(train.id) || (train.end && now >= train.end.at)) continue;
-    const status = trips?.get(train.id);
+    const status = statusOf(train.id, train.info);
     const changed = status ? updateTrip(train, status, ts) : false;
     // In the background nobody counted the snapshots without the train.
     train.missed =
@@ -417,7 +416,7 @@ export function drawFleet(fleet: Fleet, t: number): DrawnTrain[] {
   return [...fleet.trains.values()].map((train) => drawTrain(fleet, train, t)).filter((drawn) => drawn !== null);
 }
 
-/** Trains we stopped following inside the model in the last 5 min (RF-26, case 6). */
+/** Trains we stopped following inside the model in the last 5 min (RF-26, the last notice). */
 export function lostCount(fleet: Fleet, now: number): number {
   const recent = [...fleet.trains.values()].filter((train) => wentMissing(fleet, train, now)).map((train) => train.end!.at);
   return [...fleet.lost, ...recent].filter((at) => at > now - LOST_COUNT_S).length;
