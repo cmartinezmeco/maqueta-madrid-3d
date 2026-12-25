@@ -38,6 +38,8 @@ export interface IndexDay {
    * so a day can start with a short night period and then have a gap.
    */
   periods: [start: number, end: number, stopId: string][];
+  /** The published day it copies, if the schedule had run out (keepGoing). */
+  copyOf?: string;
 }
 
 export interface ScheduleIndex {
@@ -58,6 +60,69 @@ export type ServiceStatus =
  * are still waiting.
  */
 export const PRELOAD_S = 90 * 60;
+
+const DAY_S = 86_400;
+const MADRID = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Madrid", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+
+/** What the clocks of Madrid show, as if it were UTC. */
+function madridClock(nowS: number): number {
+  const part = Object.fromEntries(MADRID.formatToParts(nowS * 1000).map(({ type, value }) => [type, Number(value)]));
+  return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) / 1000;
+}
+
+/** Midnight UTC of a date, only to count days. */
+const dayNumber = (date: string): number => Date.parse(`${date}T00:00:00Z`) / 1000 / DAY_S;
+const dateOf = (day: number): string => new Date(day * DAY_S * 1000).toISOString().slice(0, 10);
+
+/** Noon in Madrid minus 12 h, as in tools/schedule/build.py. */
+function serviceStart(date: string): number {
+  const noon = dayNumber(date) * DAY_S + DAY_S / 2;
+  return noon - (madridClock(noon) - noon) - DAY_S / 2;
+}
+
+/** Renfe numbers the services by day: 1085J is one Thursday and 1092J the next. The rest of a trip id does not change. */
+const inDays = (id: string, days: number): string => id.replace(/^\d+/, (number) => String(Number(number) + days));
+
+/**
+ * The schedule with the days it lacks, if it has run out and there is no newer
+ * one: each is the same day of its last week (RNF-12). Trains that Renfe has
+ * changed since then find no trip, and the daily check counts them.
+ */
+export function keepGoing(index: ScheduleIndex, nowS: number): ScheduleIndex {
+  const last = Math.max(...index.days.map((day) => dayNumber(day.date)));
+  const tomorrow = Math.floor(madridClock(nowS) / DAY_S) + 1;
+  const added: IndexDay[] = [];
+  // Yesterday's trains may still be running.
+  for (let day = Math.max(last + 1, tomorrow - 2); day <= tomorrow; day++) {
+    const source = index.days.filter((one) => (day - dayNumber(one.date)) % 7 === 0).pop();
+    if (!source) continue;
+    const later = serviceStart(dateOf(day)) - serviceStart(source.date);
+    added.push({
+      ...source,
+      date: dateOf(day),
+      copyOf: source.date,
+      services: source.services.map((id) => inDays(id, day - dayNumber(source.date))),
+      firstDeparture: source.firstDeparture + later,
+      lastArrival: source.lastArrival + later,
+      periods: source.periods.map(([start, end, stopId]) => [start + later, end + later, stopId]),
+    });
+  }
+  return added.length === 0 ? index : { ...index, days: [...index.days, ...added] };
+}
+
+/** The trips of a published day as those of another date. */
+export function copyDay(source: ScheduleDay, date: string): ScheduleDay {
+  const days = dayNumber(date) - dayNumber(source.date);
+  return {
+    ...source,
+    date,
+    baseUtc: serviceStart(date),
+    services: source.services.map((id) => inDays(id, days)),
+    trips: source.trips.map((trip) => ({ ...trip, id: inDays(trip.id, days) })),
+  };
+}
 
 /** Service hours: while some Madrid train is scheduled to run (RF-26, «No hay servicio»). */
 export function serviceStatus(index: ScheduleIndex, nowS: number): ServiceStatus {

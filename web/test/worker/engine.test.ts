@@ -4,6 +4,7 @@ import { drawFleet, EMPTY_FLEET } from "../../src/core/tracking.js";
 import { FleetReceiver } from "../../src/core/fleetMessage.js";
 import { SCENARIOS, simulation } from "../../src/dev/simulation.js";
 import { alertsNow, type AlertsFeed } from "../../src/core/alerts.js";
+import { copyDay } from "../../src/core/schedule.js";
 import type { Stations } from "../../src/core/card.js";
 import { Engine } from "../../src/worker/engine.js";
 import { Unreachable, type Source } from "../../src/worker/source.js";
@@ -121,6 +122,25 @@ describe("the notices of RF-26, one by one", () => {
     const back = await visit.at(90);
     expect(back.notice).toBeNull();
     expect(back.trains.length).toBeGreaterThan(9);
+  });
+
+  it("a schedule that ran out a week ago still places the trains (RNF-12)", async () => {
+    const { scheduleIndex, scheduleDay } = simulation("dia");
+    const [today] = (await scheduleIndex()).days;
+    const before = new Date(Date.parse(today.date) - 7 * 86_400_000).toISOString().slice(0, 10);
+    const old = copyDay(await scheduleDay(today.date), before);
+    const asked: string[] = [];
+    const visit = await open("dia", {
+      scheduleIndex: async () => ({ v: 1, fingerprint: "", generatedAt: 0, days: [{
+        ...today, date: before, services: old.services, firstDeparture: today.firstDeparture - 7 * 86_400, lastArrival: today.lastArrival - 7 * 86_400,
+        periods: today.periods.map(([start, end, stopId]) => [start - 7 * 86_400, end - 7 * 86_400, stopId]),
+      }] }),
+      scheduleDay: async (date) => (asked.push(date), old),
+    });
+    const { notice, trains } = await visit.at(2);
+    expect(asked).toEqual([before]);
+    expect(notice).toBeNull();
+    expect(trains.length).toBeGreaterThan(9);
   });
 
   it("sin-vias: tells that the tracks are missing, not that Renfe is, and brings the trains", async () => {

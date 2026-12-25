@@ -7,7 +7,7 @@ import { FleetSender } from "../core/fleetMessage.js";
 import { needsPast, NEW_VISIT, onFailure, onHide, onOffline, onReading, onTick, statusOf, type Live, type Timetables } from "../core/live.js";
 import { PathBuilder } from "../core/placement.js";
 import type { Reading } from "../core/reading.js";
-import { daysToLoad, serviceStatus, type ScheduleDay } from "../core/schedule.js";
+import { copyDay, daysToLoad, keepGoing, serviceStatus, type ScheduleDay } from "../core/schedule.js";
 import { TripBook } from "../core/tracking.js";
 import type { FromWorker } from "./messages.js";
 import { Unreachable, type Source } from "./source.js";
@@ -139,12 +139,18 @@ export class Engine {
   /** The days in service now, loaded again when another one begins. */
   private async loadSchedule(now: number): Promise<void> {
     if (this.tables && this.daysWanted(now) === this.loadedDays) return;
-    const index = await this.source.scheduleIndex();
+    const published = await this.source.scheduleIndex();
+    const index = keepGoing(published, now);
     const dates = daysToLoad(index, now);
-    const days: ScheduleDay[] = await Promise.all(dates.map((date) => this.source.scheduleDay(date)));
-    this.daysWanted = (at) => daysToLoad(index, at).join();
+    const days: ScheduleDay[] = await Promise.all(
+      dates.map(async (date) => {
+        const { copyOf } = index.days.find((day) => day.date === date)!;
+        return copyOf ? copyDay(await this.source.scheduleDay(copyOf), date) : this.source.scheduleDay(date);
+      }),
+    );
+    this.daysWanted = (at) => daysToLoad(keepGoing(published, at), at).join();
     this.loadedDays = dates.join();
-    this.tables = { book: new TripBook(days, this.paths!), serviceAt: (at) => serviceStatus(index, at) };
+    this.tables = { book: new TripBook(days, this.paths!), serviceAt: (at) => serviceStatus(keepGoing(published, at), at) };
   }
   private daysWanted: (now: number) => string = () => "";
 

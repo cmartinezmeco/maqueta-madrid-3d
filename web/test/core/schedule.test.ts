@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  copyDay,
   daysToLoad,
   expectedArrival,
   findTrip,
+  keepGoing,
   scheduledArrival,
   serviceDayOfTrip,
   serviceStatus,
@@ -158,5 +160,36 @@ describe("trips", () => {
     expect(expectedArrival(DAY_12, trip, 240)).toBe(BASE_12 + hms(5, 54));
     expect(expectedArrival(DAY_12, trip, -60)).toBe(BASE_12 + hms(5, 49));
     expect(expectedArrival(DAY_12, trip, null)).toBe(BASE_12 + hms(5, 50));
+  });
+});
+
+describe("once the schedule has run out (RNF-12)", () => {
+  it("changes nothing while there are days left", () => {
+    expect(keepGoing(INDEX, utc(2026, 11, 10, 11))).toBe(INDEX);
+  });
+
+  it("each day is the same one of its last week, with the number that Renfe gives to its services", () => {
+    const now = utc(2026, 11, 26, 11); // Thursday, two weeks after the last day
+    const { days } = keepGoing(INDEX, now);
+    expect(days.map(({ date, copyOf, services }) => [date, copyOf, services[0]])).toEqual([
+      ["2026-11-11", undefined, "1014X"],
+      ["2026-11-12", undefined, "1015J"],
+      ["2026-11-25", "2026-11-11", "1028X"],
+      ["2026-11-26", "2026-11-12", "1029J"],
+    ]);
+    expect(daysToLoad(keepGoing(INDEX, now), now)).toEqual(["2026-11-26"]);
+    expect(serviceStatus(keepGoing(INDEX, now), now)).toEqual({ inService: true, since: BASE_12 + 14 * 86_400 + hms(4, 55) });
+  });
+
+  it("the night after the last day already has the next one, if its week has it", () => {
+    const week = { ...INDEX, days: [{ ...INDEX.days[1], date: "2026-11-06" }, ...INDEX.days] };
+    expect(keepGoing(week, utc(2026, 11, 12, 22)).days.pop()).toMatchObject({ date: "2026-11-13", copyOf: "2026-11-06" });
+  });
+
+  it("its trips leave at the same time of the clock, also after the change of March", () => {
+    const copy = copyDay(DAY_12, "2027-04-01");
+    expect(copy).toMatchObject({ date: "2027-04-01", services: ["1155J"], baseUtc: utc(2027, 3, 31, 22) });
+    expect(copy.trips[0]).toEqual({ ...DAY_12.trips[0], id: "1155J00001C1" });
+    expect(copyDay(DAY_12, DAY_12.date)).toEqual(DAY_12);
   });
 });
