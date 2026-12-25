@@ -40,18 +40,31 @@ const TUNNEL: FilterSpecification = ["==", ["get", "tunnel"], 1];
 const TRACK_CASING = { "line-color": COLORS.railCasing, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 16, 9] } as LineLayerSpecification["paint"];
 const TRACK_RAIL = { "line-color": COLORS.rail, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.4, 16, 4] } as LineLayerSpecification["paint"];
 
-const tone: ExpressionSpecification = [
-  "match",
-  ["get", "t"],
-  ...COLORS.tones.flatMap((color, i) => [i, color]),
-  COLORS.tones[0],
-] as unknown as ExpressionSpecification;
+const byTone = (tones: string[]) =>
+  ["match", ["get", "t"], ...tones.flatMap((color, i) => [i, color]), tones[0]] as unknown as ExpressionSpecification;
+const tone = byTone(COLORS.tones);
+
+/** Options of design decision 3 (?opcion=, only in development): how the buildings look from far away. */
+const FAR_LOOKS: Record<string, { tones: string[]; light: number; hidden?: boolean } | undefined> = {
+  // The same tones, brought close to the ground, and softer shadows.
+  A: { tones: ["#ecdcc2", "#e8d3b5", "#e4cbab", "#e9d6ba", "#dfc3a2", "#eee0c8"], light: 0.35 },
+  // A single piece of clay: only the relief tells the buildings.
+  B: { tones: Array(6).fill("#ead9be"), light: 0.45 },
+  // No buildings from far away, except the landmarks.
+  C: { tones: COLORS.tones, light: 0.62, hidden: true },
+};
+/** From here in, the buildings start to look as they do close up, and by the second they do. */
+const FAR_ZOOM = 12.3;
+const NEAR_ZOOM = 13.6;
+const nearing = (from: unknown, to: unknown) =>
+  ["interpolate", ["linear"], ["zoom"], FAR_ZOOM, from, NEAR_ZOOM, to] as unknown as ExpressionSpecification;
 
 /** `bounds` keeps the browser from asking for tiles outside the model. */
 /** Thickness of a loose roof drawn as a slab: a drawing convention, not a measurement. */
 const SLAB_M = 1;
 
-export function modelStyle(origin: string, bounds: [number, number, number, number]): StyleSpecification {
+export function modelStyle(origin: string, bounds: [number, number, number, number], option: string | null = null): StyleSpecification {
+  const far = FAR_LOOKS[option ?? ""];
   const ink = { "text-color": COLORS.labelText, "text-halo-color": COLORS.labelHalo, "text-halo-width": 2.4, "text-halo-blur": 0.2 };
   const upright = { "text-pitch-alignment": "viewport", "text-rotation-alignment": "viewport" } as const;
   return {
@@ -67,7 +80,7 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
           '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Alturas: obra derivada de PNOA 2024 CC-BY scne.es',
       },
     },
-    light: { anchor: "map", color: "#fff3e0", intensity: 0.62, position: [1.3, 215, 28] },
+    light: { anchor: "map", color: "#fff3e0", intensity: far ? nearing(far.light, 0.62) : 0.62, position: [1.3, 215, 28] },
     layers: [
       { id: "table", type: "background", paint: { "background-color": COLORS.table } },
       // A soft shadow and a marked edge around the model (design: "borde marcado y sombra suave").
@@ -106,12 +119,21 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
         id: "buildings", type: "fill-extrusion", source: "model", "source-layer": "buildings",
         filter: ["!=", ["get", "roof"], 1],
         paint: {
-          "fill-extrusion-color": ["case", ["==", ["get", "lm"], 1], COLORS.stone, tone],
+          "fill-extrusion-color": far
+            ? nearing(["case", ["==", ["get", "lm"], 1], COLORS.stone, byTone(far.tones)], ["case", ["==", ["get", "lm"], 1], COLORS.stone, tone])
+            : ["case", ["==", ["get", "lm"], 1], COLORS.stone, tone],
           "fill-extrusion-height": ["get", "h"],
           "fill-extrusion-base": ["get", "b"],
-          "fill-extrusion-opacity": 1,
+          "fill-extrusion-opacity": far?.hidden ? nearing(0, 1) : 1,
         },
       },
+      ...(far?.hidden
+        ? [{
+            id: "landmarks-far", type: "fill-extrusion", source: "model", "source-layer": "buildings", maxzoom: NEAR_ZOOM,
+            filter: ["==", ["get", "lm"], 1],
+            paint: { "fill-extrusion-color": COLORS.stone, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"] },
+          }]
+        : []),
       // Loose roofs (canopies, platform roofs, petrol stations): a see-through slab at the
       // measured height of the roof, with the space under it free (design.md, option R3).
       {
