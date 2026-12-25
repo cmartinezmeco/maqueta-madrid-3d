@@ -1,6 +1,6 @@
 # 002 · v1: Cercanías de Madrid en vivo
 
-Estado: aprobada · v8 (25/12/2026: RF-19, los trenes no se dibujan hasta que salen; RF-20, retraso calculado con la hora prevista; RF-26, aviso de horario no cargado, y RF-31, avisos de estación; la v7, del mismo día: RF-19, trenes que aún no han salido, y RF-40, posiciones recientes al abrir la web; la v6, del 24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
+Estado: aprobada · v9 (25/12/2026: RNF-2, los fps se miden con una hora punta grabada; la v8, del mismo día: RF-19, los trenes no se dibujan hasta que salen; RF-20, retraso calculado con la hora prevista; RF-26, aviso de horario no cargado, y RF-31, avisos de estación; la v7, del mismo día: RF-19, trenes que aún no han salido, y RF-40, posiciones recientes al abrir la web; la v6, del 24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
 
 ## Contexto y objetivo
 
@@ -181,10 +181,12 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 ## Requisitos no funcionales
 
 - **RNF-1. Coste cero.** Todo funciona en planes gratuitos. Abrir una cuenta en un servicio externo se decide con Carlos en el plan. Si el uso pasa del 80 % del límite gratuito de un servicio, Carlos recibe un aviso. La web nunca pasa a un plan de pago sola. El uso previsto de cada servicio (CPU por ejecución, escrituras y lecturas al mes) se calcula en el plan y se comprueba con los primeros días reales.
-- **RNF-2. Fluidez en el Vivo Y28.** Se mide en hora punta (de 7:00 a 9:30 o de 17:00 a 20:00 en laborable), con un recorrido de cámara automático y fijo de 15 s por la maqueta, con trenes reales.
+- **RNF-2. Fluidez en el Vivo Y28.** Se mide con la hora punta grabada del lunes 09/11/2026 (de 17:00 a 20:00), en su tramo con más trenes dentro de la maqueta, y con un recorrido de cámara automático y fijo de 15 s. Son trenes reales de Renfe, y el código es el mismo que el de la web publicada.
   - **Condiciones:** batería por encima del 50 %, sin ahorro de energía, el navegador recién abierto y la caché llena (salvo en RNF-3).
   - **Objetivo:** la mediana de 3 sesiones da 30 fps de media o más, y ninguna sesión baja de 24 fps en su peor segundo.
   - Se permite la resolución adaptativa, entre ×1 y ×1,5, decidida en la spec 001.
+
+  > Nota (25/12/2026): antes había que medir en directo, en la hora punta de un laborable. Con la grabación la medida se repite igual en cada versión. La grabación no se publica.
 - **RNF-3. Carga.** En el Vivo Y28, por wifi y con la caché vacía:
   - la maqueta con sus trenes (en horario de servicio) aparece en 5 s o menos;
   - lo descargado hasta ese momento no pasa de 5 MB, contando todo lo que se descarga.

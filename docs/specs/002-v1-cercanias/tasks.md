@@ -113,4 +113,5 @@ También, un aviso de estado para cuando no se pueda cargar el horario (aprobado
 Rendimiento y carga en el Vivo Y28, navegadores, 24 h de ingesta, frescura y uso real frente al previsto. El reviewer valida la versión RF por RF.
 
 - **RF:** RNF-1–RNF-4, RNF-9 y los criterios de finalización.
+- **Cambio aprobado (25/12/2026):** los fps (RNF-2) se miden con la hora punta grabada del lunes 09/11/2026, de 17:00 a 20:00, en vez de esperar a un laborable. `docs/performance.md` dirá que la medida es con datos grabados.
 - **Hecho cuando:** RNF-2 y RNF-3 están medidos y apuntados en `docs/performance.md`; el resumen de 24 h cumple los criterios; RNF-4 está comprobado; el uso real está comparado con el plan; la revisión de QA no deja nada pendiente. El push y la publicación los hace Carlos.
