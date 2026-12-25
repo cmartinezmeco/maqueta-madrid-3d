@@ -18,8 +18,6 @@ const MARGIN = { side: 12, top: 84, bottom: 72 };
 
 /** In development, ?opcion=B compares the options of the design decision being taken. */
 const OPTION = import.meta.env.DEV ? new URLSearchParams(location.search).get("opcion") : null;
-if (OPTION === "B") OVERVIEW.pitch = 25;
-if (OPTION === "C") OVERVIEW.pitch = 50;
 
 function overviewFor(map: maplibregl.Map, ring: LngLat[]): Camera {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
@@ -84,7 +82,7 @@ async function start(): Promise<void> {
 
   const map = new maplibregl.Map({
     container: "map",
-    style: modelStyle(MEASURE ? `medir://${location.host}` : location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
+    style: modelStyle(MEASURE ? `medir://${location.host}` : location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]], OPTION),
     maxZoom: LIMITS.maxZoom,
     maxPitch: LIMITS.maxPitch,
     attributionControl: { compact: true },

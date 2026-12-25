@@ -13,6 +13,10 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Suelo y agua:** arena (`#e4d6c1`, `#ddcdb4`) y agua gris azulada (`#a8bfc7`).
 - **Parques:** verde musgo oscuro y plano, sin volúmenes extra (`#7a8a58`; bosques `#66764a`).
 
+## Vista general
+
+- **Inclinada 38° y girada −10°, ajustada a la forma de la maqueta** (opción A, elegida el 24/12/2026): ocupa todo el hueco libre entre la línea de estado y la atribución, un 34 % más de superficie que antes en el Vivo Y28. Descartados: más desde arriba (25°), que llena más pero parece un mapa plano, y más tumbada (50°), que aprieta el norte.
+
 ## Edificios
 
 - **Alturas medidas**, sacadas de OpenStreetMap y del LiDAR del PNOA 2024 ([tools/heights](../tools/heights/README.md)).
