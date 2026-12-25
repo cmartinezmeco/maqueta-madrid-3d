@@ -75,18 +75,39 @@
       .with-train .status .credits { display: none; }
       .with-train .status .more { display: block; }
       .with-train .status.open .credits { display: block; }
-      /* What the train under the cursor is (ui/trainSummary.ts). */
-      .train-summary { pointer-events: none !important; box-sizing: border-box; font: 12px/1.35 system-ui, sans-serif; border-radius: 2px; }
+      /* What the train under the cursor is: the card of the train, in small (ui/trainSummary.ts, design.md). */
+      .train-summary {
+        position: fixed; z-index: 3; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 7px 11px 8px; pointer-events: none;
+        background: #fbf4e6; color: #3b2a1c; font: 12px/1.35 system-ui, sans-serif; border-left: 5px solid var(--line);
+        border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
+      }
       .train-summary[hidden] { display: none; }
       .train-summary p { margin: 0; }
       .train-summary .head { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; }
       .train-summary .line { flex: none; padding: 1px 5px; border-radius: 3px; background: var(--line); color: var(--on-line); font-size: 12px; font-weight: 750; }
-      .train-summary .position { font-variant-numeric: tabular-nums; }
+      .train-summary .position { margin-top: 2px; font-variant-numeric: tabular-nums; }
       .train-summary.estimated .position { font-style: italic; }
-      .train-summary:is(.look-A, .look-B) { position: fixed; z-index: 3; left: 0; top: 0; width: max-content; }
-      .train-summary:is(.look-A, .look-C) { padding: 7px 11px 8px; background: #fbf4e6; color: #3b2a1c; border-left: 5px solid var(--line); box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35); }
-      .train-summary .position { margin-top: 2px !important; }
-      .train-summary.look-B { padding: 7px 11px 8px; background: #3b2a1c; color: #fbf4e6; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+      /* Which of the trains that are together (ui/trainChoice.ts). */
+      .train-choice { box-sizing: border-box; color: #3b2a1c; font: 13px/1.4 system-ui, sans-serif; }
+      .train-choice[hidden], .train-choice [hidden] { display: none; }
+      .train-choice button {
+        display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; padding: 0 14px; background: none; color: inherit;
+        font: 650 15px/1.2 system-ui, sans-serif; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      }
+      .train-choice .line { flex: none; min-width: 1.6em; padding: 2px 6px; border-radius: 3px; text-align: center; background: var(--line); color: var(--on-line); font-size: 13px; font-weight: 750; }
+      .train-choice .title { margin: 0; }
+      .train-choice:is(.look-A, .look-B) { background: #fbf4e6; border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35); }
+      .train-choice:is(.look-A, .look-B) button { width: 100%; border-top: 1px solid #d9ccb6; }
+      .train-choice .close { position: absolute; top: 0; right: 0; width: 44px !important; justify-content: center; padding: 0; border: 0 !important; font: 24px/1 system-ui, sans-serif; }
+      .train-choice.look-A { position: relative; }
+      .train-choice.look-A .title { padding: 12px 44px 11px 14px; font-weight: 650; }
+      .train-choice.look-B { position: fixed; z-index: 3; left: 0; top: 0; width: max-content; }
+      .train-choice.look-B :is(.title, .close) { display: none; }
+      .train-choice.look-B .choices > :first-child { border-top: 0; }
+      .train-choice.look-C { display: flex; align-items: center; gap: 4px; margin: 8px -30px -11px 0; border-top: 1px solid #d9ccb6; }
+      .train-choice.look-C :is(.close, .destination) { display: none; }
+      .train-choice.look-C .choices { display: flex; flex-wrap: wrap; }
+      .train-choice.look-C button { min-width: 44px; padding: 0 4px; justify-content: center; }
       /* Which train the card is about: a pin with the colour of its line. */
       .pin { position: fixed; z-index: 1; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
       .pin::before { content: ""; position: absolute; left: -1px; bottom: 2px; width: 2px; height: 22px; background: #2e2016; }

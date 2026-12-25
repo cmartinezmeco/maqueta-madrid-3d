@@ -82,10 +82,12 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Una cartela propia encima de la de los datos** (opción A, elegida el 25/12/2026): el mismo papel crema, con el lado izquierdo del color de la línea. Lleva la línea y el destino en grande, el retraso en negrita, la próxima estación y, más pequeño, si la posición es real o estimada y su antigüedad. Mientras está abierta, las fuentes del mapa pasan al botón «Fuentes», y si tapa al tren elegido, la maqueta sube. Descartados: etiqueta que acompaña al tren, que tapa la maqueta, y ficha unida a la cartela, que oculta su título.
 - **Un alfiler marca el tren elegido:** bola del color de su línea y aguja de tinta sepia. Acompaña al tren mientras la ficha está abierta.
 
+- **Resumen al pasar el cursor, una etiqueta crema junto a él** (opción A, elegida el 25/12/2026): la ficha en pequeño, con el lado del color de la línea, la línea y el destino, y si la posición es real o estimada con su antigüedad. Solo en ordenador: en el móvil, tocar un tren abre directamente la ficha. Descartados: etiqueta sepia, que se confunde con los avisos y los nombres, y fijo sobre la cartela, que obliga a apartar la vista del tren.
+
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- El resumen al pasar el cursor, la elección entre varios trenes, el panel de avisos de Renfe con su señal y la atribución en el móvil.
+- La elección entre varios trenes, el panel de avisos de Renfe con su señal y la atribución en el móvil.
 
 ## Para el futuro
 

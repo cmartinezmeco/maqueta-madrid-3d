@@ -12,13 +12,14 @@ import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/trac
 import { TrainLayer } from "./map/trainLayer.js";
 import { StatusLine } from "./ui/statusLine.js";
 import { TrainCard } from "./ui/trainCard.js";
-import { TrainSummary, type SummaryLook } from "./ui/trainSummary.js";
+import { TrainChoice, type ChoiceLook } from "./ui/trainChoice.js";
+import { TrainSummary } from "./ui/trainSummary.js";
 import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
 /** In development, ?opcion=<letter> shows one of the looks of the decision that is being taken. */
-const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as SummaryLook;
+const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as ChoiceLook;
 
 export function startTrains(map: maplibregl.Map): void {
   const line = new StatusLine();
@@ -55,6 +56,7 @@ export function startTrains(map: maplibregl.Map): void {
     const now = serverNow();
     line.show(state?.feedTs && now ? { ts: state.feedTs, ageS: now - state.feedTs } : null, state?.notice ?? null, stations);
     updateCard();
+    updateChoice();
     updateSummary();
   };
   setInterval(tell, 1000);
@@ -74,6 +76,7 @@ export function startTrains(map: maplibregl.Map): void {
     chosen = id;
     if (id === null) return card.hide();
     updateCard();
+    updateChoice(); // it makes the card taller
     // If the card covers its train, the model makes room.
     const place = placeOf(id);
     const covered = place ? card.coveredBy(place) : 0;
@@ -93,14 +96,40 @@ export function startTrains(map: maplibregl.Map): void {
     const cars = layer.onScreen().find((train) => train.id === id)?.cars;
     return cars ? cars[Math.floor(cars.length / 2)] : null;
   };
+
+  /** The trains that were together under the finger, and where it was. */
+  let together: string[] = [];
+  let touchedAt: ScreenPoint | null = null;
+  const choice = new TrainChoice(LOOK, (id) => {
+    if (LOOK !== "C") together = [];
+    choose(id);
+    updateChoice();
+  }, () => {
+    together = [];
+    updateChoice();
+  });
+  if (LOOK === "C") card.append(choice.box);
+  const updateChoice = () => {
+    const [now, moment] = [serverNow(), momentNow()];
+    if (now === null || moment === null) return;
+    const drawn = new Set(trains.map(({ id }) => id));
+    together = together.filter((id) => drawn.has(id));
+    const others = together.filter((id) => id !== chosen);
+    if (others.length === 0) return choice.hide();
+    choice.show(others.map((id) => ({ id, ...cardOf(fleet.trains.get(id)!, now, moment, stations) })).map(({ id, line, destination }) => ({ id, line, destination })), touchedAt);
+  };
   map.on("click", ({ point, originalEvent }) => {
     const finger = originalEvent instanceof PointerEvent ? originalEvent.pointerType !== "mouse" : matchMedia("(pointer: coarse)").matches;
-    choose(trainsUnder([point.x, point.y], layer.onScreen(), finger ? FINGER_PX : CURSOR_PX)[0] ?? null);
+    touchedAt = [point.x, point.y];
+    const under = trainsUnder(touchedAt, layer.onScreen(), finger ? FINGER_PX : CURSOR_PX);
+    together = under.length > 1 ? under : [];
+    choose(LOOK === "C" || under.length === 1 ? (under[0] ?? null) : null);
+    updateChoice();
   });
 
   /** Where the mouse is over the map, while it is not moving the map. */
   let cursor: ScreenPoint | null = null;
-  const summary = new TrainSummary(LOOK);
+  const summary = new TrainSummary();
   const updateSummary = () => {
     const [now, moment] = [serverNow(), momentNow()];
     const id = cursor && now !== null && moment !== null ? trainsUnder(cursor, layer.onScreen(), CURSOR_PX)[0] : undefined;

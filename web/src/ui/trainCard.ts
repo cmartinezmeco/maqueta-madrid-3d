@@ -75,6 +75,11 @@ export class TrainCard {
     this.pin.style.transform = `translate(${x}px, ${y}px)`;
   }
 
+  /** Something else inside the card, at the end. */
+  append(part: HTMLElement): void {
+    this.box.append(part);
+  }
+
   /** How far the model has to go up for a place not to be under the cards. */
   coveredBy([x, y]: ScreenPoint): number {
     if (this.box.hidden) return 0;
