@@ -61,10 +61,15 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Túneles «fantasma»** (opción T2, elegida el 11/11/2026): la misma vía, continua y semitransparente, dibujada por encima de los edificios, como si se viera a través de ellos. Así los túneles no quedan cortados por las manzanas. Los nombres de las líneas también van por encima. Descartados: vía discontinua y línea de puntos.
 - Para el metro, más adelante, sí se usará el color de cada línea y su logotipo con el número, porque es como la gente lo reconoce.
 
+## Trenes
+
+- **Forma: un Civia dibujado a tinta** (opción C, elegida el 25/12/2026): cinco coches que se doblan con la vía, con las medidas y el aspecto del Civia de Cercanías, en papel crema (`#fbf4e6`) y con las aristas en tinta sepia (`#2e2016`). Las líneas salen del propio modelo 3D. Sin logo de Renfe. Todos los trenes llevan esta forma, aunque circulen otros modelos: el feed no dice cuál es cada uno. Descartados: el Civia y el 446 pintados con sus colores reales.
+- **Tamaño:** un 35 % mayor que el real de cerca, y desde lejos al menos 30 × 7 píxeles, para que siempre se vean.
+
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- Los trenes, y cómo se distinguen los reales de los estimados.
+- El color de los trenes, cómo se ven en los túneles y cómo se distinguen los reales de los estimados.
 - La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
 - La atribución.
 

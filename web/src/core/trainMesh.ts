@@ -1,6 +1,6 @@
 /**
- * The shape of the trains, in metres: our own models, after the look and the
- * sizes of the ones that run in Madrid, without any logo. A car is a skin
+ * The shape of the trains, in metres: our own model, after the look and the
+ * sizes of the Civia that runs in Madrid, without any logo. A car is a skin
  * stretched over a row of cross sections, plus some boxes on its roof.
  *
  * x goes forward, y to the left and z up; the car is centred on x.
@@ -33,11 +33,8 @@ type Section = [number, number][];
 /** What there is between each two points of the section. */
 const ROWS: Part[] = [PART.under, PART.body, PART.stripe, PART.body, PART.glass, PART.body, PART.paint, PART.roof, PART.roof, PART.roof];
 
-const CIVIA: Section = [
+const SECTION: Section = [
   [1.3, 0.25], [1.42, 1.0], [1.47, 1.2], [1.47, 1.48], [1.47, 1.8], [1.47, 2.85], [1.43, 3.02], [1.38, 3.22], [1.12, 3.68], [0.65, 3.88], [0, 3.92],
-];
-const BOXY: Section = [
-  [1.35, 0.25], [1.45, 1.0], [1.45, 1.2], [1.45, 1.48], [1.45, 1.8], [1.45, 2.85], [1.45, 3.05], [1.42, 3.28], [1.28, 3.62], [0.85, 3.82], [0, 3.86],
 ];
 
 /** A place along the car, with how much of the full section is left there. */
@@ -142,7 +139,7 @@ function civia(): TrainModel {
   const half = 9.6;
   const middleDoors = [-4.6, 4.6];
   const middle = new Builder();
-  middle.skin(CIVIA, sides(-half, half, middleDoors), plain(middleDoors), { back: PART.under, front: PART.under });
+  middle.skin(SECTION, sides(-half, half, middleDoors), plain(middleDoors), { back: PART.under, front: PART.under });
   middle.box([-8, -1], 0.85, [3.8, 4.2], PART.under);
   middle.box([1, 8], 0.85, [3.8, 4.2], PART.under);
 
@@ -153,7 +150,7 @@ function civia(): TrainModel {
   ];
   const side = plain(doors);
   end.skin(
-    CIVIA,
+    SECTION,
     [...sides(-half, 4.4, doors), ...nose],
     (row, x) => {
       if (x < 4.4) return side(row, x);
@@ -170,32 +167,4 @@ function civia(): TrainModel {
   return { cars: 5, size: [2 * half, 2.94, 4.2], gap: 0.5, end: end.build(), middle: middle.build() };
 }
 
-/** Like the class 446: square, a short raked front with a white panel under the windscreen, three cars. */
-function class446(): TrainModel {
-  const half = 12.5;
-  const middleDoors = [-7.6, 0, 7.6];
-  const middle = new Builder();
-  middle.skin(BOXY, sides(-half, half, middleDoors), plain(middleDoors), { back: PART.under, front: PART.under });
-  middle.box([-5, 5], 1.0, [3.7, 4.05], PART.under);
-
-  const doors = [-8.2, -0.8, 6.4];
-  const end = new Builder();
-  const side = plain(doors);
-  end.skin(
-    BOXY,
-    [...sides(-half, 9.4, doors), { x: 11 }, { x: 11.35, top: 3.7 }, { x: 11.9, wide: 0.97, top: 2.55 }, { x: half, wide: 0.93, top: 1.45 }],
-    (row, x) => {
-      if (x < 9.4) return side(row, x);
-      if (row === 0) return PART.under;
-      if (x < 11) return row === 4 ? PART.glass : row >= 5 ? PART.paint : row === 2 ? PART.stripe : PART.body;
-      if (x < 11.35) return row >= 4 ? PART.paint : PART.body;
-      if (x < 11.9) return row >= 7 ? PART.glass : row >= 4 ? PART.paint : PART.body;
-      return PART.body;
-    },
-    { back: PART.under, front: PART.under },
-  );
-  end.box([-10, 8], 0.95, [3.7, 4.1], PART.under);
-  return { cars: 3, size: [2 * half, 2.9, 4.19], gap: 0.6, end: end.build(), middle: middle.build() };
-}
-
-export const MODELS = { civia: civia(), class446: class446() };
+export const CIVIA = civia();

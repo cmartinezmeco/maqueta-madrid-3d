@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MODELS, type Mesh } from "../../src/core/trainMesh.js";
+import { CIVIA, type Mesh } from "../../src/core/trainMesh.js";
 
 const STRIDE = 7;
 const corners = ({ faces }: Mesh) => Array.from({ length: faces.length / STRIDE }, (_, i) => [...faces.subarray(i * STRIDE, (i + 1) * STRIDE)]);
-const meshes = Object.entries(MODELS).flatMap(([name, model]) => [
-  { name: `${name}, end`, model, mesh: model.end },
-  { name: `${name}, middle`, model, mesh: model.middle },
-]);
 
-describe.each(meshes)("$name", ({ model, mesh }) => {
-  const [length, width] = model.size;
+describe.each([{ name: "the end car", mesh: CIVIA.end }, { name: "a middle car", mesh: CIVIA.middle }])("$name", ({ mesh }) => {
+  const [length, width] = CIVIA.size;
 
   it("has the size of the real car", () => {
     const [xs, ys, zs] = [0, 1, 2].map((axis) => corners(mesh).map((corner) => corner[axis]));
@@ -42,8 +38,7 @@ describe.each(meshes)("$name", ({ model, mesh }) => {
   });
 });
 
-it("the trains are as long as the real ones", () => {
-  const total = ({ cars, size, gap }: (typeof MODELS)["civia"]) => cars * size[0] + (cars - 1) * gap;
-  expect(total(MODELS.civia)).toBeCloseTo(98.05, 0);
-  expect(total(MODELS.class446)).toBeCloseTo(76, 0);
+it("the train is as long as the real one", () => {
+  const { cars, size, gap } = CIVIA;
+  expect(cars * size[0] + (cars - 1) * gap).toBeCloseTo(98.05, 0);
 });
