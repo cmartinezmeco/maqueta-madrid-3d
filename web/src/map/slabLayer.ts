@@ -1,26 +1,15 @@
 /**
  * The thickness of the model: a wall that goes down from its outline to the
- * table. It is drawn before the ground, which hides the far side.
- *
- * Design decision 11 in progress (?opcion=): A has only the flat edge, B is a
- * thin board, and C a thick plinth with a layer of plaster over the wood.
+ * table, a layer of plaster over a wooden plinth (design.md). It is drawn
+ * before the ground, which hides the far side.
  */
 import maplibregl from "maplibre-gl";
 import type { LngLat } from "../core/camera.js";
 import { metresPerPixel } from "../core/pace.js";
-import { OPTION } from "../dev/option.js";
 import { buildProgram, matrixInMetres } from "./webgl.js";
 
-interface Slab {
-  /** Seen from the side, in pixels: the same at every zoom, like the edge it replaces. */
-  thicknessPx: number;
-  /** Share of it that is plaster, from the top. */
-  plaster: number;
-}
-const OPTIONS: Record<string, Slab> = {
-  B: { thicknessPx: 15, plaster: 0 },
-  C: { thicknessPx: 32, plaster: 0.34 },
-};
+/** Seen from the side, in pixels: the same at every zoom, like the edge of the model. */
+const THICKNESS_PX = 32;
 
 const VERTEX = `#version 300 es
 layout(location=0) in vec3 position; layout(location=1) in vec2 normal;
@@ -34,15 +23,13 @@ void main() {
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform float plaster; in float depth; in float light; out vec4 color;
+in float depth; in float light; out vec4 color;
 void main() {
-  vec3 base = depth < plaster ? vec3(0.87, 0.78, 0.65) : vec3(0.50, 0.31, 0.19);
+  vec3 base = depth < 0.34 ? vec3(0.87, 0.78, 0.65) : vec3(0.50, 0.31, 0.19);
   color = vec4(base * light, 1.0);
 }`;
 
 export function addSlab(map: maplibregl.Map, ring: LngLat[]): void {
-  const slab = OPTIONS[OPTION ?? ""];
-  if (!slab) return;
   const origin = maplibregl.MercatorCoordinate.fromLngLat(ring[0]);
   const metre = origin.meterInMercatorCoordinateUnits();
   const points = ring.map((point) => {
@@ -82,8 +69,7 @@ export function addSlab(map: maplibregl.Map, ring: LngLat[]): void {
         const gl = context as WebGL2RenderingContext;
         gl.useProgram(program);
         gl.uniformMatrix4fv(gl.getUniformLocation(program, "matrix"), false, matrixInMetres(defaultProjectionData.mainMatrix, origin, metre));
-        gl.uniform1f(gl.getUniformLocation(program, "thickness"), slab.thicknessPx * metresPerPixel(map.getZoom(), map.getCenter().lat));
-        gl.uniform1f(gl.getUniformLocation(program, "plaster"), slab.plaster);
+        gl.uniform1f(gl.getUniformLocation(program, "thickness"), THICKNESS_PX * metresPerPixel(map.getZoom(), map.getCenter().lat));
         gl.enable(gl.DEPTH_TEST);
         gl.depthFunc(gl.LEQUAL);
         gl.depthMask(true);
@@ -96,7 +82,4 @@ export function addSlab(map: maplibregl.Map, ring: LngLat[]): void {
     },
     "ground",
   );
-  map.setPaintProperty("edge", "line-width", ["interpolate", ["linear"], ["zoom"], 12, 1.2, 16, 3]);
-  map.setPaintProperty("table-shadow", "line-translate-anchor", "viewport");
-  map.setPaintProperty("table-shadow", "line-translate", [7, slab.thicknessPx * 0.62 + 5]);
 }

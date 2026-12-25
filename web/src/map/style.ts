@@ -75,10 +75,10 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
     light: { anchor: "map", color: "#fff3e0", intensity: nearing(0.35, 0.62), position: [1.3, 215, 28] },
     layers: [
       { id: "table", type: "background", paint: { "background-color": COLORS.table } },
-      // A soft shadow and a marked edge around the model (design: "borde marcado y sombra suave").
+      // A soft shadow under the plinth (slabLayer.ts), whatever way the model is turned.
       {
         id: "table-shadow", type: "line", source: "model", "source-layer": "table",
-        paint: { "line-color": "#000000", "line-opacity": 0.18, "line-blur": 10, "line-width": 18, "line-translate": [4, 6] },
+        paint: { "line-color": "#000000", "line-opacity": 0.18, "line-blur": 10, "line-width": 18, "line-translate": [7, 25], "line-translate-anchor": "viewport" },
       },
       { id: "ground", type: "fill", source: "model", "source-layer": "table", paint: { "fill-color": COLORS.ground } },
       {
@@ -105,7 +105,7 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
       { id: "tracks", type: "line", source: "model", "source-layer": "tracks", filter: SURFACE, layout: ROUND, paint: TRACK_RAIL },
       {
         id: "edge", type: "line", source: "model", "source-layer": "table",
-        paint: { "line-color": COLORS.edge, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 16, 8] },
+        paint: { "line-color": COLORS.edge, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.2, 16, 3] },
       },
       {
         id: "buildings", type: "fill-extrusion", source: "model", "source-layer": "buildings",

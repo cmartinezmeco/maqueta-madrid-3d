@@ -10,6 +10,7 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 ## Maqueta
 
 - **Recorte:** solo la zona dentro de la M-30, apoyada sobre una superficie neutra (la «mesa», `#cbc4b8`), con un borde marcado y una sombra suave.
+- **Canto, una peana gruesa** (opción C, elegida el 25/12/2026): la maqueta tiene grosor en 3D, con una capa clara de yeso sobre una base de madera, y una línea marrón fina en el borde. En pantalla mide lo mismo a cualquier distancia y cae hacia la mesa, así que no tapa nada. Descartados: borde plano y tablero fino.
 - **Suelo y agua:** arena (`#e4d6c1`, `#ddcdb4`) y agua gris azulada (`#a8bfc7`).
 - **Parques:** verde musgo oscuro y plano, sin volúmenes extra (`#7a8a58`; bosques `#66764a`).
 
