@@ -110,6 +110,12 @@ describe("texts", () => {
     expect(noticeText({ kind: "no_service", next: null }, {}).detail).toBeUndefined();
   });
 
+  it("only says how long the data have been missing if there were any", () => {
+    expect(noticeText(noticeFor(facts({ feedTs: NOW - 601 }))!, {}).detail).toContain("más de 10 min");
+    const never = noticeText(noticeFor(facts({ feedTs: null, feedMissing: true }))!, {});
+    expect(never).toEqual({ title: "Conexión perdida con Renfe", detail: "Todavía no ha llegado ningún dato" });
+  });
+
   it("agrees with the number of trains", () => {
     expect(noticeText({ kind: "trains_lost", count: 1 }, {}).title).toBe("1 tren se ha dejado de seguir por falta de datos");
     expect(noticeText({ kind: "trains_lost", count: 3 }, {}).title).toBe("3 trenes se han dejado de seguir por falta de datos");

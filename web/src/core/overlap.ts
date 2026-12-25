@@ -3,10 +3,14 @@
 /** East and north, in metres. */
 type Point = [number, number];
 
+/** The trains in an order that does not depend on the one they arrive in. */
+export const inOrder = <T extends { id: string }>(trains: readonly T[]): T[] =>
+  [...trains].sort((a, b) => (a.id < b.id ? -1 : 1));
+
 /**
  * Which train goes over which: 0 for the ones on the model, and one more for
  * each train below. `trains` are the middles of the cars of each one, always in
- * the same order, so that two trains that stay together never swap places.
+ * the same order (`inOrder`), so that two trains that stay together never swap places.
  */
 export function stack(trains: Point[][], reach: number): number[] {
   const levels: number[] = [];

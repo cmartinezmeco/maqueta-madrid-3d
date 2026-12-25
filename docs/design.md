@@ -1,6 +1,6 @@
 # Diseño visual
 
-Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de prueba, de una en una, y cada una se confirmará en el móvil de referencia (Vivo Y28) al construir la v1. Lo que aún es provisional está marcado así.
+Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de prueba, de una en una, y cada una se confirma en el móvil de referencia (Vivo Y28) al construir la v1.
 
 ## Dirección general
 
@@ -64,13 +64,13 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 
 ## Trenes
 
-- **Forma: un Civia dibujado a tinta** (opción C, elegida el 25/12/2026): cinco coches que se doblan con la vía, con las medidas y el aspecto del Civia de Cercanías, en papel crema (`#fbf4e6`) y con las aristas en tinta sepia (`#2e2016`). Las líneas salen del propio modelo 3D. Sin logo de Renfe. Todos los trenes llevan esta forma, aunque circulen otros modelos: el feed no dice cuál es cada uno. Descartados: el Civia y el 446 pintados con sus colores reales.
+- **Forma: un Civia dibujado a tinta** (opción C, elegida el 25/12/2026): cinco coches que se doblan con la vía, con las medidas y el aspecto del Civia de Cercanías, en papel crema (`#fbf4e6`) y con las aristas en tinta sepia (`#2e2016`). Las líneas salen del propio modelo 3D. Las medidas son las de la serie 465 en el [Anuario del Ferrocarril 2010](https://vialibre-ffe.com/pdf/06Anuario2010_MR06.pdf), y la forma es un dibujo propio. Sin logo de Renfe. Todos los trenes llevan esta forma, aunque circulen otros modelos: el feed no dice cuál es cada uno. Descartados: el Civia y el 446 pintados con sus colores reales.
 - **Tamaño:** un 35 % mayor que el real de cerca, y desde lejos al menos 30 × 7 píxeles, para que siempre se vean.
 - **Color: el de su línea en el borde** (opción B, elegida el 25/12/2026): el tren es blanco (`#fffdf7`), y llevan el color oficial de su línea los morros, una franja lateral y un borde alrededor, con un hilo de tinta por fuera. El borde mide lo mismo en pantalla a cualquier distancia, y de lejos el color cubre medio vagón en cada punta. Así destacan sobre los edificios y se sabe de qué línea es cada uno. Descartados: todos en rojo, enteros del color de su línea, contorno grueso solo de tinta y franja en el techo.
 - **En los túneles, igual que fuera** (opción A, elegida el 25/12/2026): el mismo tren, dibujado por encima de los edificios. Dentro de la M-30 van en túnel unos 20 de cada 23, y la vía «fantasma» ya indica que ese tramo es un túnel. Descartados: tren semitransparente y tren hueco.
-- **Trenes que coinciden, cada uno a su lado** (opción B, elegida el 25/12/2026): de lejos cada tren va por la derecha de su vía, y al acercarse vuelve a su sitio. Es una convención de dibujo, no un dato de Renfe. Si aun así se solapan, uno va siempre por encima del otro. Van sobre las vías, los nombres de las líneas y los puntos de las estaciones, y debajo de los nombres de los lugares. Descartados: uno sobre otro, centrados en la vía, y por encima de los nombres.
+- **Trenes que coinciden, cada uno a su lado** (opción B, elegida el 25/12/2026): de lejos cada tren va por la derecha de su vía, y al acercarse vuelve a su sitio. Es una convención de dibujo, no un dato de Renfe. Si aun así se solapan, uno va siempre por encima del otro. Van sobre las vías, los nombres de las líneas y los puntos de las estaciones, y debajo de los nombres de los lugares. Los semitransparentes que van por la superficie quedan debajo de los nombres de las líneas, porque dibujarlos dos veces los volvería opacos. Descartados: uno sobre otro, centrados en la vía, y por encima de los nombres.
 - **Estimados, semitransparentes** (opción A, elegida el 25/12/2026): el mismo tren al 50 % de opacidad, con su color de línea. Se nota a cualquier distancia y dice lo que es: una posición menos segura. Descartados: borde a trozos y tren hueco.
-- **Parados, enteros en gris** (25/12/2026): sin conexión o con datos con retraso, todos los trenes se quedan quietos y pierden el color, también el cuerpo blanco. No se confunden con la C8, que solo tiene gris el borde y las puntas.
+- **Parados, enteros en gris** (25/12/2026): sin conexión o con datos con retraso, todos los trenes se quedan quietos y pierden el color, también el cuerpo blanco. No se confunden con la C8, que solo tiene gris el borde y las puntas. Los estimados siguen semitransparentes también en gris, para que no parezcan posiciones reales (RF-16).
 
 ## Hora de los datos y fuentes
 

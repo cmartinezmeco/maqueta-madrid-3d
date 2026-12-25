@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stack, toTheRight } from "../../src/core/overlap.js";
+import { inOrder, stack, toTheRight } from "../../src/core/overlap.js";
 
 describe("trains over each other", () => {
   it("stay on the model when they are apart", () => {
@@ -14,9 +14,18 @@ describe("trains over each other", () => {
     expect(stack([[[0, 0]], [[10, 0]], [[500, 0]], [[505, 0]]], 50)).toEqual([0, 1, 0, 1]);
   });
 
-  it("does not depend on where the others are in the list", () => {
+  it("takes no trains, or a train with no cars on the model", () => {
     expect(stack([], 50)).toEqual([]);
-    expect(stack([[], [[0, 0]]], 50)).toEqual([0, 0]); // a train with no cars on the model
+    expect(stack([[], [[0, 0]]], 50)).toEqual([0, 0]);
+  });
+
+  it("never swap places, whatever the order they come in", () => {
+    const [a, b, c] = ["a", "b", "c"].map((id, i) => ({ id, cars: [[i * 10, 0]] as [number, number][] }));
+    for (const list of [[a, b, c], [c, a, b], [b, c, a]]) {
+      const ordered = inOrder(list);
+      expect(ordered.map(({ id }) => id)).toEqual(["a", "b", "c"]);
+      expect(stack(ordered.map(({ cars }) => cars), 50)).toEqual([0, 1, 2]);
+    }
   });
 });
 

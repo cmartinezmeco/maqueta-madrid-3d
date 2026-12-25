@@ -85,6 +85,11 @@ El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de los t
 - **RF:** RF-10–RF-17, RF-25–RF-30, RF-38.
 - **Decisiones de diseño:** los trenes; cómo se distinguen los reales de los estimados; la línea de antigüedad y los avisos de estado.
 - **Hecho cuando:** los tests de `clock` y `status` están en verde; los trenes se mueven en el Vivo Y28 con datos reales; los avisos de RF-26 se han visto uno a uno (sin red, con el feed viejo, de madrugada…); las decisiones están aprobadas y apuntadas.
+- **Avance (25/12/2026):** hecho todo menos la prueba en el Vivo Y28 y la publicación.
+  - **Sin vista:** un Web Worker pide `/api/snapshot`, decodifica y sigue los trenes; `clock`, `status` y `live` son funciones puras con tests.
+  - **Dibujo:** los trenes son un modelo 3D propio con WebGL sobre el mapa. deck.gl se probó y se quitó (ver el plan).
+  - **Diseño:** once decisiones, todas en `docs/design.md`.
+  - **Para ver los avisos en local:** `?simular=` con `sin-red`, `perdida`, `retraso`, `noche`, `sin-trenes`, `perdidos` o `estimados` (`web/src/dev/simulation.ts`). Ese código no llega a la web publicada.
 
 ## 9. Ficha, avisos de Renfe y atribución
 

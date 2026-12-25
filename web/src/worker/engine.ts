@@ -23,6 +23,7 @@ export class Engine {
   private loadedDays = "";
   private paths: PathBuilder | null = null;
   private sender: FleetSender | null = null;
+  private namesAsked = false;
   private visible = false;
   private polling = false;
   private nextPoll: ReturnType<typeof setTimeout> | undefined;
@@ -43,6 +44,7 @@ export class Engine {
     clearTimeout(this.nextPoll);
     clearInterval(this.ticker);
     if (visible) {
+      this.change(onTick(this.live, this.tables, Date.now())); // how old everything is by now
       this.ticker = setInterval(() => this.change(onTick(this.live, this.tables, Date.now())), TICK_MS);
       void this.poll();
     } else {
@@ -62,6 +64,7 @@ export class Engine {
     if (this.polling) return; // it sets the next one when it ends
     this.polling = true;
     const sentAtMs = Date.now();
+    void this.loadNames();
     try {
       const [reading] = await Promise.all([this.source.snapshot(), this.loadTracks()]);
       const receivedAtMs = Date.now();
@@ -97,10 +100,22 @@ export class Engine {
 
   private async loadTracks(): Promise<void> {
     if (this.paths) return;
-    const [tracks, outline, stations] = await Promise.all([this.source.tracks(), this.source.outline(), this.source.stations()]);
+    const [tracks, outline] = await Promise.all([this.source.tracks(), this.source.outline()]);
     this.paths = new PathBuilder(tracks, outline);
     this.sender = new FleetSender(tracks);
-    this.post({ type: "tracks", tracks, stations });
+    this.post({ type: "tracks", tracks });
+  }
+
+  /** The names of the stations are only for the texts: the trains do not wait for them. */
+  private async loadNames(): Promise<void> {
+    if (this.namesAsked) return;
+    this.namesAsked = true;
+    try {
+      this.post({ type: "stations", stations: await this.source.stations() });
+    } catch (error) {
+      console.warn("station names:", error);
+      this.namesAsked = false; // again with the next snapshot
+    }
   }
 
   /** The days in service now, loaded again when another one begins. */

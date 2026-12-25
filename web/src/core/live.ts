@@ -12,7 +12,7 @@ import { serverSeconds, updateClock, type Clock } from "./clock.js";
 import { FADE_S } from "./motion.js";
 import type { Reading } from "./reading.js";
 import type { ServiceStatus } from "./schedule.js";
-import { LATE_S, noticeFor, trainsLook, type Notice, type TrainsLook } from "./status.js";
+import { LATE_S, lookForAge, noticeFor, trainsLook, type Notice, type TrainsLook } from "./status.js";
 import { applySnapshot, EMPTY_FLEET, lostCount, showAgain, type Fleet, type TripBook } from "./tracking.js";
 
 /** Requests in a row that do not reach the server before saying there is no connection. */
@@ -48,8 +48,10 @@ export interface Status {
 
 export function statusOf(live: Live, tables: Timetables | null, deviceMs: number): Status {
   const now = live.clock ? serverSeconds(live.clock, deviceMs) : 0;
-  // Just back from the background everything looks old until the first answer.
-  if (live.away) return { notice: null, look: "moving" };
+  const age = live.feedTs === null ? null : now - live.feedTs;
+  // Just back from the background everything is old until the first answer. That
+  // deserves no notice yet, but the trains cannot pass for current ones.
+  if (live.away) return { notice: null, look: lookForAge(age) };
   const notice = noticeFor({
     now,
     offline: live.unreachable >= OFFLINE_AFTER,
@@ -59,7 +61,7 @@ export function statusOf(live: Live, tables: Timetables | null, deviceMs: number
     gap: live.fleet.gap,
     lostTrains: lostCount(live.fleet, now),
   });
-  return { notice, look: trainsLook(notice, live.feedTs === null ? null : now - live.feedTs) };
+  return { notice, look: trainsLook(notice, age) };
 }
 
 /** Stop the trains if the notice asks for it. They get a second to finish any fade. */
@@ -85,7 +87,7 @@ export function onReading(
   const { ts, vehicles } = reading.positions;
   const fresh = now - ts <= LATE_S;
   const wasStill = live.stillAt !== null;
-  const wasHidden = !live.away && statusOf(live, tables, deviceMs).look === "hidden";
+  const wasHidden = statusOf(live, tables, deviceMs).look === "hidden";
   // Late data that keep coming do not move the trains that already stand still in grey.
   if (wasStill && !fresh && !live.away && !wasHidden) return next;
 

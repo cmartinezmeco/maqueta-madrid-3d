@@ -20,4 +20,7 @@ export interface StateMessage {
   fleet?: FleetMessage;
 }
 
-export type FromWorker = { type: "tracks"; tracks: Tracks; stations: Record<string, { name: string }> } | StateMessage;
+export type FromWorker =
+  | { type: "tracks"; tracks: Tracks }
+  | { type: "stations"; stations: Record<string, { name: string }> }
+  | StateMessage;

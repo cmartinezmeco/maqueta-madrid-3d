@@ -127,11 +127,22 @@ describe("with late data", () => {
 describe("in the background", () => {
   it("shows no old notice on coming back, and puts the train in its place", () => {
     const hidden = onHide(visit(), device(65));
-    expect(status(hidden, 2000)).toEqual({ notice: null, look: "moving" });
+    expect(status(hidden, 200)).toEqual({ notice: null, look: "moving" });
     expect(drawn(hidden, 2000)).toEqual(drawn(hidden, 65));
     const back = answer(hidden, 400, 5000);
     expect(back.away).toBe(false);
     expect(drawn(back, 402)).toEqual({ m: 5000, opacity: 1 });
+  });
+
+  it("does not pass off old trains as current while the first answer is on its way", () => {
+    const hidden = onHide(visit(), device(65)); // the last feed is from second 40
+    expect(status(hidden, 220).look).toBe("moving");
+    expect(status(hidden, 221)).toEqual({ notice: null, look: "still" });
+    expect(status(hidden, 641)).toEqual({ notice: null, look: "hidden" });
+    // They were not on screen, so the train only appears where it is now.
+    const back = answer(hidden, 700, 5000);
+    expect(status(back, 700)).toEqual({ notice: null, look: "moving" });
+    expect(drawn(back, 700.5)).toEqual({ m: 5000, opacity: expect.closeTo(0.5) });
   });
 
   it("tells of the lost connection if there is none on coming back", () => {

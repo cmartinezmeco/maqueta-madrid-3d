@@ -14,7 +14,8 @@ export const EMPTY_S = 3 * 60;
 
 export type Notice =
   | { kind: "offline" }
-  | { kind: "feed_lost" }
+  /** `never`: this visit has not had any data yet, so nobody knows how old they are. */
+  | { kind: "feed_lost"; never?: true }
   | { kind: "feed_late" }
   | { kind: "no_service"; next: { at: number; stopId: string } | null }
   | { kind: "no_trains" }
@@ -40,7 +41,7 @@ export interface Facts {
 export function noticeFor(facts: Facts): Notice | null {
   const { now, feedTs, service, gap } = facts;
   if (facts.offline) return { kind: "offline" };
-  if (feedTs === null) return facts.feedMissing ? { kind: "feed_lost" } : null;
+  if (feedTs === null) return facts.feedMissing ? { kind: "feed_lost", never: true } : null;
   if (now - feedTs > LOST_S) return { kind: "feed_lost" };
   if (now - feedTs > LATE_S) return { kind: "feed_late" };
   if (gap && now >= gap.endsAt) {
@@ -59,6 +60,12 @@ export function trainsLook(notice: Notice | null, feedAgeS: number | null): Trai
   if (notice?.kind === "feed_lost") return "hidden";
   if (notice?.kind === "offline") return feedAgeS !== null && feedAgeS <= LOST_S ? "still" : "hidden";
   return notice?.kind === "feed_late" ? "still" : "moving";
+}
+
+/** The same by the age of the data alone, when it is too soon to give a notice. */
+export function lookForAge(feedAgeS: number | null): TrainsLook {
+  if (feedAgeS === null || feedAgeS <= LATE_S) return "moving";
+  return feedAgeS <= LOST_S ? "still" : "hidden";
 }
 
 const madridTime = (options: Intl.DateTimeFormatOptions) =>
@@ -99,7 +106,10 @@ export function noticeText(notice: Notice, stations: Record<string, { name: stri
     case "offline":
       return { title: "Sin conexión", detail: "La maqueta se pondrá al día cuando vuelva la red" };
     case "feed_lost":
-      return { title: "Conexión perdida con Renfe", detail: "No llegan datos nuevos desde hace más de 10 min" };
+      return {
+        title: "Conexión perdida con Renfe",
+        detail: notice.never ? "Todavía no ha llegado ningún dato" : "No llegan datos nuevos desde hace más de 10 min",
+      };
     case "feed_late":
       return { title: "Datos con retraso", detail: "Los trenes esperan a que lleguen datos nuevos" };
     case "no_service": {

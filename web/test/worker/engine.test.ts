@@ -4,14 +4,15 @@ import { drawFleet } from "../../src/core/tracking.js";
 import { FleetReceiver } from "../../src/core/fleetMessage.js";
 import { SCENARIOS, simulation } from "../../src/dev/simulation.js";
 import { Engine } from "../../src/worker/engine.js";
+import { Unreachable, type Source } from "../../src/worker/source.js";
 import type { FromWorker, StateMessage } from "../../src/worker/messages.js";
 import { REAL_OUTLINE, REAL_TRACKS } from "../support/tracks.js";
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.UTC(2026, 11, 24, 17) }));
 afterEach(() => void vi.useRealTimers());
 
-async function open(name: string) {
-  const source = { ...simulation(name), tracks: async () => REAL_TRACKS, outline: async () => REAL_OUTLINE, stations: async () => ({}) };
+async function open(name: string, changes: Partial<Source> = {}) {
+  const source = { ...simulation(name), tracks: async () => REAL_TRACKS, outline: async () => REAL_OUTLINE, stations: async () => ({}), ...changes };
   const requests = vi.spyOn(source, "snapshot");
   const messages: FromWorker[] = [];
   const engine = new Engine(source, (message) => messages.push(message));
@@ -20,8 +21,10 @@ async function open(name: string) {
   const receiver = new FleetReceiver(REAL_TRACKS);
   let state!: StateMessage;
   let fleet!: ReturnType<FleetReceiver["unpack"]>;
+  const names: Record<string, { name: string }>[] = [];
   const read = () => {
     for (const message of messages.splice(0)) {
+      if (message.type === "stations") names.push(message.stations);
       if (message.type !== "state") continue;
       state = message;
       if (message.fleet) fleet = receiver.unpack(message.fleet);
@@ -29,7 +32,7 @@ async function open(name: string) {
   };
   let second = 0;
   return {
-    engine, requests,
+    engine, requests, names,
     /** Go on to a second of the visit and tell what the page shows. */
     async at(to: number) {
       await vi.advanceTimersByTimeAsync((to - second) * 1000);
@@ -123,5 +126,51 @@ describe("requests", () => {
     expect(back.notice).toBeNull();
     expect(back.trains.length).toBeGreaterThan(18);
     expect(back.trains.every(({ opacity }) => opacity > 0)).toBe(true);
+  });
+
+  it("coming back with a bad network, does not show old trains as if they were current", async () => {
+    const visit = await open("dia");
+    await visit.at(30);
+    visit.engine.setVisible(false);
+    visit.requests.mockImplementation(() => new Promise((_, fail) => setTimeout(() => fail(new Unreachable("timeout")), 10_000)));
+    await visit.at(900);
+    visit.engine.setVisible(true);
+    for (const second of [900, 905, 915]) expect(await visit.at(second)).toMatchObject({ notice: null, look: "hidden", trains: [] });
+    expect(await visit.at(926)).toMatchObject({ notice: { kind: "offline" }, look: "hidden" });
+  });
+
+  it("drops an answer that arrives with the page already hidden", async () => {
+    const visit = await open("dia");
+    const before = await visit.at(19);
+    const answer = await simulation("dia").snapshot();
+    visit.requests.mockImplementationOnce(() => new Promise((done) => setTimeout(() => done({ ...answer, serverTimeMs: 0 }), 3_000)));
+    await visit.at(21);
+    visit.engine.setVisible(false);
+    expect((await visit.at(30)).age).toBe(before.age + 11); // the clock has not been touched
+    visit.engine.setVisible(true);
+    expect((await visit.at(31)).look).toBe("moving");
+  });
+
+  it("believes the device about its network, and asks at once when it is back", async () => {
+    const visit = await open("dia");
+    await visit.at(5);
+    visit.engine.setOnline(false);
+    expect(await visit.at(6)).toMatchObject({ notice: { kind: "offline" }, look: "still" });
+    visit.engine.setOnline(true);
+    expect(await visit.at(7)).toMatchObject({ notice: null, look: "moving" });
+    expect(visit.requests).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws the trains without the names of the stations, and asks for them again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const stations = vi.fn<Source["stations"]>().mockRejectedValueOnce(new Unreachable("no")).mockResolvedValue({ 18000: { name: "Atocha" } });
+    const visit = await open("dia", { stations });
+    const { notice, trains } = await visit.at(2);
+    expect(notice).toBeNull();
+    expect(trains.length).toBeGreaterThan(18);
+    expect(visit.names).toEqual([]);
+    await visit.at(62);
+    expect(visit.names).toEqual([{ 18000: { name: "Atocha" } }]);
+    expect(stations).toHaveBeenCalledTimes(2);
   });
 });

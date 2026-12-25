@@ -20,7 +20,7 @@ import { metresPerPixel } from "../core/pace.js";
 import { CIVIA, type Mesh } from "../core/trainMesh.js";
 import { trainCars, type Car } from "../core/trainShape.js";
 import type { DrawnTrain } from "../core/tracking.js";
-import { stack, toTheRight } from "../core/overlap.js";
+import { inOrder, stack, toTheRight } from "../core/overlap.js";
 import { buildProgram, matrixInMetres } from "./webgl.js";
 
 type Rgb = [number, number, number];
@@ -50,9 +50,10 @@ const MIN_WIDTH_PX = 7;
 const MIN_GAP_PX = 1.3;
 
 const STRIDE = 7;
-/** East, north, heading east, heading north, three scales, paint, opacity, state, level over other trains. */
+/** East, north, heading east, heading north, three scales, paint, opacity, whether it is grey, level over other trains. */
 const INSTANCE = 13;
-const STATE = { real: 0, estimated: 1, grey: 2 };
+/** Less certain, so less solid: also in grey (RF-16). */
+const ESTIMATED_OPACITY = 0.5;
 
 const PASS = { faces: 0, lines: 1, edge: 2, outline: 3 };
 
@@ -62,14 +63,13 @@ layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(l
 layout(location=3) in vec4 place; layout(location=4) in vec3 scale; layout(location=5) in vec4 paint; layout(location=6) in vec2 status;
 uniform mat4 matrix; uniform vec3 parts[7]; uniform float far; uniform bool end; uniform vec3 up; uniform int pass; uniform float outline; uniform vec3 ink;
 out vec4 color; out vec4 painted; out float ahead; flat out int paintable;
-vec4 finish(vec3 base, float state, float opacity) {
-  if (state == 1.0) opacity *= 0.5; // estimated
-  if (state == 2.0) base = mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), vec3(0.55, 0.53, 0.5), 0.6);
+vec4 finish(vec3 base, float grey, float opacity) {
+  if (grey == 1.0) base = mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), vec3(0.55, 0.53, 0.5), 0.6);
   return vec4(min(base, 1.0) * opacity, opacity);
 }
 vec2 turn(vec2 v) { return vec2(v.x * place.z - v.y * place.w, v.x * place.w + v.y * place.z); }
 void main() {
-  float state = status.x;
+  float grey = status.x;
   vec3 p = position * scale;
   // The outline is the same car a little larger, seen from inside.
   if (pass >= EDGE) p += vec3(sign(p.xy), step(1.0, position.z)) * outline;
@@ -87,8 +87,8 @@ void main() {
   if (pass == LINES) { base = mix(ink, base * light, far); light = 1.0; }
   if (pass == OUTLINE) { base = ink; light = 1.0; }
   if (pass == EDGE) { base = paint.rgb; light = 1.0; }
-  color = finish(base * light, state, paint.a);
-  painted = finish(paint.rgb * light, state, paint.a);
+  color = finish(base * light, grey, paint.a);
+  painted = finish(paint.rgb * light, grey, paint.a);
   ahead = position.x;
   // The colour of the line may cover it, unless it is a window.
   paintable = pass == FACES && which != 2 ? 1 : 0;
@@ -170,8 +170,7 @@ export class TrainLayer {
     const carLength = realLength * longer;
     // Enough to pass each other from far away; nothing close up, where the tracks are already apart.
     const aside = 0.62 * realWidth * (wider - LARGER);
-    const placed = [...trains]
-      .sort((a, b) => (a.id < b.id ? -1 : 1))
+    const placed = inOrder(trains)
       .map((train) => ({
         train,
         cars: trainCars(train.path, train.m, CIVIA.cars, carLength, Math.max(CIVIA.gap * longer, MIN_GAP_PX * px)).map((car: Car) => {
@@ -181,17 +180,17 @@ export class TrainLayer {
       }));
     const levels = stack(placed.map(({ cars }) => cars.map(({ at }) => at)), Math.max(carLength, width));
     this.cars = placed.flatMap(({ train, cars }, i) => {
-      const state = grey ? STATE.grey : train.estimated ? STATE.estimated : STATE.real;
+      const opacity = train.opacity * (train.estimated ? ESTIMATED_OPACITY : 1);
       const paint = lineColor(train.line);
       return cars.map(({ car, at }) => {
         const back = car.last && !car.first ? -1 : 1; // the last car has its nose behind
         return {
           tunnel: car.tunnel,
           end: car.first || car.last,
-          seeThrough: train.opacity < 1 || state === STATE.estimated,
+          seeThrough: opacity < 1,
           data: [
             ...at, car.heading[0] * back, car.heading[1] * back,
-            car.length / realLength, wider, height, ...paint, train.opacity, state, levels[i] * width * (car.tunnel ? 1.6 : 0.6),
+            car.length / realLength, wider, height, ...paint, opacity, Number(grey), levels[i] * width * (car.tunnel ? 1.6 : 0.6),
           ],
         };
       });

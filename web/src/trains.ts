@@ -25,8 +25,11 @@ export function startTrains(map: maplibregl.Map): void {
   worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
     if (data.type === "tracks") {
       receiver = new FleetReceiver(data.tracks);
-      stations = data.stations;
       return;
+    }
+    if (data.type === "stations") {
+      stations = data.stations;
+      return tell();
     }
     if (data.fleet && receiver) fleet = receiver.unpack(data.fleet);
     state = data;
@@ -51,10 +54,11 @@ export function startTrains(map: maplibregl.Map): void {
     const now = serverNow();
     return now === null || !state ? null : Math.min(now, state.stillAt ?? Infinity);
   };
+  const trainsAt = (moment: number | null) => (moment === null || state!.look === "hidden" ? [] : drawFleet(fleet, moment));
   let trains: DrawnTrain[] = [];
   new TrainLayer(map, () => {
-    const moment = momentNow();
-    trains = moment === null || state!.look === "hidden" ? [] : drawFleet(fleet, moment);
+    trains = trainsAt(momentNow());
+    document.documentElement.dataset.trains = String(trains.length); // for the checks
     return { trains, grey: state?.look === "still" };
   });
 
@@ -67,9 +71,11 @@ export function startTrains(map: maplibregl.Map): void {
     const moment = momentNow();
     // Trains that stand still do not need drawing again.
     if (!changed && (moment === drawnMoment || time - drawnAt < 1000 / framesPerSecond(map.getZoom(), map.getCenter().lat) - 2)) return;
+    // Neither does a model without trains, all night long.
+    const empty = !changed && trains.length === 0 && trainsAt(moment).length === 0;
     [changed, drawnAt, drawnMoment] = [false, time, moment];
+    if (empty) return;
     map.triggerRepaint();
-    document.documentElement.dataset.trains = String(trains.length); // for the checks
     if (import.meta.env.DEV) (window as unknown as { trains: unknown }).trains = trains; // for debugging in local only
   };
   requestAnimationFrame(frame);
