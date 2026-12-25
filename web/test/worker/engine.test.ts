@@ -1,6 +1,6 @@
 /** Each scenario of the simulation, from the worker's requests to the notice the page shows. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawFleet } from "../../src/core/tracking.js";
+import { drawFleet, EMPTY_FLEET } from "../../src/core/tracking.js";
 import { FleetReceiver } from "../../src/core/fleetMessage.js";
 import { SCENARIOS, simulation } from "../../src/dev/simulation.js";
 import { Engine } from "../../src/worker/engine.js";
@@ -21,7 +21,7 @@ async function open(name: string, changes: Partial<Source> = {}) {
   await vi.advanceTimersByTimeAsync(0);
   const receiver = new FleetReceiver(REAL_TRACKS);
   let state!: StateMessage;
-  let fleet!: ReturnType<FleetReceiver["unpack"]>;
+  let fleet = EMPTY_FLEET; // until the first trains come
   const names: Record<string, { name: string }>[] = [];
   const read = () => {
     for (const message of messages.splice(0)) {
@@ -107,8 +107,18 @@ describe("the notices of RF-26, one by one", () => {
     expect(trains.filter(({ estimated }) => estimated).length).toBeGreaterThanOrEqual(4);
   });
 
+  it("sin-horario: tells that it is missing, tries again and brings the trains", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const visit = await open("sin-horario");
+    expect((await visit.at(2)).notice).toBeNull();
+    expect(await visit.at(8)).toMatchObject({ notice: { kind: "no_schedule" }, trains: [] });
+    const back = await visit.at(90);
+    expect(back.notice).toBeNull();
+    expect(back.trains.length).toBeGreaterThan(9);
+  });
+
   it("has a test for every scenario", () => {
-    expect(Object.keys(SCENARIOS)).toEqual(["dia", "sin-red", "retraso", "perdida", "noche", "sin-trenes", "perdidos", "estimados"]);
+    expect(Object.keys(SCENARIOS)).toEqual(["dia", "sin-red", "retraso", "perdida", "noche", "sin-trenes", "perdidos", "estimados", "sin-horario"]);
   });
 });
 

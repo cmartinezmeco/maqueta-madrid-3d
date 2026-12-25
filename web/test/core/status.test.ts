@@ -7,7 +7,7 @@ const CLOSED = { inService: false, next: { at: NOW + 3600, stopId: "18000" } } a
 
 /** Everything is fine, with what is said changed. */
 const facts = (changes: Partial<Facts> = {}): Facts => ({
-  now: NOW, offline: false, feedTs: NOW - 25, feedMissing: false, service: IN_SERVICE, gap: null, lostTrains: 0, ...changes,
+  now: NOW, offline: false, feedTs: NOW - 25, feedMissing: false, service: IN_SERVICE, scheduleMissing: false, gap: null, lostTrains: 0, ...changes,
 });
 const kind = (changes: Partial<Facts>) => noticeFor(facts(changes))?.kind ?? null;
 const emptyFor = (seconds: number) => ({ since: NOW - seconds, endsAt: NOW - seconds + 180 });
@@ -24,6 +24,17 @@ describe("noticeFor", () => {
     expect(kind({ feedTs: NOW - 600 })).toBe("feed_late");
     expect(kind({ feedTs: NOW - 601 })).toBe("feed_lost");
     expect(kind({ feedTs: null, feedMissing: true })).toBe("feed_lost");
+  });
+
+  it("says that the schedule is missing, after the notices about the data and before the ones that need it", () => {
+    const missing = { service: null, scheduleMissing: true };
+    expect(kind(missing)).toBe("no_schedule");
+    expect(kind({ ...missing, feedTs: NOW - 200 })).toBe("feed_late");
+    expect(kind({ ...missing, offline: true })).toBe("offline");
+    expect(kind({ ...missing, gap: emptyFor(900), lostTrains: 2 })).toBe("no_schedule");
+    expect(noticeText({ kind: "no_schedule" }, {})).toEqual({
+      title: "No se ha podido cargar el horario", detail: "Sin él no se pueden colocar los trenes. Se está volviendo a intentar",
+    });
   });
 
   it("says there is no service outside its hours, only without trains in the feed", () => {

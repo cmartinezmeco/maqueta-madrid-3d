@@ -24,6 +24,8 @@ interface Scenario {
   closed?: { now: number; opens: number };
   /** These trains are missing since that second of the visit. */
   missing?: { from: number; trips: string[] };
+  /** The schedule does not load until that second of the visit. */
+  noSchedule?: number;
 }
 
 /** Every scenario shows its notice in the first 25 s, and most of them get over it after a minute. */
@@ -47,6 +49,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     what: "cinco trenes estimados entre los reales",
     missing: { from: -100, trips: ["1012L75838C7", "1012L75518C2", "1012L27465C4b", "1012L27767C5", "1012L27950C5"] },
   },
+  "sin-horario": { what: "el horario no se carga hasta el segundo 60", noSchedule: 60 },
 };
 
 interface WindowFile {
@@ -105,7 +108,10 @@ export function simulation(name: string): Source {
   };
   return {
     ...server,
-    scheduleIndex: async () => index,
+    scheduleIndex: async () => {
+      if ((Date.now() - openedMs) / 1000 < (scenario.noSchedule ?? 0)) throw new Unreachable("simulated");
+      return index;
+    },
     scheduleDay: async () => schedule,
     snapshot: async () => {
       const t = (Date.now() - openedMs) / 1000;

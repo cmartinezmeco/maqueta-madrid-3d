@@ -17,6 +17,8 @@ export type Notice =
   /** `never`: this visit has not had any data yet, so nobody knows how old they are. */
   | { kind: "feed_lost"; never?: true }
   | { kind: "feed_late" }
+  /** There are data, but not the schedule that places the trains. */
+  | { kind: "no_schedule" }
   | { kind: "no_service"; next: { at: number; stopId: string } | null }
   | { kind: "no_trains" }
   | { kind: "trains_lost"; count: number };
@@ -31,6 +33,8 @@ export interface Facts {
   feedMissing: boolean;
   /** Null until the schedule is loaded. */
   service: ServiceStatus | null;
+  /** It has been tried enough to say that it does not load. */
+  scheduleMissing: boolean;
   /** Since when the snapshots come without Madrid trains, and when the ones on screen go. */
   gap: { since: number; endsAt: number } | null;
   /** Trains we stopped following in the last 5 min. */
@@ -44,6 +48,7 @@ export function noticeFor(facts: Facts): Notice | null {
   if (feedTs === null) return facts.feedMissing ? { kind: "feed_lost", never: true } : null;
   if (now - feedTs > LOST_S) return { kind: "feed_lost" };
   if (now - feedTs > LATE_S) return { kind: "feed_late" };
+  if (facts.scheduleMissing) return { kind: "no_schedule" };
   if (gap && now >= gap.endsAt) {
     if (service && !service.inService) return { kind: "no_service", next: service.next };
     // Counted within service hours: at 5:32 the first train may take a moment to show up.
@@ -112,6 +117,8 @@ export function noticeText(notice: Notice, stations: Record<string, { name: stri
       };
     case "feed_late":
       return { title: "Datos con retraso", detail: "Los trenes esperan a que lleguen datos nuevos" };
+    case "no_schedule":
+      return { title: "No se ha podido cargar el horario", detail: "Sin él no se pueden colocar los trenes. Se está volviendo a intentar" };
     case "no_service": {
       if (!notice.next) return { title: "No hay servicio" };
       const station = stations[notice.next.stopId];

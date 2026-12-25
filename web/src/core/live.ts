@@ -17,6 +17,8 @@ import { applySnapshot, EMPTY_FLEET, lostCount, showAgain, type Context, type Fl
 
 /** Requests in a row that do not reach the server before saying there is no connection. */
 export const OFFLINE_AFTER = 2;
+/** Answers in a row without the schedule before saying that it does not load. */
+export const NO_SCHEDULE_AFTER = 2;
 
 export interface Live {
   clock: Clock | null;
@@ -26,6 +28,8 @@ export interface Live {
   /** Requests in a row that got no answer, and that got no usable one. */
   unreachable: number;
   failed: number;
+  /** Answers in a row that could not be used because the schedule had not loaded. */
+  unscheduled: number;
   /** Server time from which the trains no longer move; null while they do. */
   stillAt: number | null;
   /** From the moment the page goes to the background until the next answer. */
@@ -33,7 +37,7 @@ export interface Live {
 }
 
 export const NEW_VISIT: Live = {
-  clock: null, fleet: EMPTY_FLEET, feedTs: null, unreachable: 0, failed: 0, stillAt: null, away: false,
+  clock: null, fleet: EMPTY_FLEET, feedTs: null, unreachable: 0, failed: 0, unscheduled: 0, stillAt: null, away: false,
 };
 
 export interface Timetables {
@@ -58,6 +62,7 @@ export function statusOf(live: Live, tables: Timetables | null, deviceMs: number
     feedTs: live.feedTs,
     feedMissing: live.failed >= OFFLINE_AFTER || (live.clock !== null && live.feedTs === null),
     service: tables?.serviceAt(now) ?? null,
+    scheduleMissing: !tables && live.unscheduled >= NO_SCHEDULE_AFTER,
     gap: live.fleet.gap,
     lostTrains: lostCount(live.fleet, now),
   });
@@ -90,7 +95,7 @@ export function onReading(
   const clock = updateClock(live.clock, reading.serverTimeMs, times.sentAtMs, times.receivedAtMs);
   const now = serverSeconds(clock, deviceMs);
   const feedTs = Math.max(live.feedTs ?? 0, reading.positions?.ts ?? 0) || null;
-  const next: Live = { ...live, clock, feedTs, unreachable: 0, failed: 0, away: false };
+  const next: Live = { ...live, clock, feedTs, unreachable: 0, failed: 0, unscheduled: tables ? 0 : live.unscheduled + 1, away: false };
   // Without the schedule no train can be placed: the reading is not used up.
   if (!tables || !reading.positions) return settle(next, tables, deviceMs);
 

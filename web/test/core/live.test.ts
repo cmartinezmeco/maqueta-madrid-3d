@@ -230,3 +230,19 @@ it("without the schedule keeps the time of the feed and draws nothing", () => {
   expect(live.feedTs).toBe(T - 20);
   expect(live.fleet.ts).toBeNull(); // the same snapshot can still be used once it is loaded
 });
+
+describe("without the schedule (RF-26)", () => {
+  const reading = (s: number): Reading => ({ serverTimeMs: (T + s) * 1000, positions: { ts: T + s - 20, vehicles: [metres(1000)] }, trips: null });
+  const answered = (live: Live, s: number, loaded: Timetables | null) =>
+    onReading(live, reading(s), { sentAtMs: device(s), receivedAtMs: device(s) }, loaded);
+
+  it("says so at the second answer without it, and not once it is loaded", () => {
+    const once = answered(NEW_VISIT, 0, null);
+    expect(statusOf(once, null, device(0)).notice).toBeNull();
+    const twice = answered(once, 5, null);
+    expect(statusOf(twice, null, device(5)).notice).toEqual({ kind: "no_schedule" });
+    const loaded = answered(twice, 25, tables);
+    expect(status(loaded, 25).notice).toBeNull();
+    expect(drawn(loaded, 27)!.m).toBe(1000);
+  });
+});
