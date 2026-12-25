@@ -67,11 +67,12 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Tamaño:** un 35 % mayor que el real de cerca, y desde lejos al menos 30 × 7 píxeles, para que siempre se vean.
 - **Color: el de su línea en el borde** (opción B, elegida el 25/12/2026): el tren es blanco (`#fffdf7`), y llevan el color oficial de su línea los morros, una franja lateral y un borde alrededor, con un hilo de tinta por fuera. El borde mide lo mismo en pantalla a cualquier distancia, y de lejos el color cubre medio vagón en cada punta. Así destacan sobre los edificios y se sabe de qué línea es cada uno. Descartados: todos en rojo, enteros del color de su línea, contorno grueso solo de tinta y franja en el techo.
 - **En los túneles, igual que fuera** (opción A, elegida el 25/12/2026): el mismo tren, dibujado por encima de los edificios. Dentro de la M-30 van en túnel unos 20 de cada 23, y la vía «fantasma» ya indica que ese tramo es un túnel. Descartados: tren semitransparente y tren hueco.
+- **Trenes que coinciden, cada uno a su lado** (opción B, elegida el 25/12/2026): de lejos cada tren va por la derecha de su vía, y al acercarse vuelve a su sitio. Es una convención de dibujo, no un dato de Renfe. Si aun así se solapan, uno va siempre por encima del otro. Van sobre las vías, los nombres de las líneas y los puntos de las estaciones, y debajo de los nombres de los lugares. Descartados: uno sobre otro, centrados en la vía, y por encima de los nombres.
 
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- Cómo se ven los trenes que coinciden y cómo se distinguen los reales de los estimados.
+- Cómo se distinguen los trenes reales, los estimados y los parados.
 - La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
 - La atribución.
 
