@@ -16,6 +16,8 @@ export class StatusLine {
   private readonly noticeTitle = element("strong", "");
   private readonly noticeDetail = element("span", "");
   private readonly time = element("p", "time");
+  /** The two that open the sources. */
+  readonly sourceButtons: HTMLElement[];
 
   constructor(onSources: () => void) {
     const box = this.box;
@@ -26,15 +28,17 @@ export class StatusLine {
     const source = element("p", "source", "Origen de los datos: Renfe Operadora");
     const credits = element("p", "credits");
     credits.innerHTML = `${CREDITS} · `;
-    const button = (className: string, text: string) => {
+    const button = (className: string, text: string, label: string) => {
       const one = element("button", className, text) as HTMLButtonElement;
       one.type = "button";
-      one.setAttribute("aria-label", "Fuentes y privacidad");
+      one.setAttribute("aria-label", label);
       one.addEventListener("click", onSources);
       return one;
     };
-    credits.append(button("all", "Más"));
-    const more = button("more", "Fuentes");
+    const all = button("all", "Más", "Más: fuentes y privacidad");
+    credits.append(all);
+    const more = button("more", "Fuentes", "Fuentes y privacidad");
+    this.sourceButtons = [all, more];
     const head = element("div", "head");
     head.append(title, this.time);
     box.append(this.notice, head, source, more, credits);

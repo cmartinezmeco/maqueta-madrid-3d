@@ -3,6 +3,7 @@ import { cardOf, closingText, delayText } from "../../src/core/card.js";
 import type { TripStatus } from "../../src/core/delays.js";
 import type { Vehicle } from "../../src/core/madrid.js";
 import { PathBuilder } from "../../src/core/placement.js";
+import type { Notice } from "../../src/core/status.js";
 import { applySnapshot, EMPTY_FLEET, TripBook, type Fleet, type Snapshot } from "../../src/core/tracking.js";
 import { day, north, squareOutline, straightRoute, trip } from "../support/tracks.js";
 
@@ -89,7 +90,8 @@ describe("the delay", () => {
 
 describe("why the card closes (RF-24)", () => {
   const start = send(EMPTY_FLEET, 0, [vehicle(3500), vehicle(4000, "10X")]);
-  const close = (fleet: Fleet, s: number, look: "moving" | "hidden" = "moving") => closingText(fleet, "10T", T + s, look);
+  const close = (fleet: Fleet, s: number, look: "moving" | "hidden" = "moving", notice: Notice | null = look === "hidden" ? { kind: "feed_lost" } : null) =>
+    closingText(fleet, "10T", T + s, { look, notice });
   const without = (fleet: Fleet, from: number, to: number, status: Snapshot["trips"] = null) => {
     for (let s = from; s <= to; s += 20) fleet = send(fleet, s, [vehicle(4000, "10X")], status);
     return fleet;
@@ -109,6 +111,16 @@ describe("why the card closes (RF-24)", () => {
     const leaving = send(send(EMPTY_FLEET, 0, [vehicle(9500)]), 20, [vehicle(10_500)]);
     expect(close(leaving, 21)).toBeNull();
     expect(close(leaving, 60)).toBe("El tren ha salido de la maqueta");
+  });
+
+  it("not yet on coming back after a long time, until something is known (RF-38)", () => {
+    expect(close(start, 660, "hidden", null)).toBeNull();
+    expect(close(start, 660, "hidden")).toBe("Ya no llegan datos de este tren");
+  });
+
+  it("when Renfe cancels it, without saying that it has arrived", () => {
+    expect(close(without(start, 20, 60, trips(null, { canceled: true })), 62)).toBe("Renfe ha cancelado este tren");
+    expect(close(without(start, 20, 60, trips(null, { skipped: ["A", "B", "C", "D", "E"] })), 62)).toBe("Renfe ha cancelado este tren");
   });
 
   it("when it arrives, or we stop following it", () => {

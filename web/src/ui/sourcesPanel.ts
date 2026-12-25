@@ -1,5 +1,5 @@
 /** Everything about the sources, their licences and the privacy of the visitor (RF-34, RF-35). */
-import { element } from "./elements.js";
+import { element, focusOn, hasFocus } from "./elements.js";
 
 const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 
@@ -12,13 +12,16 @@ const CONTENT = `
   <h3>Altura de los edificios</h3>
   <p>${link("https://creativecommons.org/licenses/by/4.0/deed.es", "Obra derivada de PNOA 2024 CC-BY scne.es")}</p>
   <h3>Privacidad</h3>
-  <p>Sin cookies, sin estadísticas de visitas y sin guardar nada sobre ti. La web está alojada en Cloudflare, que recibe tu dirección IP para poder enviártela y pide a tu navegador que le avise si falla la conexión.</p>`;
+  <p>Sin cookies, sin analítica ni rastreo, y sin guardar nada sobre ti. La web está alojada en Cloudflare, que recibe tu dirección IP para poder enviártela y pide a tu navegador que le avise si falla la conexión.</p>`;
 
 export class SourcesPanel {
   private readonly box = element("section", "sheet sources-panel");
   private readonly list = element("div", "list");
 
-  constructor(private readonly onOpen: () => void) {
+  /** `buttons` are the ones that open it; only one of them is in sight. */
+  constructor(private readonly buttons: HTMLElement[], private readonly onOpen: () => void) {
+    for (const button of buttons) button.setAttribute("aria-controls", "sources");
+    this.expanded("false");
     this.box.id = "sources";
     this.box.setAttribute("aria-label", "Fuentes y privacidad");
     const close = element("button", "close", "×") as HTMLButtonElement;
@@ -40,9 +43,18 @@ export class SourcesPanel {
     this.box.hidden = false;
     this.list.scrollTop = 0;
     this.onOpen();
+    this.expanded("true");
+    focusOn(this.box);
   }
 
   close(): void {
+    const focused = hasFocus(this.box);
     this.box.hidden = true;
+    this.expanded("false");
+    if (focused) this.buttons.find((button) => button.offsetParent !== null)?.focus({ preventScroll: true });
+  }
+
+  private expanded(value: "true" | "false"): void {
+    for (const button of this.buttons) button.setAttribute("aria-expanded", value);
   }
 }

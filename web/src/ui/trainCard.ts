@@ -5,7 +5,7 @@
 import type { Card } from "../core/card.js";
 import type { ScreenPoint } from "../core/pick.js";
 import { lineColor, textOn } from "../map/lineColors.js";
-import { element, setText } from "./elements.js";
+import { element, focusOn, hasFocus, setText } from "./elements.js";
 
 /** How long the reason for closing stays in sight. */
 const FAREWELL_MS = 5_000;
@@ -79,6 +79,9 @@ export class TrainCard {
   append(part: HTMLElement): void {
     this.box.append(part);
   }
+
+  hasFocus = (): boolean => hasFocus(this.box);
+  focus = (): void => focusOn(this.box);
 
   /** How far the model has to go up for a place not to be under the cards. */
   coveredBy([x, y]: ScreenPoint): number {

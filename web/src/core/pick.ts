@@ -24,6 +24,9 @@ function toSegment([x, y]: ScreenPoint, [ax, ay]: ScreenPoint, [bx, by]: ScreenP
 const distanceTo = (point: ScreenPoint, { cars }: OnScreen): number =>
   Math.min(...cars.map((car, i) => toSegment(point, car, cars[i + 1] ?? car)));
 
+/** Whether two trains are still where one finger can touch both. */
+export const areTogether = (a: OnScreen, b: OnScreen): boolean => a.cars.some((car) => distanceTo(car, b) <= 2 * FINGER_PX);
+
 /** The trains within reach of a point, nearest first. */
 export function trainsUnder(point: ScreenPoint, trains: OnScreen[], reach: number): string[] {
   const near = trains

@@ -9,7 +9,7 @@ import { cardOf, closingText, type Stations } from "./core/card.js";
 import { alertsNow, type AlertsFeed } from "./core/alerts.js";
 import { isInside, type LngLat } from "./core/camera.js";
 import { framesPerSecond } from "./core/pace.js";
-import { CURSOR_PX, FINGER_PX, trainsUnder, type ScreenPoint } from "./core/pick.js";
+import { areTogether, CURSOR_PX, FINGER_PX, trainsUnder, type ScreenPoint } from "./core/pick.js";
 import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
 import { TrainLayer } from "./map/trainLayer.js";
 import { AlertsPanel } from "./ui/alertsPanel.js";
@@ -27,7 +27,7 @@ const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get(
 export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
   // One thing to read at a time, or they would cover the model.
   const line = new StatusLine(() => sources.toggle());
-  const sources = new SourcesPanel(() => {
+  const sources = new SourcesPanel(line.sourceButtons, () => {
     panel.close();
     choose(null);
   });
@@ -73,7 +73,7 @@ export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
   const tell = () => {
     const now = serverNow();
     const alerts = now === null || alertsFeed === undefined ? null : alertsNow(alertsFeed, now, inModel);
-    line.show(state?.feedTs && now ? { ts: state.feedTs, ageS: now - state.feedTs } : null, state?.notice ?? null, stations, !!alerts?.available && alerts.lines.length > 0);
+    line.show(state?.feedTs && now ? { ts: state.feedTs, ageS: now - state.feedTs } : null, state?.notice ?? null, stations, !!alerts?.available);
     if (now !== null) panel.show(alerts, now, stations);
     updateCard();
     updateChoice();
@@ -91,25 +91,35 @@ export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
 
   /** The train of the card. */
   let chosen: string | null = null;
-  const card = new TrainCard(() => choose(null));
+  /** The trains that were together under the finger. */
+  let together: string[] = [];
+  const card = new TrainCard(() => {
+    const focused = card.hasFocus();
+    choose(null);
+    if (focused) map.getCanvas().focus({ preventScroll: true });
+  });
   const choose = (id: string | null) => {
     chosen = id;
     if (id !== null) {
       panel.close();
       sources.close();
     }
-    if (id === null) return card.hide();
+    if (id === null) {
+      together = [];
+      return card.hide();
+    }
     updateCard();
     updateChoice(); // it makes the card taller
     // If the card covers its train, the model makes room.
     const place = placeOf(id);
+    card.moveTo(place); // trains that stand still are not drawn again
     const covered = place ? card.coveredBy(place) : 0;
     if (covered > 0) map.panBy([0, covered + 40], { duration: 400 });
   };
   const updateCard = () => {
     const [now, moment] = [serverNow(), momentNow()];
     if (chosen === null || now === null || moment === null) return;
-    const reason = closingText(fleet, chosen, moment, state!.look);
+    const reason = closingText(fleet, chosen, moment, state!);
     if (reason !== null) {
       chosen = null;
       card.hide(reason);
@@ -121,30 +131,34 @@ export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
     return cars ? cars[Math.floor(cars.length / 2)] : null;
   };
 
-  /** The trains that were together under the finger. */
-  let together: string[] = [];
-  const choice = new TrainChoice((id) => choose(id));
+  const choice = new TrainChoice((id) => {
+    choose(id);
+    card.focus(); // the button is no longer there
+  });
   card.append(choice.box);
   const updateChoice = () => {
     const [now, moment] = [serverNow(), momentNow()];
     if (now === null || moment === null) return;
-    const drawn = new Set(trains.map(({ id }) => id));
-    together = together.filter((id) => drawn.has(id));
+    // They go their own ways: only the ones still by its side are "here".
+    const onScreen = new Map(layer.onScreen().map((train) => [train.id, train]));
+    const mine = chosen === null ? undefined : onScreen.get(chosen);
+    if (mine) together = together.filter((id) => id === chosen || (onScreen.has(id) && areTogether(mine, onScreen.get(id)!)));
     const others = together.filter((id) => id !== chosen && fleet.trains.has(id)).map((id) => {
       const { line, destination } = cardOf(fleet.trains.get(id)!, now, moment, stations);
       return { id, line, destination };
     });
     choice.show(others, chosen === null ? undefined : fleet.trains.get(chosen)?.info.path.trip.line);
   };
+  /** Where the mouse is over the map, while it is not moving the map. */
+  let cursor: ScreenPoint | null = null;
   map.on("click", ({ point, originalEvent }) => {
     const finger = originalEvent instanceof PointerEvent ? originalEvent.pointerType !== "mouse" : matchMedia("(pointer: coarse)").matches;
+    if (finger) cursor = null; // a touch also moves the mouse of a laptop
     const under = trainsUnder([point.x, point.y], layer.onScreen(), finger ? FINGER_PX : CURSOR_PX);
     together = under.length > 1 ? under : [];
     choose(under[0] ?? null);
   });
 
-  /** Where the mouse is over the map, while it is not moving the map. */
-  let cursor: ScreenPoint | null = null;
   const summary = new TrainSummary();
   const updateSummary = () => {
     const [now, moment] = [serverNow(), momentNow()];

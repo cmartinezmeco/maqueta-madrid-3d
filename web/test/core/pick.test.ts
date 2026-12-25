@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { CURSOR_PX, FINGER_PX, trainsUnder, type OnScreen } from "../../src/core/pick.js";
+import { areTogether, CURSOR_PX, FINGER_PX, trainsUnder, type OnScreen } from "../../src/core/pick.js";
 
 const train = (id: string, x: number, y: number): OnScreen => ({ id, cars: [0, 6, 12, 18, 24].map((d) => [x + d, y]) });
+
+describe("areTogether", () => {
+  it("while some of their cars are within the reach of a finger", () => {
+    expect(areTogether(train("a", 100, 100), train("b", 104, 107))).toBe(true);
+    expect(areTogether(train("a", 100, 100), train("b", 160, 100))).toBe(true); // one behind the other
+    expect(areTogether(train("a", 100, 100), train("b", 200, 100))).toBe(false);
+  });
+});
 
 describe("trainsUnder", () => {
   it("finds the train under the finger, also between its cars, and nothing far from all", () => {

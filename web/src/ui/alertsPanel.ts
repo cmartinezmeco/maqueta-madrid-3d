@@ -3,7 +3,7 @@ import type { Alert, AlertsShown } from "../core/alerts.js";
 import type { Stations } from "../core/card.js";
 import { ageText, clockText, stationName } from "../core/status.js";
 import { lineColor, textOn } from "../map/lineColors.js";
-import { element, setText } from "./elements.js";
+import { element, focusOn, hasFocus, setText } from "./elements.js";
 
 export class AlertsPanel {
   private readonly signal = element("button", "alerts-signal") as HTMLButtonElement;
@@ -64,6 +64,7 @@ export class AlertsPanel {
   }
 
   close(): void {
+    if (hasFocus(this.panel)) this.signal.focus({ preventScroll: true });
     this.panel.hidden = true;
     this.signal.setAttribute("aria-expanded", "false");
   }
@@ -73,6 +74,7 @@ export class AlertsPanel {
     this.signal.setAttribute("aria-expanded", "true");
     this.list.scrollTop = 0;
     this.onOpen();
+    focusOn(this.panel);
   }
 
   private group(title: string, alerts: Alert[], about: (alert: Alert) => HTMLElement[]): HTMLElement[] {

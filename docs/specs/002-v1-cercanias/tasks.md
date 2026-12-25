@@ -92,7 +92,7 @@ El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de los t
   - **Movimiento (25/12/2026, después de publicar):** la mitad de los trenes dibujados aún no había salido, y al abrir la web no se movía nada durante 20–50 s. Desde entonces no se dibujaban hasta 2 min antes de salir (con la v8 de la spec, RF-19, hasta que Renfe dice que han salido) y se parte de las posiciones de los 2 min anteriores (RF-40). Medido con datos en vivo desde que se abre la web: de 1 de 30 trenes en movimiento a 9 de 14.
   - **Para ver los avisos en local:** `?simular=` con `sin-red`, `perdida`, `retraso`, `noche`, `sin-trenes`, `perdidos` o `estimados` (`web/src/dev/simulation.ts`). Ese código no llega a la web publicada.
 
-## 9. Ficha, avisos de Renfe y atribución
+## 9. Ficha, avisos de Renfe y atribución · hecha (25/12/2026)
 
 La función `card`, la ficha al tocar, el resumen al pasar el cursor, la elección entre varios trenes, el panel de avisos de Renfe y la atribución con la licencia.
 

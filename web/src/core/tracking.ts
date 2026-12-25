@@ -98,7 +98,7 @@ export interface Train {
   trip: TripStatus;
   delayAt: number | null;
   /** Set when it is already known how it ends. */
-  end: { at: number; reason: "arrived" | "lost" | "off_tracks" } | null;
+  end: { at: number; reason: "arrived" | "canceled" | "lost" | "off_tracks" } | null;
 }
 
 export interface Fleet {
@@ -210,7 +210,11 @@ function estimate(train: Train, now: number, since: number, atOnce: boolean) {
 
 /** How an estimated train will end, with what is known now. */
 function settleEnd(train: Train, now: number, atOnce = false) {
-  const arrival = train.trip.canceled || lastStop(train) === 0 ? now : expectedArrivalOf(train);
+  if (train.trip.canceled || lastStop(train) === 0) {
+    train.end = { at: now, reason: "canceled" };
+    return;
+  }
+  const arrival = expectedArrivalOf(train);
   const limit = train.estimatedSince! + MAX_ESTIMATED_S;
   // If it had already arrived when we noticed, it fades out now.
   train.end = arrival <= limit ? { at: atOnce ? arrival : Math.max(now, arrival), reason: "arrived" } : { at: limit, reason: "lost" };

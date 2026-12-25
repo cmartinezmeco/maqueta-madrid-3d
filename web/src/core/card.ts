@@ -3,7 +3,7 @@
  * reads. `now` is the server's time, and `at` the moment the trains are drawn
  * at, which stays behind when they stand still.
  */
-import { ageText, LATE_S, stationName, type TrainsLook } from "./status.js";
+import { ageText, LATE_S, stationName, type Notice, type TrainsLook } from "./status.js";
 import { isInModel } from "./placement.js";
 import { drawnAt, isDoubtful, lastStop, positionAge, type Fleet, type Train } from "./tracking.js";
 
@@ -73,13 +73,16 @@ export function cardOf(train: Train, now: number, at: number, stations: Record<s
 }
 
 /** Why the card of a train closes (RF-24), or null while the train is on the model. */
-export function closingText(fleet: Fleet, id: string, at: number, look: TrainsLook): string | null {
+export function closingText(fleet: Fleet, id: string, at: number, { look, notice }: { look: TrainsLook; notice: Notice | null }): string | null {
   const train = fleet.trains.get(id);
+  // Just back after a long time, the first answer will tell whether it is still there.
+  if (train && look === "hidden" && !notice) return null;
   if (look === "hidden" || (fleet.gap && at >= fleet.gap.endsAt)) return "Ya no llegan datos de este tren";
   if (!train) return "Ya no llegan datos de este tren";
   if (train.end && at >= train.end.at) {
     switch (train.end.reason) {
       case "arrived": return "El tren ha llegado a su destino";
+      case "canceled": return "Renfe ha cancelado este tren";
       case "lost": return "Se ha dejado de seguir el tren: Renfe no da su posición desde hace más de 10 min";
       case "off_tracks": return "El tren ha seguido por una vía que no está en la maqueta";
     }
