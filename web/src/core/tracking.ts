@@ -94,7 +94,7 @@ export interface Train {
   impossibleSince: number | null;
   /** After a cut: the next time we know where it is, it goes there at once. */
   relocate: boolean;
-  /** Last known status of the trip, and the feed time of its last delay. */
+  /** Last known status of the trip, and the time of the trips feed that gave its last delay. */
   trip: TripStatus;
   delayAt: number | null;
   /** Set when it is already known how it ends. */
@@ -118,6 +118,8 @@ export interface Snapshot {
   vehicles: Vehicle[];
   /** Null when the trips feed could not be read: the last known delays stay. */
   trips: Map<string, TripStatus> | null;
+  /** Feed time of the trips; if it is missing, the one of the positions. */
+  tripsTs?: number;
 }
 
 export interface Context {
@@ -135,7 +137,7 @@ export interface Context {
 const UNKNOWN_TRIP: TripStatus = { delayS: null, canceled: false, skipped: [] };
 
 /** The last stop the train will serve, leaving out the ones Renfe skips; 0 if it skips them all. */
-function lastStop(train: Train): number {
+export function lastStop(train: Train): number {
   const { stops } = train.info.path.trip;
   let last = stops.length - 1;
   while (last > 0 && train.trip.skipped.includes(stops[last][0])) last--;
@@ -165,7 +167,8 @@ const setMotion = (train: Train, motion: Motion, now: number) => {
   train.motion = motion;
 };
 
-const drawnAt = (train: Train, t: number): number =>
+/** Where it is drawn along the path of its trip, in metres. */
+export const drawnAt = (train: Train, t: number): number =>
   positionAt(train.before && t < train.before.until ? train.before.motion : train.motion, t);
 
 /** Put the train where it belongs at once, fading in if it was drawn elsewhere (RF-28, RF-38). */
@@ -228,7 +231,7 @@ const wentMissing = (fleet: Fleet, train: Train, now: number): boolean =>
 
 /** Apply a snapshot of the positions feed. Older or repeated ones change nothing. */
 export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Context): Fleet {
-  const { ts, trips } = snapshot;
+  const { ts, trips, tripsTs = ts } = snapshot;
   const { now, book, inService } = context;
   if (previous.ts !== null && ts <= previous.ts) return previous;
   // The ones that had just left stay, even if Renfe puts them back at the station for a while.
@@ -295,7 +298,7 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
         impossibleSince: null,
         relocate: false,
         trip: status ?? UNKNOWN_TRIP,
-        delayAt: status && status.delayS !== null ? ts : null,
+        delayAt: status && status.delayS !== null ? tripsTs : null,
         end: null,
       });
       continue;
@@ -303,7 +306,7 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
 
     train.seenAt = ts;
     train.missed = 0;
-    if (status) updateTrip(train, status, ts);
+    if (status) updateTrip(train, status, tripsTs);
     if (!placed.ok) {
       // An impossible position is ignored: the train goes on as it was. If it
       // was estimated it stays so, but it is in the feed: it is not being lost.
@@ -337,7 +340,7 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
   for (const train of trains.values()) {
     if (present.has(train.id) || (train.end && now >= train.end.at)) continue;
     const status = statusOf(train.id, train.info);
-    const changed = status ? updateTrip(train, status, ts) : false;
+    const changed = status ? updateTrip(train, status, tripsTs) : false;
     // In the background nobody counted the snapshots without the train.
     train.missed =
       resume === "background"

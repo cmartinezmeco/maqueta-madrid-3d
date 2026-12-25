@@ -112,7 +112,8 @@ export function onReading(
     const at = one.serverTimeMs / 1000;
     const inService = tables.serviceAt(at).inService;
     // Without their own delays, the ones of now are the best that is known.
-    const snapshot = { ...one.positions, trips: one.trips ?? reading.trips };
+    const { trips, tripsTs } = one.trips ? one : reading;
+    const snapshot = { ...one.positions, trips, tripsTs };
     const next = applySnapshot(fleet, snapshot, { now: at, book: tables.book, inService, resume });
     if (next !== fleet) resume = undefined; // only the first one goes over the cut
     return next;
@@ -120,7 +121,7 @@ export function onReading(
   // With late data the trains stand still at once: they go straight to their last position.
   const earlier = fresh ? past.filter((one) => one.positions && one.positions.ts < ts) : [];
   const before = earlier.reduce(apply, live.fleet);
-  const fleet = apply(before, { serverTimeMs: now * 1000, positions: { ts, vehicles }, trips: reading.trips });
+  const fleet = apply(before, { ...reading, serverTimeMs: now * 1000 });
   const starts = live.fleet.ts === null;
   return settle(
     wasStill || starts ? { ...next, fleet: showAgain(live.fleet, wasHidden || starts ? null : live.stillAt, fleet, now), stillAt: null } : { ...next, fleet },

@@ -20,8 +20,17 @@ describe("decodeReading", () => {
   it("reads an empty feed, as at night, as no trains and not as an error", () => {
     const night = feed(fixtureBytes("vehicle_positions-20261110T023939Z.pb"), 1_794_278_377);
     expect(decodeReading(encodeSnapshot(1_794_278_400_000, { positions: night, trips: null, alerts: null }))).toEqual({
-      serverTimeMs: 1_794_278_400_000, positions: { ts: 1_794_278_377, vehicles: [] }, trips: null,
+      serverTimeMs: 1_794_278_400_000, positions: { ts: 1_794_278_377, vehicles: [] }, trips: null, alerts: null,
     });
+  });
+
+  it("reads the alerts, and gives none if they are broken", () => {
+    const alerts = feed(fixtureBytes("alerts-20261109T082627Z.pb"), 1_794_212_780);
+    const read = decodeReading(encodeSnapshot(0, { positions, trips, alerts }));
+    expect(read.alerts!.ts).toBe(1_794_212_780);
+    expect(read.alerts!.alerts.length).toBeGreaterThan(0);
+    expect(read.tripsTs).toBe(1_794_212_780);
+    expect(decodeReading(encodeSnapshot(0, { positions, trips, alerts: feed(new Uint8Array([255, 255]), 1) })).alerts).toBeNull();
   });
 
   it("goes on without the delays if the trips feed is broken", () => {

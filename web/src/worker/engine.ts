@@ -28,6 +28,8 @@ export class Engine {
   private polling = false;
   private nextPoll: ReturnType<typeof setTimeout> | undefined;
   private ticker: ReturnType<typeof setInterval> | undefined;
+  /** Undefined without alerts, null before the first answer. */
+  private alertsTs: number | null | undefined = null;
   private lastStatus = "";
   private lastFleet: Live["fleet"] | null = null;
 
@@ -81,6 +83,11 @@ export class Engine {
 
   private async apply(reading: Reading, past: Reading[], times: { sentAtMs: number; receivedAtMs: number }): Promise<void> {
     const now = reading.serverTimeMs / 1000;
+    const alerts = reading.alerts ?? null;
+    if (alerts?.ts !== this.alertsTs) {
+      this.alertsTs = alerts?.ts;
+      this.post({ type: "alerts", feed: alerts });
+    }
     try {
       await this.loadSchedule(now);
     } catch (error) {
