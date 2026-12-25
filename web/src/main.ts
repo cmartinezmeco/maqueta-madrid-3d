@@ -6,9 +6,9 @@
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clampToOutline, fitOutline, isAwayFromOverview, LIMITS, type Camera, type LngLat } from "./core/camera.js";
-import { formatReport, summarizeLoad } from "./core/loadReport.js";
 import { addSlab } from "./map/slabLayer.js";
 import { modelStyle } from "./map/style.js";
+import { measuredTiles, measureLoad } from "./measure/load.js";
 import { startTrains } from "./trains.js";
 import { addBackButton, cameraOf } from "./ui/backButton.js";
 import { marginFor } from "./ui/statusLine.js";
@@ -40,29 +40,8 @@ function canDraw3d(): boolean {
 /** On a phone the native resolution drops to 19 fps in wide views; up to 1.5 it holds (docs/performance.md). */
 const PIXEL_RATIO = matchMedia("(pointer: coarse)").matches ? Math.min(devicePixelRatio, 1.5) : devicePixelRatio;
 
-/** ?medir=1 shows how long the first load took and how much it downloaded (RNF-3). Nothing is sent. */
-const MEASURE = new URLSearchParams(location.search).get("medir") === "1";
-if (MEASURE) {
-  performance.setResourceTimingBufferSize(5000);
-  // MapLibre fetches tiles from its own workers, which the page's measurements
-  // do not see. In this mode the tiles go through the page instead.
-  maplibregl.addProtocol("medir", async (params, abort) => {
-    const response = await fetch(params.url.replace("medir://", `${location.protocol}//`), { signal: abort.signal });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return { data: await response.arrayBuffer() };
-  });
-}
-
-function showLoadReport(): void {
-  const entries = [
-    ...performance.getEntriesByType("navigation"),
-    ...performance.getEntriesByType("resource"),
-  ] as PerformanceResourceTiming[];
-  const box = document.createElement("pre");
-  box.className = "load-report";
-  box.textContent = formatReport(performance.now(), summarizeLoad(entries, location.origin));
-  document.body.append(box);
-}
+/** ?medir=1 measures the first load (RNF-3) and ?medir=fps the frame rate (RNF-2). Nothing is sent. */
+const MEASURE = new URLSearchParams(location.search).get("medir");
 
 async function start(): Promise<void> {
   if (!canDraw3d()) {
@@ -80,7 +59,7 @@ async function start(): Promise<void> {
 
   const map = new maplibregl.Map({
     container: "map",
-    style: modelStyle(MEASURE ? `medir://${location.host}` : location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
+    style: modelStyle(MEASURE === "1" ? measuredTiles() : location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
     maxZoom: LIMITS.maxZoom,
     maxPitch: LIMITS.maxPitch,
     attributionControl: false, // the sources go with the time of the data (ui/statusLine.ts)
@@ -100,13 +79,14 @@ async function start(): Promise<void> {
   });
   map.once("style.load", () => {
     addSlab(map, ring);
-    startTrains(map, ring);
+    const { requests } = startTrains(map, ring);
+    if (MEASURE === "1") measureLoad(map, requests);
+    if (MEASURE === "fps") void import("./measure/frames.js").then(({ measureFrames }) => measureFrames(map, () => overview));
   });
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {
     document.documentElement.dataset.ready = "1";
-    if (MEASURE) showLoadReport();
   });
   // The centre of the view never leaves the model.
   map.on("moveend", () => {

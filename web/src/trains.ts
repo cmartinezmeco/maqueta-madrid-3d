@@ -8,6 +8,7 @@ import { FleetReceiver } from "./core/fleetMessage.js";
 import { cardOf, closingText, type Stations } from "./core/card.js";
 import { alertsNow, type AlertsFeed } from "./core/alerts.js";
 import { isInside, type LngLat } from "./core/camera.js";
+import { onPageClock, type LoadEntry } from "./core/loadReport.js";
 import { framesPerSecond } from "./core/pace.js";
 import { areTogether, CURSOR_PX, FINGER_PX, trainsUnder, type ScreenPoint } from "./core/pick.js";
 import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
@@ -23,8 +24,8 @@ import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
 
-/** `outline` is the edge of the model. */
-export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
+/** `outline` is the edge of the model. Returns how to ask for what the worker has downloaded. */
+export function startTrains(map: maplibregl.Map, outline: LngLat[]): { requests: () => Promise<LoadEntry[]> } {
   // One thing to read at a time, or they would cover the model.
   const line = new StatusLine(() => sources.toggle());
   const sources = new SourcesPanel(line.sourceButtons, () => {
@@ -57,6 +58,7 @@ export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
       alertsFeed = data.feed;
       return tell();
     }
+    if (data.type === "requests") return onRequests(onPageClock(data.entries, data.originMs, performance.timeOrigin));
     if (data.fleet && receiver) fleet = receiver.unpack(data.fleet);
     state = data;
     changed = true;
@@ -64,6 +66,7 @@ export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
   };
   worker.onerror = (event) => console.error("trains worker:", event.message);
 
+  let onRequests: (entries: LoadEntry[]) => void = () => {};
   const visible = () => document.visibilityState === "visible";
   send({ type: "start", visible: visible(), simulate: SIMULATE });
   document.addEventListener("visibilitychange", () => send({ type: "visibility", visible: visible() }));
@@ -213,4 +216,11 @@ export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
     label.textContent = `Simulación: ${SIMULATE}`;
     document.body.append(label);
   }
+
+  return {
+    requests: () => new Promise((done) => {
+      onRequests = done;
+      send({ type: "requests" });
+    }),
+  };
 }

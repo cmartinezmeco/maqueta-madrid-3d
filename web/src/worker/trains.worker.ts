@@ -17,6 +17,12 @@ async function sourceFor(simulate: string | null): Promise<Source> {
 
 let engine: Promise<Engine> | null = null;
 scope.onmessage = async ({ data }) => {
+  if (data.type === "requests") {
+    const entries = (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map(
+      ({ name, transferSize, startTime, responseStart, responseEnd }) => ({ name, transferSize, startTime, responseStart, responseEnd }),
+    );
+    return scope.postMessage({ type: "requests", originMs: performance.timeOrigin, entries });
+  }
   if (data.type === "start") {
     engine = sourceFor(data.simulate).then((source) => new Engine(source, (message) => scope.postMessage(message)));
   }
