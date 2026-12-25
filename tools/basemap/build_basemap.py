@@ -6,27 +6,34 @@ Layers (GeoJSON in data/basemap/, then tiles with tippecanoe):
   OpenStreetMap, downloaded once with Overpass and cut to the outline.
 - `buildings`: footprints with measured heights from tools/heights, with a
   tone picked by position and the nine approved landmarks marked (docs/design.md).
+  The far zooms get lighter ones, or a phone cannot keep up (docs/performance.md).
 - `tracks`: the stretches of track from tracks.json, with their lines and tunnels.
 - `labels`: Cercanías stations and the approved places, with their kind.
 
 The tiles are written as a z/x/y folder to workers/web/static/tiles/ and kept
 in the repository, like tracks.json (ODbL, derived from OpenStreetMap).
 
+It needs the outline, the footprints and the heights (tools/heights), tracks.json
+(tools/tracks) and stops.json (tools/schedule), in that order: see README.md.
+
 Usage:
-    python3 tools/basemap/build_basemap.py [--osm data/osm/basemap-AAAAMMDD.json]
+    python3 tools/basemap/build_basemap.py --area data/osm/m30-outline-AAAAMMDD.json \
+        --buildings-osm data/osm/buildings-m30-AAAAMMDD.json --osm data/osm/basemap-AAAAMMDD.json
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import sys
 from datetime import date
 from pathlib import Path
 
-from shapely.geometry import LineString, Point, mapping, shape
+from shapely.affinity import scale
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon, mapping, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
@@ -37,6 +44,16 @@ from osm_footprints import element_polygons, osm_id, overpass  # noqa: E402  (sh
 MIN_ZOOM = 11  # the whole model fits a phone screen in portrait around zoom 11.5
 MAX_ZOOM = 16  # beyond this MapLibre stretches the z16 tiles
 COORD_DECIMALS = 6
+
+# Up to this zoom a pixel of a phone is 5 m or more, and the whole city is in view.
+FAR_MAX_ZOOM = 12
+FAR_MIN_AREA_M2 = 60  # smaller than a pixel in the overview: sheds, lift shafts
+FAR_MIN_YARD_M2 = 100
+FAR_DETAIL_M = 6
+BY_ZOOM = {"buildings": ["any",
+    ["all", ["<=", "$zoom", FAR_MAX_ZOOM], ["has", "far"]],
+    ["all", [">", "$zoom", FAR_MAX_ZOOM], ["!has", "far"]],
+]}
 
 # The nine historic stone monuments in white (docs/design.md), by their main OSM building.
 LANDMARKS = {
@@ -121,6 +138,35 @@ def building_features(
             out["roof"] = 1  # a loose roof: canopy, platform roof, petrol station (design.md)
         features.append(_feature(geometry, out))
     return features
+
+
+def far_building(feature: dict) -> dict | None:
+    """The same building with fewer walls, for the views of the whole city; None if it would not be seen.
+
+    Its height and its tone do not change. The landmarks stay as they are.
+    """
+    properties = {**feature["properties"], "far": 1}
+    if properties.get("lm"):
+        return {**feature, "properties": properties}
+    geometry = shape(feature["geometry"])
+    lat = geometry.centroid.y
+    metres = (111_320 * math.cos(math.radians(lat)), 111_320)
+    flat = scale(geometry, *metres, origin=(0, 0))
+    parts = []
+    for part in getattr(flat, "geoms", [flat]):
+        if part.area >= FAR_MIN_AREA_M2:
+            yards = [ring for ring in part.interiors if Polygon(ring).area >= FAR_MIN_YARD_M2]
+            parts.append(Polygon(part.exterior, yards).simplify(FAR_DETAIL_M))
+    if not parts:
+        return None
+    lighter = parts[0] if len(parts) == 1 else MultiPolygon(parts)
+    back = scale(lighter, 1 / metres[0], 1 / metres[1], origin=(0, 0))
+    return _feature(back, properties)
+
+
+def by_distance(buildings: list[dict]) -> list[dict]:
+    """The buildings as they are, and the lighter ones marked `far`: each zoom takes only one kind (BY_ZOOM)."""
+    return buildings + [far for far in map(far_building, buildings) if far]
 
 
 def display_name(stop_name: str) -> str:
@@ -276,7 +322,8 @@ def make_tiles(layers: dict[str, Path], out: Path) -> None:
         "tippecanoe", "--output-to-directory", str(out), "--force",
         "--minimum-zoom", str(MIN_ZOOM), "--maximum-zoom", str(MAX_ZOOM),
         "--no-tile-compression",  # Cloudflare compresses when serving
-        "--no-feature-limit", "--no-tile-size-limit",  # every building, also in the overview
+        "--no-feature-limit", "--no-tile-size-limit",  # what goes in each zoom is decided here
+        "--feature-filter", json.dumps(BY_ZOOM),
         "--drop-rate=1",  # keep every label point at every zoom
         "--attribution", "© OpenStreetMap contributors (ODbL); heights: Obra derivada de PNOA 2024 CC-BY scne.es",
         "--name", "Maqueta Madrid 3D",
@@ -321,10 +368,10 @@ def main(argv: list[str] | None = None) -> int:
         layers[name] = write_layer(args.layers, name, features)
     layers["buildings"] = write_layer(
         args.layers, "buildings",
-        building_features(
+        by_distance(building_features(
             json.loads(args.heights.read_text()), area, landmark_shapes(args.buildings_osm),
             roof_ids(json.loads(args.buildings_osm.read_text())["elements"]),
-        ),
+        )),
     )
     layers["tracks"] = write_layer(args.layers, "tracks", track_features(json.loads(args.tracks.read_text()), area))
     stops = json.loads(args.stops.read_text())["stops"]

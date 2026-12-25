@@ -1,12 +1,14 @@
 import json
 
 import pytest
-from shapely.geometry import LineString, Point, Polygon, box, shape
+from shapely.geometry import LineString, Point, Polygon, box, shape, mapping
 
 from build_basemap import (
     LANDMARKS,
     roof_ids,
     building_features,
+    by_distance,
+    far_building,
     classify,
     clip,
     display_name,
@@ -96,6 +98,38 @@ class TestBuildings:
 
     def test_landmarks_are_the_nine_approved_monuments(self):
         assert len(LANDMARKS) == 9
+
+
+def building(width_m: float, depth_m: float, **properties) -> dict:
+    east, north = width_m / (111_320 * 0.7615), depth_m / 111_320
+    ring = [(-3.70, 40.41), (-3.70 + east, 40.41), (-3.70 + east, 40.41 + north), (-3.70, 40.41 + north), (-3.70, 40.41)]
+    return {"type": "Feature", "properties": {"h": 12.0, "b": 0.0, "t": 3, **properties}, "geometry": mapping(Polygon(ring))}
+
+
+class TestFarBuildings:
+    def test_keep_their_height_and_tone_and_lose_the_details_under_6_m(self):
+        plain = building(30, 20)
+        ring = list(plain["geometry"]["coordinates"][0])
+        notch = (ring[0][0] + 0.00001, (ring[0][1] + ring[3][1]) / 2)  # under 1 m deep
+        detailed = {**plain, "geometry": mapping(Polygon([*ring[:4], notch, ring[4]]))}
+        far = far_building(detailed)
+        assert far["properties"] == {"h": 12.0, "b": 0.0, "t": 3, "far": 1}
+        assert len(far["geometry"]["coordinates"][0]) == 5
+        assert shape(far["geometry"]).area == pytest.approx(shape(plain["geometry"]).area, rel=0.05)
+
+    def test_the_ones_smaller_than_a_pixel_are_left_out(self):
+        assert far_building(building(7, 8)) is None
+        assert far_building(building(8, 8)) is not None
+
+    def test_landmarks_stay_as_they_are(self):
+        landmark = building(5, 5, lm=1)
+        assert far_building(landmark)["geometry"] == landmark["geometry"]
+
+    def test_from_close_up_nothing_changes(self):
+        buildings = [building(30, 20), building(3, 3)]
+        both = by_distance(buildings)
+        assert [feature for feature in both if "far" not in feature["properties"]] == buildings
+        assert len(both) == 3
 
 
 class TestLabels:
