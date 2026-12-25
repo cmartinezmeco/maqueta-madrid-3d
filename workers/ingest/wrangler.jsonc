@@ -5,6 +5,7 @@
   // second of the clock (:08, :28, :48, a few seconds after Renfe publishes).
   // Cloudflare starts each cron at its own second; measured on 11/11/2026:
   // maqueta-ingest at :10, maqueta-ingest-20 at :45, maqueta-ingest-40 at :47.
+  // The last two were the same on 25/12/2026.
   // Each target is far from its Worker's start. Deploy all three: `npm run deploy`.
   "name": "maqueta-ingest",
   "main": "src/index.ts",
