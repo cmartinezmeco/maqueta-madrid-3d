@@ -2,7 +2,7 @@
   "columnas": ["Las fuentes", "Quién los prepara", "Guardan y sirven", "Lo que ves"],
   "piezas": [
     {"id": "renfe_rt", "col": 0, "fila": 0, "nombre": "Renfe en tiempo real", "estado": "hecho", "tareas": "fuente",
-     "que": "Tres ficheros que Renfe publica cada 20 s: dónde está cada tren (posiciones), cuánto retraso lleva (viajes) y los avisos. Son públicos, sin clave."},
+     "que": "Tres ficheros que Renfe publica cada 20 s: dónde está cada tren (posiciones), a qué hora espera a cada tren en su próxima parada (viajes) y los avisos. Son públicos, sin clave."},
     {"id": "renfe_gtfs", "col": 0, "fila": 1, "nombre": "Horario de Renfe (GTFS)", "estado": "hecho", "tareas": "fuente",
      "que": "Un zip de 15 MB con todos los horarios de Cercanías de España para el próximo mes. Renfe lo renueva cada día."},
     {"id": "osm", "col": 0, "fila": 2, "nombre": "OpenStreetMap", "estado": "hecho", "tareas": "fuente",
@@ -24,9 +24,9 @@
     {"id": "maqueta", "col": 3, "fila": 0.4, "nombre": "La maqueta en 3D", "estado": "hecho", "tareas": "6",
      "que": "Lo que ves en el móvil: Madrid dentro de la M-30 sobre la mesa, con edificios a su altura real, vías, túneles fantasma y nombres. Dibujado con MapLibre."},
     {"id": "trenes", "col": 3, "fila": 1.6, "nombre": "Trenes en movimiento", "estado": "hecho", "tareas": "7 y 8",
-     "que": "Tu móvil lee la instantánea cada 20 s, coloca cada tren sobre su vía real y lo mueve con suavidad entre posiciones. Si un tren desaparece del feed, se estima con el horario y se dibuja semitransparente. Si los datos se retrasan, los trenes se paran en gris y un aviso lo explica."},
-    {"id": "ficha", "col": 3, "fila": 2.8, "nombre": "Ficha, avisos y atribución", "estado": "pendiente", "tareas": "9",
-     "que": "Tocar un tren para ver su línea, destino, retraso y antigüedad; el panel con los avisos de Renfe; y los créditos de las fuentes siempre a mano."}
+     "que": "Tu móvil lee la instantánea cada 20 s, coloca cada tren que ya ha salido sobre su vía real y lo mueve con suavidad entre posiciones. Si un tren desaparece del feed, se estima con el horario y se dibuja semitransparente. Si los datos se retrasan, los trenes se paran en gris y un aviso lo explica."},
+    {"id": "ficha", "col": 3, "fila": 2.8, "nombre": "Ficha, avisos y atribución", "estado": "hecho", "tareas": "9",
+     "que": "Al tocar un tren se abre su ficha: línea, destino, retraso, próxima estación y antigüedad del dato. Arriba, una pastilla abre los avisos de Renfe, y la cartela lleva a las fuentes y la privacidad."}
   ],
   "uniones": [
     ["renfe_rt", "ingesta"], ["ingesta", "d1"], ["d1", "mapa"], ["renfe_gtfs", "horario"], ["horario", "mapa"],
