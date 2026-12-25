@@ -245,4 +245,41 @@ describe("without the schedule (RF-26)", () => {
     expect(status(loaded, 25).notice).toBeNull();
     expect(drawn(loaded, 27)!.m).toBe(1000);
   });
+
+  it("needs two failures of the same thing: the tracks first and then the schedule are one of each", () => {
+    const one = (live: Live, s: number, missing: "tracks" | "schedule") =>
+      onReading(live, reading(s), { sentAtMs: device(s), receivedAtMs: device(s) }, null, [], missing);
+    const mixed = one(one(NEW_VISIT, 0, "tracks"), 5, "schedule");
+    expect(statusOf(mixed, null, device(6)).notice).toBeNull();
+    expect(statusOf(one(mixed, 10, "schedule"), null, device(10)).notice).toEqual({ kind: "no_schedule" });
+  });
+});
+
+describe("with every train out of the model (RF-26)", () => {
+  const far = new PathBuilder({ routes: { c1: straightRoute("C1", LINE) } }, squareOutline(-1000, 500));
+  const outside: Timetables = { ...tables, book: new TripBook([day(BASE, [trip("10T", "C1", [["A", at(0)], ["B", at(5)], ["C", at(10)], ["D", at(15)], ["E", at(20)]])])], far) };
+  const reading = (s: number): Reading => ({ serverTimeMs: (T + s) * 1000, positions: { ts: T + s - 20, vehicles: [metres(6000)] }, trips: null });
+  const answered = (live: Live, s: number, past: Reading[] = []) =>
+    onReading(live, reading(s), { sentAtMs: device(s), receivedAtMs: device(s) }, outside, past);
+  const notice = (live: Live, s: number) => statusOf(live, outside, device(s)).notice?.kind ?? null;
+  const seconds = (from: number, to: number) => Array.from({ length: (to - from) / 20 + 1 }, (_, i) => from + i * 20);
+  const told = seconds(0, 300).reduce((live, s) => answered(live, s), NEW_VISIT);
+
+  it("says so after 3 min, and goes on after a moment in the background", () => {
+    expect(notice(told, 300)).toBe("all_outside");
+    const back = answered(onHide(told, device(305)), 310, seconds(200, 300).map(reading));
+    expect(notice(back, 310)).toBe("all_outside");
+  });
+
+  it("goes on after a short cut whose positions are recovered", () => {
+    const cut = onFailure(onFailure(told, "unreachable", outside, device(320)), "unreachable", outside, device(340));
+    expect(notice(cut, 340)).toBe("offline");
+    expect(notice(answered(cut, 400, seconds(280, 380).map(reading)), 400)).toBe("all_outside");
+  });
+
+  it("counts again after a long one, when nobody knows what went by", () => {
+    const back = answered(onHide(told, device(305)), 900, seconds(780, 880).map(reading));
+    expect(notice(back, 900)).toBeNull();
+    expect(notice(seconds(920, 960).reduce((live, s) => answered(live, s), back), 960)).toBe("all_outside");
+  });
 });

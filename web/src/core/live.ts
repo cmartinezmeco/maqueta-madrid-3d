@@ -17,8 +17,10 @@ import { allOutside, applySnapshot, EMPTY_FLEET, lostCount, showAgain, type Cont
 
 /** Requests in a row that do not reach the server before saying there is no connection. */
 export const OFFLINE_AFTER = 2;
-/** Answers in a row without the tracks or the schedule before saying that they do not load. */
+/** Answers in a row without the same thing, the tracks or the schedule, before saying that it does not load. */
 export const NOT_LOADED_AFTER = 2;
+/** With a longer hole in the positions, nobody knows whether a train went through the model. */
+const KNOWN_GAP_S = 60;
 
 export interface Live {
   clock: Clock | null;
@@ -28,7 +30,7 @@ export interface Live {
   /** Requests in a row that got no answer, and that got no usable one. */
   unreachable: number;
   failed: number;
-  /** Answers in a row that could not be used because something they need had not loaded, and what it was. */
+  /** Answers in a row that could not be used because the same thing had not loaded, and what it was. */
   unplaced: number;
   missing: Needed | null;
   /** Since when all the trains that run are out of the model. */
@@ -101,7 +103,9 @@ export function onReading(
   const clock = updateClock(live.clock, reading.serverTimeMs, times.sentAtMs, times.receivedAtMs);
   const now = serverSeconds(clock, deviceMs);
   const feedTs = Math.max(live.feedTs ?? 0, reading.positions?.ts ?? 0) || null;
-  const next: Live = { ...live, clock, feedTs, unreachable: 0, failed: 0, unplaced: tables ? 0 : live.unplaced + 1, missing: tables ? null : missing, away: false };
+  // The tracks first and then the schedule are a failure of each, not two of the schedule.
+  const unplaced = tables ? 0 : live.missing === missing ? live.unplaced + 1 : 1;
+  const next: Live = { ...live, clock, feedTs, unreachable: 0, failed: 0, unplaced, missing: tables ? null : missing, away: false };
   // Without the schedule no train can be placed: the reading is not used up.
   if (!tables || !reading.positions) return settle(next, tables, deviceMs);
 
@@ -113,8 +117,8 @@ export function onReading(
   if (wasStill && !fresh && !live.away && !wasHidden) return next;
 
   let resume: Context["resume"] = !wasStill ? undefined : live.away ? "background" : "cut";
-  // Nobody knows what went by during a cut.
-  let outsideSince = resume ? null : live.outsideSince;
+  let outsideSince = live.outsideSince;
+  let knownUntil = live.fleet.ts;
   const apply = (fleet: Fleet, one: Reading): Fleet => {
     if (!one.positions) return fleet;
     const at = one.serverTimeMs / 1000;
@@ -123,7 +127,11 @@ export function onReading(
     const { trips, tripsTs } = one.trips ? one : reading;
     const snapshot = { ...one.positions, trips, tripsTs };
     const next = applySnapshot(fleet, snapshot, { now: at, book: tables.book, inService, resume });
-    if (next !== fleet) resume = undefined; // only the first one goes over the cut
+    if (next !== fleet) {
+      resume = undefined; // only the first one goes over the cut
+      if (knownUntil !== null && one.positions.ts - knownUntil > KNOWN_GAP_S) outsideSince = null;
+      knownUntil = one.positions.ts;
+    }
     if (!next.gap) outsideSince = allOutside(next, at) === null ? null : (outsideSince ?? at);
     return next;
   };
