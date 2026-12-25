@@ -2,7 +2,7 @@
 
 Los trenes de Cercanías de Madrid, en vivo, sobre una maqueta 3D de la ciudad: **[mapa.maquetamadrid3d.workers.dev](https://mapa.maquetamadrid3d.workers.dev)**
 
-La maqueta es lo que hay dentro de la M-30, con sus edificios a su altura real. Los trenes circulan por las vías de verdad, con las posiciones que publica Renfe cada 20 segundos. Toca uno y verás su línea, su destino, su retraso y su próxima estación.
+La maqueta es lo que hay dentro de la M-30, con sus edificios en 3D y su altura medida con láser desde el aire o tomada de OpenStreetMap. Los trenes circulan por las vías de verdad, con las posiciones que publica Renfe cada 20 segundos. Toca uno y verás su línea, su destino, su retraso y su próxima estación.
 
 Es un proyecto personal. Renfe no participa en él ni lo respalda.
 
@@ -45,14 +45,25 @@ tools/verify/verify.sh
 
 ## Cómo se hicieron los datos de la maqueta
 
-El mapa, las vías y los edificios son una base de datos derivada de OpenStreetMap, con licencia [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Se pueden reproducir en este orden; cada programa explica al principio qué necesita:
+El mapa, las vías y los edificios son una base de datos derivada de OpenStreetMap, con licencia [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Se pueden reproducir en este orden, desde la raíz del repositorio y con las dependencias de `requirements.txt`. Lo que se descarga va a `data/`, que no está en el repositorio. Cambia `AAAAMMDD` por la fecha del día en que descargues OpenStreetMap, la misma en todos los pasos.
 
-1. **Alturas de los edificios:** [tools/heights](tools/heights/README.md), con los contornos de OpenStreetMap y el LiDAR del PNOA 2024.
-2. **Vías y recorridos:** `tools/tracks/build_tracks.py`, que encaja los trazados de Renfe sobre las vías reales.
-3. **Mapa y teselas:** `tools/basemap/build_basemap.py`, con [tippecanoe](https://github.com/felt/tippecanoe).
-4. **Horario:** `tools/schedule/build.py`, con el horario que publica Renfe. Se repite solo cada día.
+1. **Contorno de la M-30 y alturas de los edificios.** Sigue la guía de [tools/heights](tools/heights/README.md), que usa los contornos de OpenStreetMap y el LiDAR del PNOA 2024. Es el paso más largo, porque el LiDAR se descarga a mano.
+2. **Horario y estaciones**, a partir del horario que publica Renfe. En la web se repite solo cada día.
+   ```bash
+   mkdir -p data/gtfs/download
+   curl -o data/gtfs/download/fomento_transit.zip https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip
+   python3 tools/schedule/build.py --gtfs data/gtfs/download/fomento_transit.zip --out workers/web/dist/schedule
+   ```
+3. **Vías y recorridos.** Encaja los trazados de Renfe sobre las vías reales, que descarga de OpenStreetMap la primera vez.
+   ```bash
+   python3 tools/tracks/build_tracks.py --area data/osm/m30-outline-AAAAMMDD.json --rails data/osm/rails-tracks-AAAAMMDD.json
+   ```
+4. **Mapa y teselas.** Hace falta [tippecanoe](https://github.com/felt/tippecanoe). Usa el resultado de los tres pasos anteriores.
+   ```bash
+   python3 tools/basemap/build_basemap.py --area data/osm/m30-outline-AAAAMMDD.json --buildings-osm data/osm/buildings-m30-AAAAMMDD.json --osm data/osm/basemap-AAAAMMDD.json
+   ```
 
-El resultado está en `workers/web/static/`.
+El resultado queda en `workers/web/static/`, y el horario, en `workers/web/dist/schedule/`.
 
 ## Licencias y fuentes
 

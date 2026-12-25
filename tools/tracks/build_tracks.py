@@ -20,6 +20,9 @@ Output, `tracks.json` (ODbL, derived from OpenStreetMap):
 Only the stretches between stations that touch the M-30 area are kept, plus
 one station beyond each end, so a train leaving the model can be placed.
 
+The zip is Renfe's timetable, from https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip,
+and the area comes from tools/heights/m30_outline.py.
+
 Usage:
     python3 tools/tracks/build_tracks.py --gtfs data/gtfs/download/fomento_transit.zip \
         --area data/osm/m30-outline-20261109.json --rails data/osm/rails-tracks.json \
