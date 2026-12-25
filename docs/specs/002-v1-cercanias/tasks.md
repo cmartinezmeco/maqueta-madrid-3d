@@ -89,7 +89,7 @@ El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de los t
   - **Sin vista:** un Web Worker pide `/api/snapshot`, decodifica y sigue los trenes; `clock`, `status` y `live` son funciones puras con tests.
   - **Dibujo:** los trenes son un modelo 3D propio con WebGL sobre el mapa. deck.gl se probó y se quitó (ver el plan).
   - **Diseño:** once decisiones, todas en `docs/design.md`.
-  - **Movimiento (25/12/2026, después de publicar):** la mitad de los trenes dibujados aún no había salido, y al abrir la web no se movía nada durante 20–50 s. Ahora no se dibujan hasta 2 min antes de salir (RF-19) y se parte de las posiciones de los 2 min anteriores (RF-40). Medido con datos en vivo desde que se abre la web: de 1 de 30 trenes en movimiento a 9 de 14.
+  - **Movimiento (25/12/2026, después de publicar):** la mitad de los trenes dibujados aún no había salido, y al abrir la web no se movía nada durante 20–50 s. Desde entonces no se dibujaban hasta 2 min antes de salir (con la v8 de la spec, RF-19, hasta que Renfe dice que han salido) y se parte de las posiciones de los 2 min anteriores (RF-40). Medido con datos en vivo desde que se abre la web: de 1 de 30 trenes en movimiento a 9 de 14.
   - **Para ver los avisos en local:** `?simular=` con `sin-red`, `perdida`, `retraso`, `noche`, `sin-trenes`, `perdidos` o `estimados` (`web/src/dev/simulation.ts`). Ese código no llega a la web publicada.
 
 ## 9. Ficha, avisos de Renfe y atribución

@@ -126,7 +126,7 @@ export function noticeText(notice: Notice, stations: Record<string, { name: stri
       return { title: "No hay servicio", detail: `Según el horario, el primero sale ${atTime(notice.next.at)}${from}` };
     }
     case "no_trains":
-      return { title: "No hay trenes en circulación", detail: "Renfe no da ningún tren desde hace más de 3 min" };
+      return { title: "No hay trenes en circulación", detail: "Renfe no da ningún tren en marcha desde hace más de 3 min" };
     case "trains_lost":
       return {
         title:

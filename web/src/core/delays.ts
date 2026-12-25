@@ -22,7 +22,7 @@ export interface TripStatus {
   canceled: boolean;
   /** Stops the train will not serve. */
   skipped: string[];
-  /** When Renfe expects the train at its next stop, in Unix seconds. */
+  /** When Renfe expects the train to arrive at its next stop, in Unix seconds. */
   expected?: { stopId: string; at: number };
 }
 
@@ -63,8 +63,8 @@ const sent = (message: object | null | undefined, field: string): boolean =>
 type StopUpdates = NonNullable<NonNullable<TripUpdateEntity["tripUpdate"]>["stopTimeUpdate"]>;
 
 function expectedAt(stops: StopUpdates): TripStatus["expected"] {
-  for (const { stopId, scheduleRelationship, arrival, departure } of stops) {
-    const time = arrival?.time || departure?.time;
+  for (const { stopId, scheduleRelationship, arrival } of stops) {
+    const time = arrival?.time;
     const at = typeof time === "object" ? time?.toNumber() : time;
     if (stopId && at && scheduleRelationship !== STOP_SKIPPED) return { stopId: stopId.trim(), at };
   }

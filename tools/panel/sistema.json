@@ -10,7 +10,7 @@
     {"id": "lidar", "col": 0, "fila": 3, "nombre": "LiDAR del PNOA", "estado": "hecho", "tareas": "fuente",
      "que": "Nubes de puntos medidas desde un avión (2024). Con ellas sabemos la altura real de cada edificio, en vez de inventarla."},
     {"id": "ingesta", "col": 1, "fila": 0, "nombre": "3 Workers de ingesta", "estado": "hecho", "tareas": "1 y 3",
-     "que": "Tres pequeños programas en Cloudflare que se despiertan cada minuto y descargan Renfe a los :02, :22 y :42. Comprueban que el fichero es bueno y lo guardan tal cual. Funcionan solos, sin tu portátil."},
+     "que": "Tres pequeños programas en Cloudflare que se despiertan cada minuto y descargan Renfe a los :08, :28 y :48. Comprueban que el fichero es bueno y lo guardan tal cual. Funcionan solos, sin tu portátil."},
     {"id": "horario", "col": 1, "fila": 1, "nombre": "Tarea diaria del horario", "estado": "hecho", "tareas": "4",
      "que": "Cada mañana a las 05:00, GitHub descarga el horario de Renfe, se queda con Madrid y lo convierte en un fichero por día. Si ha cambiado, despliega la web."},
     {"id": "taller", "col": 1, "fila": 2.5, "nombre": "Taller: alturas, vías y teselas", "estado": "hecho", "tareas": "5 y 6",
