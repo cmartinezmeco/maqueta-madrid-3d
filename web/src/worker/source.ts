@@ -1,4 +1,5 @@
 /** Where the data come from: our own server, or a simulation in development. */
+import type { Stations } from "../core/card.js";
 import type { LngLat } from "../core/camera.js";
 import type { Tracks } from "../core/placement.js";
 import type { Reading } from "../core/reading.js";
@@ -8,7 +9,7 @@ import { decodePast, decodeReading } from "./decode.js";
 export interface Source {
   tracks(): Promise<Tracks>;
   outline(): Promise<LngLat[]>;
-  stations(): Promise<Record<string, { name: string }>>;
+  stations(): Promise<Stations>;
   scheduleIndex(): Promise<ScheduleIndex>;
   scheduleDay(date: string): Promise<ScheduleDay>;
   /** Rejects with Unreachable if the server could not be reached. */
@@ -50,7 +51,7 @@ const json = async <T>(path: string): Promise<T> => body((await get(path)).json(
 export const server: Source = {
   tracks: () => json<Tracks>("/tracks.json"),
   outline: async () => (await json<{ geometry: { coordinates: LngLat[][] } }>("/outline.json")).geometry.coordinates[0],
-  stations: async () => (await json<{ stops: Record<string, { name: string }> }>("/schedule/stops.json")).stops,
+  stations: async () => (await json<{ stops: Stations }>("/schedule/stops.json")).stops,
   scheduleIndex: () => json("/schedule/index.json"),
   scheduleDay: (date) => json(`/schedule/${date}.json`),
   snapshot: async () => decodeReading(await bytes(await get("/api/snapshot"))),

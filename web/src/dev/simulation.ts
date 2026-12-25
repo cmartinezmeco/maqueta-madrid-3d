@@ -6,6 +6,7 @@
  * the published site.
  */
 import windowText from "../../../test/fixtures/renfe/madrid-20261109T1419Z-30min.json?raw";
+import type { Alert } from "../core/alerts.js";
 import { correctDelay } from "../core/delays.js";
 import type { VehicleStatus } from "../core/madrid.js";
 import type { Reading } from "../core/reading.js";
@@ -24,6 +25,8 @@ interface Scenario {
   closed?: { now: number; opens: number };
   /** These trains are missing since that second of the visit. */
   missing?: { from: number; trips: string[] };
+  /** The feed of alerts stopped this many seconds before the visit; null if it brings none. */
+  alertsStuck?: number | null;
   /** The schedule does not load until that second of the visit. */
   noSchedule?: number;
 }
@@ -49,6 +52,8 @@ export const SCENARIOS: Record<string, Scenario> = {
     what: "cinco trenes estimados entre los reales",
     missing: { from: -100, trips: ["1012L75838C7", "1012L75518C2", "1012L27465C4b", "1012L27767C5", "1012L27950C5"] },
   },
+  "sin-avisos": { what: "Renfe no tiene ningún aviso", alertsStuck: null },
+  "avisos-perdidos": { what: "los avisos de Renfe tienen más de 10 min", alertsStuck: 700 },
   "sin-horario": { what: "el horario no se carga hasta el segundo 60", noSchedule: 60 },
 };
 
@@ -60,6 +65,15 @@ interface WindowFile {
     delays: [string, number | null, string, string[]][] | null;
   }[];
 }
+
+/** Real ones of 09/11/2026: two of lines, and lifts of two stations of the model and of one that is not. */
+const ALERTS: Alert[] = [
+  ["AVISO_525045", ["C1", "C2", "C3", "C4", "C4a", "C4b", "C5", "C7", "C9", "C10"], [], "Con motivo de la huelga convocada por el sindicato de maquinistas SEMAF, mañana, 10 de noviembre, se verá muy afectado el servicio de cercanías. Recomendamos buscar medios alternativos.\nAdemás, los últimos trenes de hoy podrían verse afectados. Lamentamos las molestias y agradecemos su comprensión."] as const,
+  ["AVISO_483553", ["C9"], [], "Por obras de reforma integral en la línea C-9, se encuentra suspendido el servicio de trenes entre las estaciones de Cercedilla-Puerto de Navacerrada-Los Cotos. Se ha establecido un servicio especial de autobuses con reserva de plaza."] as const,
+  ["INFO_524808", [], ["18000"], "Ascensor de la estación de Atocha que da acceso a las vías 5 y 6 sentido Alcobendas / Colmenar, se encuentra fuera de servicio."] as const,
+  ["INFO_520876", [], ["18002"], "Ascensor de Nuevos Ministerios que da acceso del vestíbulo nuevo, Raimundo, a la vía 6 sentido Alcobendas y Colmenar, se encuentra fuera de servicio por mantenimiento."] as const,
+  ["INFO_520666", [], ["35009"], "Ascensor de la estación de Zarzaquemada, con acceso desde la calle María Moliner, se encuentra fuera de servicio."] as const,
+].map(([id, lines, stops, text]) => ({ id, lines: [...lines], stops: [...stops], text, periods: [] }));
 
 /** Second of the recording at which the visit starts. */
 const START_S = 13 * 60;
@@ -93,7 +107,12 @@ export function simulation(name: string): Source {
     );
     // With a stuck feed the clock reads exactly the age the scenario promises.
     const ts = isStuck ? start - stuck.before : snapshot.ts;
-    return { serverTimeMs: (start + shift + t) * 1000, positions: { ts: ts + shift, vehicles }, trips };
+    const { alertsStuck = 0 } = scenario;
+    const alertsTs = start + shift + (alertsStuck ? -alertsStuck : 60 * Math.floor(t / 60) - DELAY_S);
+    return {
+      serverTimeMs: (start + shift + t) * 1000, positions: { ts: ts + shift, vehicles }, trips,
+      alerts: { ts: alertsTs, alerts: alertsStuck === null ? [] : ALERTS },
+    };
   };
 
   const now = start + shift;

@@ -41,8 +41,8 @@ export class StatusLine {
     document.getElementById("cards")!.append(box);
   }
 
-  show(feed: { ts: number; ageS: number } | null, notice: Notice | null, stations: Record<string, { name: string }>): void {
-    const text = notice && noticeText(notice, stations);
+  show(feed: { ts: number; ageS: number } | null, notice: Notice | null, stations: Record<string, { name: string }>, alerts: boolean): void {
+    const text = notice && noticeText(notice, stations, alerts);
     set(this.noticeTitle, text?.title ?? "");
     set(this.noticeDetail, text?.detail ?? "");
     this.box.classList.toggle("with-notice", !!text);

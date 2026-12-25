@@ -106,7 +106,8 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(notice: Notice, stations: Record<string, { name: string }>): NoticeText {
+/** `alerts` says whether Renfe has some alert about its lines. */
+export function noticeText(notice: Notice, stations: Record<string, { name: string }>, alerts = false): NoticeText {
   switch (notice.kind) {
     case "offline":
       return { title: "Sin conexión", detail: "La maqueta se pondrá al día cuando vuelva la red" };
@@ -126,7 +127,7 @@ export function noticeText(notice: Notice, stations: Record<string, { name: stri
       return { title: "No hay servicio", detail: `Según el horario, el primero sale ${atTime(notice.next.at)}${from}` };
     }
     case "no_trains":
-      return { title: "No hay trenes en circulación", detail: "Renfe no da ningún tren en marcha desde hace más de 3 min" };
+      return { title: "No hay trenes en circulación", detail: `Renfe no da ningún tren en marcha desde hace más de 3 min${alerts ? ". Mira si sus avisos lo explican" : ""}` };
     case "trains_lost":
       return {
         title:

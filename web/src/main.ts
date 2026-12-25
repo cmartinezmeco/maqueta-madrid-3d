@@ -100,7 +100,7 @@ async function start(): Promise<void> {
   });
   map.once("style.load", () => {
     addSlab(map, ring);
-    startTrains(map);
+    startTrains(map, ring);
   });
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
   // Marks the first complete drawing, for screenshots and load measurements.

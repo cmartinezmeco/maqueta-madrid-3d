@@ -7,7 +7,7 @@ import { ageText, LATE_S, stationName, type TrainsLook } from "./status.js";
 import { isInModel } from "./placement.js";
 import { drawnAt, isDoubtful, lastStop, positionAge, type Fleet, type Train } from "./tracking.js";
 
-export type Stations = Record<string, { name: string }>;
+export type Stations = Record<string, { name: string; lat: number; lon: number }>;
 
 export interface Card {
   line: string;
@@ -58,7 +58,7 @@ function nextStop(train: Train, at: number): string | null {
   return i === -1 ? null : trip.stops[i][0];
 }
 
-export function cardOf(train: Train, now: number, at: number, stations: Stations): Card {
+export function cardOf(train: Train, now: number, at: number, stations: Record<string, { name: string }>): Card {
   const { trip } = train.info.path;
   const name = (stopId: string | null) => (stopId && stations[stopId] ? stationName(stations[stopId].name) : null);
   return {

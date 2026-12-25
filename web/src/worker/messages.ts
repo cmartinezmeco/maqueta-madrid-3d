@@ -1,4 +1,5 @@
 /** What the page and the Web Worker say to each other. */
+import type { Stations } from "../core/card.js";
 import type { AlertsFeed } from "../core/alerts.js";
 import type { FleetMessage } from "../core/fleetMessage.js";
 import type { Tracks } from "../core/placement.js";
@@ -23,7 +24,7 @@ export interface StateMessage {
 
 export type FromWorker =
   | { type: "tracks"; tracks: Tracks }
-  | { type: "stations"; stations: Record<string, { name: string }> }
+  | { type: "stations"; stations: Stations }
   /** Only when they are new. */
   | { type: "alerts"; feed: AlertsFeed | null }
   | StateMessage;

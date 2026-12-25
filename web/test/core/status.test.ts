@@ -121,6 +121,12 @@ describe("texts", () => {
     expect(noticeText({ kind: "no_service", next: null }, {}).detail).toBeUndefined();
   });
 
+  it("sends to the alerts of Renfe when there are no trains and some alert may tell why (RF-26)", () => {
+    const none = { kind: "no_trains" } as const;
+    expect(noticeText(none, {}).detail).toBe("Renfe no da ningún tren en marcha desde hace más de 3 min");
+    expect(noticeText(none, {}, true).detail).toBe("Renfe no da ningún tren en marcha desde hace más de 3 min. Mira si sus avisos lo explican");
+  });
+
   it("only says how long the data have been missing if there were any", () => {
     expect(noticeText(noticeFor(facts({ feedTs: NOW - 601 }))!, {}).detail).toContain("más de 10 min");
     const never = noticeText(noticeFor(facts({ feedTs: null, feedMissing: true }))!, {});

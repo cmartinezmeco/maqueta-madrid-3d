@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawFleet, EMPTY_FLEET } from "../../src/core/tracking.js";
 import { FleetReceiver } from "../../src/core/fleetMessage.js";
 import { SCENARIOS, simulation } from "../../src/dev/simulation.js";
+import { alertsNow, type AlertsFeed } from "../../src/core/alerts.js";
+import type { Stations } from "../../src/core/card.js";
 import { Engine } from "../../src/worker/engine.js";
 import { Unreachable, type Source } from "../../src/worker/source.js";
 import { server } from "../../src/worker/source.js";
@@ -11,6 +13,8 @@ import { REAL_OUTLINE, REAL_TRACKS } from "../support/tracks.js";
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.UTC(2026, 11, 24, 17) }));
 afterEach(() => void vi.useRealTimers());
+
+const ATOCHA = { name: "Atocha", lat: 40.4067, lon: -3.6906 };
 
 async function open(name: string, changes: Partial<Source> = {}) {
   const source = { ...simulation(name), tracks: async () => REAL_TRACKS, outline: async () => REAL_OUTLINE, stations: async () => ({}), ...changes };
@@ -22,10 +26,12 @@ async function open(name: string, changes: Partial<Source> = {}) {
   const receiver = new FleetReceiver(REAL_TRACKS);
   let state!: StateMessage;
   let fleet = EMPTY_FLEET; // until the first trains come
-  const names: Record<string, { name: string }>[] = [];
+  const names: Stations[] = [];
+  const alerts: (AlertsFeed | null)[] = [];
   const read = () => {
     for (const message of messages.splice(0)) {
       if (message.type === "stations") names.push(message.stations);
+      if (message.type === "alerts") alerts.push(message.feed);
       if (message.type !== "state") continue;
       state = message;
       if (message.fleet) fleet = receiver.unpack(message.fleet);
@@ -33,7 +39,7 @@ async function open(name: string, changes: Partial<Source> = {}) {
   };
   let second = 0;
   return {
-    engine, requests, names,
+    engine, requests, names, alerts,
     /** Go on to a second of the visit and tell what the page shows. */
     async at(to: number) {
       await vi.advanceTimersByTimeAsync((to - second) * 1000);
@@ -117,8 +123,22 @@ describe("the notices of RF-26, one by one", () => {
     expect(back.trains.length).toBeGreaterThan(9);
   });
 
+  it("dia, sin-avisos and avisos-perdidos: what the panel of Renfe's alerts has to show (RF-31 to RF-33)", async () => {
+    const shown = async (name: string) => {
+      const visit = await open(name);
+      const { age } = await visit.at(2);
+      expect(age).toBeLessThan(60);
+      expect(visit.alerts).toHaveLength(1);
+      const now = Date.UTC(2026, 10, 9, 14, 32, 13) / 1000;
+      return alertsNow(visit.alerts[0], now, (stop) => stop.startsWith("180"));
+    };
+    expect(await shown("sin-avisos")).toBeNull();
+    expect(await shown("avisos-perdidos")).toEqual({ available: false });
+    expect(await shown("dia")).toMatchObject({ available: true, lines: [{}, { lines: ["C9"] }], stations: [{ stops: ["18000"] }, { stops: ["18002"] }] });
+  });
+
   it("has a test for every scenario", () => {
-    expect(Object.keys(SCENARIOS)).toEqual(["dia", "sin-red", "retraso", "perdida", "noche", "sin-trenes", "perdidos", "estimados", "sin-horario"]);
+    expect(Object.keys(SCENARIOS)).toEqual(["dia", "sin-red", "retraso", "perdida", "noche", "sin-trenes", "perdidos", "estimados", "sin-avisos", "avisos-perdidos", "sin-horario"]);
   });
 });
 
@@ -210,14 +230,14 @@ describe("requests", () => {
 
   it("draws the trains without the names of the stations, and asks for them again", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const stations = vi.fn<Source["stations"]>().mockRejectedValueOnce(new Unreachable("no")).mockResolvedValue({ 18000: { name: "Atocha" } });
+    const stations = vi.fn<Source["stations"]>().mockRejectedValueOnce(new Unreachable("no")).mockResolvedValue({ 18000: ATOCHA });
     const visit = await open("dia", { stations });
     const { notice, trains } = await visit.at(2);
     expect(notice).toBeNull();
     expect(trains.length).toBeGreaterThan(9);
     expect(visit.names).toEqual([]);
     await visit.at(62);
-    expect(visit.names).toEqual([{ 18000: { name: "Atocha" } }]);
+    expect(visit.names).toEqual([{ 18000: ATOCHA }]);
     expect(stations).toHaveBeenCalledTimes(2);
   });
 });

@@ -6,27 +6,34 @@
 import type maplibregl from "maplibre-gl";
 import { FleetReceiver } from "./core/fleetMessage.js";
 import { cardOf, closingText, type Stations } from "./core/card.js";
+import { alertsNow, type AlertsFeed } from "./core/alerts.js";
+import { isInside, type LngLat } from "./core/camera.js";
 import { framesPerSecond } from "./core/pace.js";
 import { CURSOR_PX, FINGER_PX, trainsUnder, type ScreenPoint } from "./core/pick.js";
 import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
 import { TrainLayer } from "./map/trainLayer.js";
+import { AlertsPanel, type AlertsLook } from "./ui/alertsPanel.js";
 import { StatusLine } from "./ui/statusLine.js";
 import { TrainCard } from "./ui/trainCard.js";
-import { TrainChoice, type ChoiceLook } from "./ui/trainChoice.js";
+import { TrainChoice } from "./ui/trainChoice.js";
 import { TrainSummary } from "./ui/trainSummary.js";
 import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
 /** In development, ?opcion=<letter> shows one of the looks of the decision that is being taken. */
-const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as ChoiceLook;
+const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as AlertsLook;
 
-export function startTrains(map: maplibregl.Map): void {
+/** `outline` is the edge of the model. */
+export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
   const line = new StatusLine();
+  const panel = new AlertsPanel(LOOK, () => choose(null));
   let receiver: FleetReceiver | null = null;
   let stations: Stations = {};
   let state: StateMessage | null = null;
   let fleet: Fleet = EMPTY_FLEET;
+  /** Undefined until the first answer. */
+  let alertsFeed: AlertsFeed | null | undefined;
 
   const worker = new Worker(new URL("./worker/trains.worker.ts", import.meta.url), { type: "module" });
   const send = (message: ToWorker) => worker.postMessage(message);
@@ -39,7 +46,10 @@ export function startTrains(map: maplibregl.Map): void {
       stations = data.stations;
       return tell();
     }
-    if (data.type === "alerts") return; // for the panel, still to come
+    if (data.type === "alerts") {
+      alertsFeed = data.feed;
+      return tell();
+    }
     if (data.fleet && receiver) fleet = receiver.unpack(data.fleet);
     state = data;
     changed = true;
@@ -51,10 +61,13 @@ export function startTrains(map: maplibregl.Map): void {
   send({ type: "start", visible: visible(), simulate: SIMULATE });
   document.addEventListener("visibilitychange", () => send({ type: "visibility", visible: visible() }));
 
+  const inModel = (stopId: string) => !!stations[stopId] && isInside([stations[stopId].lon, stations[stopId].lat], outline);
   const serverNow = () => (state?.offsetMs == null ? null : (Date.now() + state.offsetMs) / 1000);
   const tell = () => {
     const now = serverNow();
-    line.show(state?.feedTs && now ? { ts: state.feedTs, ageS: now - state.feedTs } : null, state?.notice ?? null, stations);
+    const alerts = now === null || alertsFeed === undefined ? null : alertsNow(alertsFeed, now, inModel);
+    line.show(state?.feedTs && now ? { ts: state.feedTs, ageS: now - state.feedTs } : null, state?.notice ?? null, stations, !!alerts?.available && alerts.lines.length > 0);
+    if (now !== null) panel.show(alerts, now, stations);
     updateCard();
     updateChoice();
     updateSummary();
@@ -74,6 +87,7 @@ export function startTrains(map: maplibregl.Map): void {
   const card = new TrainCard(() => choose(null));
   const choose = (id: string | null) => {
     chosen = id;
+    if (id !== null) panel.close(); // one at a time, or they would cover the model
     if (id === null) return card.hide();
     updateCard();
     updateChoice(); // it makes the card taller
@@ -97,34 +111,26 @@ export function startTrains(map: maplibregl.Map): void {
     return cars ? cars[Math.floor(cars.length / 2)] : null;
   };
 
-  /** The trains that were together under the finger, and where it was. */
+  /** The trains that were together under the finger. */
   let together: string[] = [];
-  let touchedAt: ScreenPoint | null = null;
-  const choice = new TrainChoice(LOOK, (id) => {
-    if (LOOK !== "C") together = [];
-    choose(id);
-    updateChoice();
-  }, () => {
-    together = [];
-    updateChoice();
-  });
-  if (LOOK === "C") card.append(choice.box);
+  const choice = new TrainChoice((id) => choose(id));
+  card.append(choice.box);
   const updateChoice = () => {
     const [now, moment] = [serverNow(), momentNow()];
     if (now === null || moment === null) return;
     const drawn = new Set(trains.map(({ id }) => id));
     together = together.filter((id) => drawn.has(id));
-    const others = together.filter((id) => id !== chosen);
-    if (others.length === 0) return choice.hide();
-    choice.show(others.map((id) => ({ id, ...cardOf(fleet.trains.get(id)!, now, moment, stations) })).map(({ id, line, destination }) => ({ id, line, destination })), touchedAt);
+    const others = together.filter((id) => id !== chosen && fleet.trains.has(id)).map((id) => {
+      const { line, destination } = cardOf(fleet.trains.get(id)!, now, moment, stations);
+      return { id, line, destination };
+    });
+    choice.show(others, chosen === null ? undefined : fleet.trains.get(chosen)?.info.path.trip.line);
   };
   map.on("click", ({ point, originalEvent }) => {
     const finger = originalEvent instanceof PointerEvent ? originalEvent.pointerType !== "mouse" : matchMedia("(pointer: coarse)").matches;
-    touchedAt = [point.x, point.y];
-    const under = trainsUnder(touchedAt, layer.onScreen(), finger ? FINGER_PX : CURSOR_PX);
+    const under = trainsUnder([point.x, point.y], layer.onScreen(), finger ? FINGER_PX : CURSOR_PX);
     together = under.length > 1 ? under : [];
-    choose(LOOK === "C" || under.length === 1 ? (under[0] ?? null) : null);
-    updateChoice();
+    choose(under[0] ?? null);
   });
 
   /** Where the mouse is over the map, while it is not moving the map. */
