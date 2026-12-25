@@ -1,22 +1,28 @@
 /**
  * The trains on the page: starts the Web Worker, draws what it tells at the
- * right pace and keeps the status line up to date.
+ * right pace, keeps the status line up to date and shows the card of the
+ * train that is touched.
  */
 import type maplibregl from "maplibre-gl";
 import { FleetReceiver } from "./core/fleetMessage.js";
+import { cardOf, closingText, type Stations } from "./core/card.js";
 import { framesPerSecond } from "./core/pace.js";
+import { CURSOR_PX, FINGER_PX, trainsUnder } from "./core/pick.js";
 import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
 import { TrainLayer } from "./map/trainLayer.js";
 import { StatusLine } from "./ui/statusLine.js";
+import { TrainCard, type CardLook } from "./ui/trainCard.js";
 import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
+/** In development, ?opcion=<letter> shows one of the looks of the decision that is being taken. */
+const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as CardLook;
 
 export function startTrains(map: maplibregl.Map): void {
   const line = new StatusLine();
   let receiver: FleetReceiver | null = null;
-  let stations: Record<string, { name: string }> = {};
+  let stations: Stations = {};
   let state: StateMessage | null = null;
   let fleet: Fleet = EMPTY_FLEET;
 
@@ -31,6 +37,7 @@ export function startTrains(map: maplibregl.Map): void {
       stations = data.stations;
       return tell();
     }
+    if (data.type === "alerts") return; // for the panel, still to come
     if (data.fleet && receiver) fleet = receiver.unpack(data.fleet);
     state = data;
     changed = true;
@@ -46,6 +53,7 @@ export function startTrains(map: maplibregl.Map): void {
   const tell = () => {
     const now = serverNow();
     line.show(state?.feedTs && now ? { ts: state.feedTs, ageS: now - state.feedTs } : null, state?.notice ?? null, stations);
+    updateCard();
   };
   setInterval(tell, 1000);
 
@@ -56,7 +64,42 @@ export function startTrains(map: maplibregl.Map): void {
   };
   const trainsAt = (moment: number | null) => (moment === null || state!.look === "hidden" ? [] : drawFleet(fleet, moment));
   let trains: DrawnTrain[] = [];
-  new TrainLayer(map, () => {
+
+  /** The train of the card. */
+  let chosen: string | null = null;
+  const card = new TrainCard(LOOK, () => choose(null));
+  const choose = (id: string | null) => {
+    chosen = id;
+    if (id === null) return card.hide();
+    updateCard();
+    // If the card covers its train, the model makes room.
+    const place = placeOf(id);
+    const covered = place ? card.coveredBy(place) : 0;
+    if (covered > 0) map.panBy([0, covered + 40], { duration: 400 });
+  };
+  const updateCard = () => {
+    const [now, moment] = [serverNow(), momentNow()];
+    if (chosen === null || now === null || moment === null) return;
+    const reason = closingText(fleet, chosen, moment, state!.look);
+    if (reason !== null) {
+      chosen = null;
+      card.hide(reason);
+    } else card.show(cardOf(fleet.trains.get(chosen)!, now, moment, stations));
+  };
+  /** Middle of a train on the screen. */
+  const placeOf = (id: string) => {
+    const cars = layer.onScreen().find((train) => train.id === id)?.cars;
+    return cars ? cars[Math.floor(cars.length / 2)] : null;
+  };
+  map.on("click", ({ point, originalEvent }) => {
+    const finger = originalEvent instanceof PointerEvent ? originalEvent.pointerType !== "mouse" : matchMedia("(pointer: coarse)").matches;
+    choose(trainsUnder([point.x, point.y], layer.onScreen(), finger ? FINGER_PX : CURSOR_PX)[0] ?? null);
+  });
+  map.on("render", () => {
+    if (chosen !== null) card.moveTo(placeOf(chosen));
+  });
+
+  const layer = new TrainLayer(map, () => {
     trains = trainsAt(momentNow());
     document.documentElement.dataset.trains = String(trains.length); // for the checks
     return { trains, grey: state?.look === "still" };
@@ -76,7 +119,7 @@ export function startTrains(map: maplibregl.Map): void {
     [changed, drawnAt, drawnMoment] = [false, time, moment];
     if (empty) return;
     map.triggerRepaint();
-    if (import.meta.env.DEV) (window as unknown as { trains: unknown }).trains = trains; // for debugging in local only
+    if (import.meta.env.DEV) Object.assign(window, { trains, onScreen: () => layer.onScreen() }); // for debugging in local only
   };
   requestAnimationFrame(frame);
 

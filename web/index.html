@@ -23,8 +23,10 @@
         font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap;
       }
       /* Card on the table with the time and age of the data, the sources and the notices (ui/statusLine.ts, design.md). */
+      #cards { position: fixed; z-index: 2; left: 12px; right: 12px; bottom: 12px; max-width: 400px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+      #cards > * { pointer-events: auto; }
       .status {
-        position: fixed; z-index: 1; left: 12px; right: 12px; bottom: 12px; max-width: 400px; box-sizing: border-box; padding: 11px 14px 10px;
+        box-sizing: border-box; padding: 11px 14px 10px;
         display: grid; row-gap: 2px;
         background: #fbf4e6; color: #3b2a1c; font: 12px/1.35 system-ui, sans-serif;
         border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
@@ -48,6 +50,54 @@
       .status .notice strong { display: block; font-size: 15px; font-weight: 650; }
       .status .notice span { display: block; }
       .status [hidden] { display: none; }
+      /* The card of a train (ui/trainCard.ts). */
+      .train-card {
+        position: relative; box-sizing: border-box; padding: 11px 44px 11px 14px;
+        background: #fbf4e6; color: #3b2a1c; font: 13px/1.4 system-ui, sans-serif;
+        border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
+      }
+      .train-card[hidden], .train-card [hidden], .pin[hidden], .farewell[hidden] { display: none; }
+      .train-card p { margin: 0; }
+      .train-card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+      .train-card .line {
+        flex: none; min-width: 1.6em; padding: 2px 6px; border-radius: 3px; text-align: center;
+        background: var(--line); color: var(--on-line); font-size: 14px; font-weight: 750;
+      }
+      .train-card .destination { font-size: 17px; font-weight: 650; line-height: 1.2; }
+      .train-card .delay { font-weight: 650; }
+      .train-card .position { margin-top: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
+      .train-card.estimated .position { font-style: italic; }
+      .train-card .close {
+        position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; background: none; color: inherit;
+        font: 24px/1 system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      }
+      /* A: its own card, over the one of the data, with the colour of the line at the side. */
+      .train-card.look-A { border-left: 7px solid var(--line); }
+      .with-train-A .status .credits { display: none; }
+      .with-train-A .status .more { display: block; }
+      .with-train-A .status.open .credits { display: block; }
+      /* B: a tag tied to the train. */
+      .train-card.look-B { position: fixed; z-index: 2; left: 0; top: 0; width: max-content; max-width: 260px; border-top: 5px solid var(--line); font-size: 12px; padding-bottom: 9px; }
+      .train-card.look-B .destination { font-size: 15px; }
+      .train-card.look-B .position { font-size: 11px; }
+      /* C: the card of the data becomes the one of the train, with those in one line below. */
+      .with-train-C #cards { gap: 0; }
+      .train-card.look-C { border-radius: 2px 2px 0 0; box-shadow: 3px 0 10px rgba(59, 42, 28, 0.25); }
+      .with-train-C .status { padding-top: 7px; padding-bottom: 7px; border-top: 1px solid #d9ccb6; border-radius: 0 0 2px 2px; }
+      .with-train-C .status .title, .with-train-C .status:not(.open) .credits { display: none; }
+      .with-train-C .status .more { display: block; }
+      .with-train-C .status.with-notice .notice { margin-top: -7px; border-radius: 0; }
+      /* Which train the card is about: a pin with the colour of its line. */
+      .pin { position: fixed; z-index: 1; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+      .pin::before { content: ""; position: absolute; left: -1px; bottom: 2px; width: 2px; height: 22px; background: #2e2016; }
+      .pin::after {
+        content: ""; position: absolute; left: -8px; bottom: 20px; width: 13px; height: 13px; border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.75), transparent 45%), var(--line); border: 1.5px solid #2e2016;
+      }
+      .farewell {
+        box-sizing: border-box; margin: 0; padding: 10px 14px;
+        background: #3b2a1c; color: #fbf4e6; font: 13px/1.4 system-ui, sans-serif; border-radius: 2px;
+      }
       .simulation { position: fixed; z-index: 3; left: 0; top: 50%; transform-origin: 0 0; transform: rotate(-90deg); margin: 0; padding: 2px 6px; background: #fff3a0; color: #000; font: 12px/1.2 ui-monospace, monospace; }
       /* Over everything else: when it shows, the rest is no longer to be trusted. */
       #problem {
@@ -58,6 +108,7 @@
   </head>
   <body>
     <div id="map"></div>
+    <div id="cards"></div>
     <p id="problem" role="alert" hidden></p>
     <noscript><p>La maqueta necesita JavaScript.</p></noscript>
     <script type="module" src="/src/main.ts"></script>

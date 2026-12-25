@@ -21,6 +21,8 @@ import { CIVIA, type Mesh } from "../core/trainMesh.js";
 import { trainCars, type Car } from "../core/trainShape.js";
 import type { DrawnTrain } from "../core/tracking.js";
 import { inOrder, stack, toTheRight } from "../core/overlap.js";
+import type { OnScreen } from "../core/pick.js";
+import { INK as INK_COLOR, lineColor } from "./lineColors.js";
 import { buildProgram, matrixInMetres } from "./webgl.js";
 
 type Rgb = [number, number, number];
@@ -28,15 +30,7 @@ const hex = (color: string): Rgb => [1, 3, 5].map((i) => parseInt(color.slice(i,
 
 /** Colour of each part (trainMesh.ts): body, paint (of each train), glass, roof, under, door, stripe. */
 const PARTS = ["#fffdf7", "#000000", "#cfc4b0", "#fffdf7", "#e6dccb", "#fffdf7", "#fffdf7"].map(hex);
-const INK = hex("#2e2016");
-/** The colours Renfe gives to the lines. */
-const LINES: Record<string, Rgb> = Object.fromEntries(
-  Object.entries({
-    C1: "#75b6e0", C2: "#00943d", C3: "#952585", C4: "#2c2a86", C5: "#fecb00", C7: "#e5202a", C8: "#868584", C10: "#bccf00",
-  }).map(([line, color]) => [line, hex(color)]),
-);
-
-const lineColor = (line: string): Rgb => LINES[line.replace(/[ab]$/, "")] ?? INK;
+const INK = hex(INK_COLOR);
 
 /** Widths on the screen, in pixels: the edge of colour around the car, and up to where the ink around it goes. */
 const EDGE_PX = 1.4;
@@ -178,10 +172,11 @@ export class TrainLayer {
           return { car, at: toTheRight([(x - this.origin.x) / this.metre, (this.origin.y - y) / this.metre], car.heading, aside) };
         }),
       }));
+    this.drawn = placed.filter(({ cars }) => cars.length > 0).map(({ train, cars }) => ({ id: train.id, at: cars.map(({ at }) => at) }));
     const levels = stack(placed.map(({ cars }) => cars.map(({ at }) => at)), Math.max(carLength, width));
     this.cars = placed.flatMap(({ train, cars }, i) => {
       const opacity = train.opacity * (train.estimated ? ESTIMATED_OPACITY : 1);
-      const paint = lineColor(train.line);
+      const paint = hex(lineColor(train.line));
       return cars.map(({ car, at }) => {
         const back = car.last && !car.first ? -1 : 1; // the last car has its nose behind
         return {
@@ -200,6 +195,19 @@ export class TrainLayer {
   }
   private far = 0;
   private px = 0;
+  private drawn: { id: string; at: [number, number][] }[] = [];
+
+  /** Where the trains of the last drawing are on the screen, to know which one is touched. */
+  onScreen(): OnScreen[] {
+    return this.drawn.map(({ id, at }) => ({
+      id,
+      cars: at.map(([east, north]) => {
+        const place = new maplibregl.MercatorCoordinate(this.origin.x + east * this.metre, this.origin.y - north * this.metre);
+        const { x, y } = this.map.project(place.toLngLat());
+        return [x, y];
+      }),
+    }));
+  }
 
   private uniform(gl: WebGL2RenderingContext, name: string): WebGLUniformLocation | null {
     return gl.getUniformLocation(this.program!, name);

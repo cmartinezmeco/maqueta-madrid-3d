@@ -2,6 +2,7 @@
  * The time and age of the data, always in sight (RF-25), the sources (RF-34),
  * and the notice, if there is one (RF-26), on a card like the ones of a museum.
  */
+import { element, setText as set } from "./elements.js";
 import { ageText, clockText, noticeText, type Notice } from "../core/status.js";
 
 /** Kept free around the model, in pixels: below it goes the card, unless there is room at its side. */
@@ -37,7 +38,7 @@ export class StatusLine {
     const head = element("div", "head");
     head.append(title, this.time);
     box.append(this.notice, head, source, more, credits);
-    document.body.append(box);
+    document.getElementById("cards")!.append(box);
   }
 
   show(feed: { ts: number; ageS: number } | null, notice: Notice | null, stations: Record<string, { name: string }>): void {
@@ -47,16 +48,4 @@ export class StatusLine {
     this.box.classList.toggle("with-notice", !!text);
     set(this.time, feed ? `${clockText(feed.ts)} · ${ageText(feed.ageS)}` : "");
   }
-}
-
-function element(tag: string, className: string, text = ""): HTMLElement {
-  const one = document.createElement(tag);
-  one.className = className;
-  one.textContent = text;
-  return one;
-}
-
-function set(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
-  element.hidden = text === "";
 }
