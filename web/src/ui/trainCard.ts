@@ -42,7 +42,7 @@ export class TrainCard {
 
   show(card: Card): void {
     clearTimeout(this.bye);
-    setText(this.farewell, "");
+    this.farewell.textContent = "";
     const color = lineColor(card.line);
     for (const one of [this.box, this.pin]) {
       one.style.setProperty("--line", color);
@@ -63,8 +63,8 @@ export class TrainCard {
     this.box.hidden = this.pin.hidden = true;
     document.documentElement.classList.remove("with-train");
     clearTimeout(this.bye);
-    setText(this.farewell, reason);
-    if (reason) this.bye = setTimeout(() => setText(this.farewell, ""), FAREWELL_MS);
+    this.farewell.textContent = reason;
+    if (reason) this.bye = setTimeout(() => (this.farewell.textContent = ""), FAREWELL_MS);
   }
 
   /** Follows the train; null while it cannot be seen. */

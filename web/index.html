@@ -57,7 +57,7 @@
         border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
         border-left: 7px solid var(--line);
       }
-      .train-card[hidden], .train-card [hidden], .pin[hidden], .farewell[hidden] { display: none; }
+      .train-card[hidden], .train-card [hidden], .pin[hidden] { display: none; }
       .train-card p { margin: 0; }
       .train-card .head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
       .train-card .line {
@@ -98,6 +98,8 @@
         box-sizing: border-box; margin: 0; padding: 10px 14px;
         background: #3b2a1c; color: #fbf4e6; font: 13px/1.4 system-ui, sans-serif; border-radius: 2px;
       }
+      /* Empty but still there, or screen readers would miss it when it comes. */
+      .farewell:empty { padding: 0; margin-bottom: -8px; }
       .simulation { position: fixed; z-index: 3; left: 0; top: 50%; transform-origin: 0 0; transform: rotate(-90deg); margin: 0; padding: 2px 6px; background: #fff3a0; color: #000; font: 12px/1.2 ui-monospace, monospace; }
       /* Over everything else: when it shows, the rest is no longer to be trusted. */
       #problem {
