@@ -78,23 +78,24 @@ Las funciones puras `madrid`, `delays`, `placement`, `motion` y `tracking`, sin 
   - **Para la tarea 8:** quien pida las instantáneas tiene que avisar a `applySnapshot` (`resume`) al volver de segundo plano y siempre que se haya mostrado un aviso de los casos 1 a 3 de RF-26. Por sí solo únicamente detecta los cortes de más de 3 min entre instantáneas.
   - **Tope de 120 km/h (aprobado el 24/12/2026, RF-11):** Renfe adelanta el tren a la estación siguiente, y sin tope el 18 % de los movimientos dentro de la M-30 iba a más de 216 km/h. Con el tope queda el 2 %. El 17 % aún pasa de 120 km/h, porque el camino no cabe en los 60 s de máximo.
 
-## 8. Trenes en la maqueta
+## 8. Trenes en la maqueta · hecha (25/12/2026)
 
 El Web Worker que decodifica y aplica la lógica de la tarea 7, la capa de los trenes sobre el mapa, la petición a `/api/snapshot` cada 20 s con la pestaña visible, y las funciones `clock` y `status` con la línea de antigüedad y los avisos de estado.
 
 - **RF:** RF-10–RF-17, RF-25–RF-30, RF-38.
 - **Decisiones de diseño:** los trenes; cómo se distinguen los reales de los estimados; la línea de antigüedad y los avisos de estado.
 - **Hecho cuando:** los tests de `clock` y `status` están en verde; los trenes se mueven en el Vivo Y28 con datos reales; los avisos de RF-26 se han visto uno a uno (sin red, con el feed viejo, de madrugada…); las decisiones están aprobadas y apuntadas.
-- **Avance (25/12/2026):** hecho todo menos la prueba en el Vivo Y28 y la publicación.
+- **Resultado (25/12/2026):** los trenes circulan por la maqueta con datos reales, visto por Carlos en el Vivo Y28 junto con los avisos. Los fps y la carga se miden en la tarea 10.
   - **Sin vista:** un Web Worker pide `/api/snapshot`, decodifica y sigue los trenes; `clock`, `status` y `live` son funciones puras con tests.
   - **Dibujo:** los trenes son un modelo 3D propio con WebGL sobre el mapa. deck.gl se probó y se quitó (ver el plan).
   - **Diseño:** once decisiones, todas en `docs/design.md`.
   - **Para ver los avisos en local:** `?simular=` con `sin-red`, `perdida`, `retraso`, `noche`, `sin-trenes`, `perdidos` o `estimados` (`web/src/dev/simulation.ts`). Ese código no llega a la web publicada.
-  - **Queda por decidir:** si falla la carga del horario, la maqueta sale sin trenes y nada lo explica. RF-26 no contempla ese caso.
 
 ## 9. Ficha, avisos de Renfe y atribución
 
 La función `card`, la ficha al tocar, el resumen al pasar el cursor, la elección entre varios trenes, el panel de avisos de Renfe y la atribución con la licencia.
+
+También, un aviso de estado para cuando no se pueda cargar el horario (aprobado el 25/12/2026). Hoy la maqueta sale sin trenes y nada lo explica, porque RF-26 no contempla ese caso: primero se añade a la spec, con su texto y su lugar en la lista.
 
 - **RF:** RF-20–RF-24, RF-31–RF-35.
 - **Decisiones de diseño:** la ficha, el panel de avisos y su señal, y la atribución en el móvil.
