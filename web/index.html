@@ -22,11 +22,53 @@
         border-radius: 8px; background: rgba(59, 42, 28, 0.92); color: #fbf4e6;
         font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap;
       }
-      /* Provisional look: the status line and the notices are still to be designed. */
-      .status { position: fixed; z-index: 1; top: 12px; left: 12px; right: 12px; pointer-events: none; font: 12px/1.4 system-ui, sans-serif; color: #3b2a1c; }
+      /* Time and age of the data, sources and notices (ui/statusLine.ts). */
+      .status { position: fixed; z-index: 1; left: 12px; color: #3b2a1c; font: 12px/1.35 system-ui, sans-serif; }
       .status p { margin: 0; }
-      .status [role="status"] { font-size: 15px; font-weight: 600; }
-      .simulation { position: fixed; z-index: 3; left: 12px; bottom: 64px; margin: 0; padding: 4px 8px; background: #fff3a0; color: #000; font: 12px/1.2 ui-monospace, monospace; }
+      .status .time { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+      .status .notice { font-size: 15px; font-weight: 650; } /* provisional */
+      .status a { color: inherit; }
+      .status .more {
+        padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* A: written on the table. */
+      .look-A { top: 12px; right: 170px; pointer-events: none; text-shadow: 0 0 3px #cbc4b8, 0 0 3px #cbc4b8, 0 0 6px #cbc4b8; }
+      .look-A .title, .look-A .more { display: none; }
+      .look-A .credits { position: fixed; left: 12px; right: 12px; bottom: 12px; font-size: 11px; }
+      .look-A a { pointer-events: auto; }
+      .look-A .time { white-space: nowrap; }
+      /* Over the model, like the names of the places. */
+      .away .look-A { color: #fbf4e6; text-shadow: 0 0 2px #3b2a1c, 0 0 2px #3b2a1c, 0 0 3px #3b2a1c, 0 0 3px #3b2a1c, 0 0 5px #3b2a1c; }
+      .away .look-A .time { font-size: 15px; }
+
+      /* B: a card on the table. */
+      .look-B {
+        bottom: 12px; right: 12px; max-width: 400px; box-sizing: border-box; padding: 11px 14px 10px;
+        display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 2px; align-items: baseline;
+        background: #fbf4e6; border-radius: 2px; box-shadow: 0 1px 0 #d9ccb6, 0 2px 0 #c9b99e, 3px 5px 10px rgba(59, 42, 28, 0.35);
+      }
+      .look-B .notice { grid-column: 1 / -1; }
+      .look-B .title { font-size: 15px; font-weight: 650; white-space: nowrap; }
+      .look-B .time { font-size: 13px; text-align: right; white-space: nowrap; }
+      .look-B .source { grid-area: auto / 1 / auto / -1; }
+      .look-B .more { display: none; grid-column: 2; justify-self: end; margin-top: -1.35em; }
+      .look-B .credits { grid-column: 1 / -1; margin-top: 5px; padding-top: 6px; border-top: 1px solid #d9ccb6; font-size: 11px; }
+      .away .look-B .more { display: block; }
+      .away .look-B:not(.open) .credits { display: none; }
+
+      /* C: a sepia plate, like the names of the stations. */
+      .look-C {
+        bottom: 12px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 14px 9px;
+        display: grid; grid-template-columns: auto auto; column-gap: 18px; align-items: baseline;
+        background: #3b2a1c; color: #fbf4e6; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+      .look-C .title { display: none; }
+      .look-C .notice, .look-C .time, .look-C .credits { grid-column: 1 / -1; }
+      .look-C .credits { display: none; margin-top: 5px; font-size: 11px; }
+      .look-C.open .credits { display: block; }
+      .simulation { position: fixed; z-index: 3; left: 0; top: 50%; transform-origin: 0 0; transform: rotate(-90deg); margin: 0; padding: 2px 6px; background: #fff3a0; color: #000; font: 12px/1.2 ui-monospace, monospace; }
       #problem {
         position: fixed; inset: auto 16px 24px 16px; padding: 12px 16px; border-radius: 8px;
         background: #3b2a1c; color: #fbf4e6; font: 15px/1.4 system-ui, sans-serif;

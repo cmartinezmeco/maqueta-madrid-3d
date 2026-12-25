@@ -13,9 +13,6 @@ import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
 
-/** In development, ?opcion=B compares the options of the design decision being taken. */
-const OPTION = import.meta.env.DEV ? new URLSearchParams(location.search).get("opcion") : null;
-
 export function startTrains(map: maplibregl.Map): void {
   const line = new StatusLine();
   let receiver: FleetReceiver | null = null;
@@ -55,7 +52,7 @@ export function startTrains(map: maplibregl.Map): void {
     return now === null || !state ? null : Math.min(now, state.stillAt ?? Infinity);
   };
   let trains: DrawnTrain[] = [];
-  new TrainLayer(map, OPTION, () => {
+  new TrainLayer(map, () => {
     const moment = momentNow();
     trains = moment === null || state!.look === "hidden" ? [] : drawFleet(fleet, moment);
     return { trains, grey: state?.look === "still" };

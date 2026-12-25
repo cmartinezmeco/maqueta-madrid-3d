@@ -70,8 +70,6 @@ export function modelStyle(origin: string, bounds: [number, number, number, numb
         minzoom: 11,
         bounds,
         maxzoom: 16,
-        attribution:
-          '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Alturas: obra derivada de PNOA 2024 CC-BY scne.es',
       },
     },
     light: { anchor: "map", color: "#fff3e0", intensity: nearing(0.35, 0.62), position: [1.3, 215, 28] },

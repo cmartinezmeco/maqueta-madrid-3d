@@ -12,9 +12,8 @@
  *
  * From far away each one keeps to the right of its track, so that the ones that
  * pass each other are both seen; that side is a convention, not data.
- *
- * Design decision 8 in progress (?opcion=), the estimated trains: in A they are
- * see-through, in B their edge is broken, and in C they are hollow.
+ * The estimated ones are see-through, and when the data is late all of them
+ * turn grey.
  */
 import maplibregl from "maplibre-gl";
 import { metresPerPixel } from "../core/pace.js";
@@ -42,9 +41,6 @@ const lineColor = (line: string): Rgb => LINES[line.replace(/[ab]$/, "")] ?? INK
 const EDGE_PX = 1.4;
 const INK_PX = 2.1;
 
-/** How the shader draws the estimated trains. */
-const OPTIONS: Record<string, number> = { A: 1, B: 2, C: 3 };
-
 /** Always a little larger than life, and from far away at least this size on the screen. */
 const LARGER = 1.35;
 const MIN_LENGTH_PX = 30;
@@ -63,12 +59,10 @@ const VERTEX = `#version 300 es
 const int FACES = ${PASS.faces}; const int LINES = ${PASS.lines}; const int EDGE = ${PASS.edge}; const int OUTLINE = ${PASS.outline};
 layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in float part;
 layout(location=3) in vec4 place; layout(location=4) in vec3 scale; layout(location=5) in vec4 paint; layout(location=6) in vec2 status;
-uniform mat4 matrix; uniform vec3 parts[7]; uniform float far; uniform bool end; uniform vec3 up; uniform int guess; uniform int pass; uniform float outline; uniform highp vec3 ink;
-out vec4 color; out vec4 painted; out float ahead; flat out int paintable; flat out int broken;
+uniform mat4 matrix; uniform vec3 parts[7]; uniform float far; uniform bool end; uniform vec3 up; uniform int pass; uniform float outline; uniform vec3 ink;
+out vec4 color; out vec4 painted; out float ahead; flat out int paintable;
 vec4 finish(vec3 base, float state, float opacity) {
-  // An estimated train: all of it see-through, or only its inside.
-  if (state == 1.0 && guess == 1) opacity *= 0.5;
-  if (state == 1.0 && guess == 3 && pass < EDGE) opacity *= 0.15;
+  if (state == 1.0) opacity *= 0.5; // estimated
   if (state == 2.0) base = mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), vec3(0.55, 0.53, 0.5), 0.6);
   return vec4(min(base, 1.0) * opacity, opacity);
 }
@@ -95,19 +89,17 @@ void main() {
   color = finish(base * light, state, paint.a);
   painted = finish(paint.rgb * light, state, paint.a);
   ahead = position.x;
-  broken = pass == EDGE && state == 1.0 && guess == 2 ? 1 : 0;
   // The colour of the line may cover it, unless it is a window.
   paintable = pass == FACES && which != 2 ? 1 : 0;
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform bool end; uniform float far; uniform vec3 ink;
-in vec4 color; in vec4 painted; in float ahead; flat in int paintable; flat in int broken;
+uniform bool end; uniform float far;
+in vec4 color; in vec4 painted; in float ahead; flat in int paintable;
 out vec4 result;
 void main() {
   // From far away the noses are too small to be seen: the colour takes half of the end cars.
   result = end && paintable == 1 && ahead > mix(100.0, 0.0, far) ? painted : color;
-  if (broken == 1 && abs(ahead) > 5.0) result = vec4(ink * color.a, color.a);
 }`;
 
 interface Drawable {
@@ -123,7 +115,6 @@ export interface Scene {
 }
 
 export class TrainLayer {
-  private readonly option: number;
   private program: WebGLProgram | null = null;
   private readonly drawables = new Map<Mesh, { faces: Drawable; edges: Drawable }>();
   private readonly origin: maplibregl.MercatorCoordinate;
@@ -131,8 +122,7 @@ export class TrainLayer {
   private cars: { tunnel: boolean; end: boolean; seeThrough: boolean; data: number[] }[] = [];
 
   /** `scene` is asked on every drawing of the map, so the trains always go with the camera. */
-  constructor(private readonly map: maplibregl.Map, option: string | null, private readonly scene: () => Scene) {
-    this.option = OPTIONS[option ?? ""] ?? OPTIONS.A;
+  constructor(private readonly map: maplibregl.Map, private readonly scene: () => Scene) {
     this.origin = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter());
     this.metre = this.origin.meterInMercatorCoordinateUnits();
     map.addLayer(this.layer("trains", (gl, matrix) => {
@@ -233,7 +223,6 @@ export class TrainLayer {
     gl.uniform3fv(uniform("parts"), PARTS.flat());
     gl.uniform3fv(uniform("ink"), INK);
     gl.uniform1f(uniform("far"), this.far);
-    gl.uniform1i(uniform("guess"), this.option);
     const [bearing, pitch] = [this.map.getBearing(), this.map.getPitch()].map((degrees) => (degrees * Math.PI) / 180);
     gl.uniform3f(uniform("up"), -Math.sin(bearing) * Math.sin(pitch), -Math.cos(bearing) * Math.sin(pitch), Math.cos(pitch));
     gl.enable(gl.DEPTH_TEST);

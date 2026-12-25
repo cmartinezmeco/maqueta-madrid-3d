@@ -10,11 +10,10 @@ import { formatReport, summarizeLoad } from "./core/loadReport.js";
 import { modelStyle } from "./map/style.js";
 import { startTrains } from "./trains.js";
 import { addBackButton, cameraOf } from "./ui/backButton.js";
+import { MARGIN } from "./ui/statusLine.js";
 
 /** Overview: the whole model, tilted and slightly turned (approved mock-ups). */
 const OVERVIEW = { pitch: 38, bearing: -10 };
-/** Kept free around the model: the status line above and the attribution below. */
-const MARGIN = { side: 12, top: 84, bottom: 72 };
 
 function overviewFor(map: maplibregl.Map, ring: LngLat[]): Camera {
   const { clientWidth: width, clientHeight: height } = map.getContainer();
@@ -82,7 +81,7 @@ async function start(): Promise<void> {
     style: modelStyle(MEASURE ? `medir://${location.host}` : location.origin, [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]]),
     maxZoom: LIMITS.maxZoom,
     maxPitch: LIMITS.maxPitch,
-    attributionControl: { compact: true },
+    attributionControl: false, // the sources go with the time of the data (ui/statusLine.ts)
     canvasContextAttributes: { antialias: true },
     pixelRatio: PIXEL_RATIO,
   });

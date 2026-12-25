@@ -30,6 +30,7 @@ export function addBackButton(map: maplibregl.Map, overview: () => Camera): void
   const update = () => {
     const away = isAwayFromOverview(cameraOf(map), overview());
     button.classList.toggle("shown", away);
+    document.documentElement.classList.toggle("away", away);
     button.tabIndex = away ? 0 : -1;
     button.setAttribute("aria-hidden", String(!away));
   };
