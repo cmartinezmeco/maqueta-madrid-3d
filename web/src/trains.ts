@@ -5,7 +5,7 @@
 import type maplibregl from "maplibre-gl";
 import { FleetReceiver } from "./core/fleetMessage.js";
 import { framesPerSecond } from "./core/pace.js";
-import { drawFleet, EMPTY_FLEET, type Fleet } from "./core/tracking.js";
+import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
 import { TrainLayer } from "./map/trainLayer.js";
 import { StatusLine } from "./ui/statusLine.js";
 import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
@@ -13,8 +13,10 @@ import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
 
+/** In development, ?opcion=B compares the options of the design decision being taken. */
+const OPTION = import.meta.env.DEV ? new URLSearchParams(location.search).get("opcion") : null;
+
 export function startTrains(map: maplibregl.Map): void {
-  const layer = new TrainLayer(map);
   const line = new StatusLine();
   let receiver: FleetReceiver | null = null;
   let stations: Record<string, { name: string }> = {};
@@ -47,24 +49,31 @@ export function startTrains(map: maplibregl.Map): void {
   };
   setInterval(tell, 1000);
 
+  /** The moment to draw, or null if there is nothing yet. */
+  const momentNow = () => {
+    const now = serverNow();
+    return now === null || !state ? null : Math.min(now, state.stillAt ?? Infinity);
+  };
+  let trains: DrawnTrain[] = [];
+  new TrainLayer(map, OPTION, () => {
+    const moment = momentNow();
+    trains = moment === null || state!.look === "hidden" ? [] : drawFleet(fleet, moment);
+    return { trains, grey: state?.look === "still" };
+  });
+
+  // The camera draws the map by itself; here, only what the trains need.
   let changed = false;
   let drawnAt = -Infinity;
-  let drawnMoment = 0;
-  let drawnZoom = 0;
+  let drawnMoment: number | null = null;
   const frame = (time: number) => {
     requestAnimationFrame(frame);
-    const now = serverNow();
-    if (now === null || !state) return;
-    const zoom = map.getZoom();
-    // The sizes depend on the zoom: while it changes they follow every frame.
-    if (!changed && zoom === drawnZoom && time - drawnAt < 1000 / framesPerSecond(zoom, map.getCenter().lat) - 2) return;
-    const moment = Math.min(now, state.stillAt ?? Infinity);
+    const moment = momentNow();
     // Trains that stand still do not need drawing again.
-    if (!changed && zoom === drawnZoom && moment === drawnMoment) return;
-    const trains = state.look === "hidden" ? [] : drawFleet(fleet, moment);
-    layer.draw(trains, state.look === "still");
+    if (!changed && (moment === drawnMoment || time - drawnAt < 1000 / framesPerSecond(map.getZoom(), map.getCenter().lat) - 2)) return;
+    [changed, drawnAt, drawnMoment] = [false, time, moment];
+    map.triggerRepaint();
     document.documentElement.dataset.trains = String(trains.length); // for the checks
-    [changed, drawnAt, drawnMoment, drawnZoom] = [false, time, moment, zoom];
+    if (import.meta.env.DEV) (window as unknown as { trains: unknown }).trains = trains; // for debugging in local only
   };
   requestAnimationFrame(frame);
 

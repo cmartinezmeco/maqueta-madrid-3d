@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FleetReceiver, FleetSender } from "../../src/core/fleetMessage.js";
 import { PathBuilder } from "../../src/core/placement.js";
-import { applySnapshot, drawFleet, EMPTY_FLEET, TripBook } from "../../src/core/tracking.js";
+import { applySnapshot, drawFleet, EMPTY_FLEET, TripBook, type Fleet } from "../../src/core/tracking.js";
 import { REAL_WINDOW } from "../support/renfe.js";
 import { REAL_OUTLINE, REAL_TRACKS } from "../support/tracks.js";
 
@@ -19,7 +19,9 @@ describe("the trains sent to the page", () => {
         expect(seen.has(id)).toBe(false);
         seen.add(id);
       }
-      expect(drawFleet(receiver.unpack(message), snapshot.ts + 30)).toEqual(drawFleet(fleet, snapshot.ts + 30));
+      // The whole path is too much to compare: the same place on the track is enough.
+      const drawn = (from: Fleet) => drawFleet(from, snapshot.ts + 30).map(({ path, ...train }) => ({ ...train, legs: path.legs.length }));
+      expect(drawn(receiver.unpack(message))).toEqual(drawn(fleet));
     }
     expect(seen.size).toBeGreaterThan(50);
     // Without paths, a message is a few KB: nothing for the page to stop at.

@@ -351,6 +351,9 @@ export function showAgain(before: Fleet, stillAt: number | null, after: Fleet, n
 
 export interface DrawnTrain extends TrackPoint {
   id: string;
+  /** Where it is along the path of its trip. */
+  path: TripPath;
+  m: number;
   line: string;
   estimated: boolean;
   /** 0 to 1: every train that appears, leaves or changes place does it with a fade of about 1 s (RF-17). */
@@ -389,7 +392,7 @@ export function drawTrain(fleet: Fleet, train: Train, t: number): DrawnTrain | n
     shareInside(train, t, t + FADE_S),
   );
   const point = opacity > 0 ? trackPoint(path, m) : null;
-  return point && { id: train.id, line: path.trip.line, estimated: train.estimatedSince !== null, opacity, ...point };
+  return point && { id: train.id, path, m, line: path.trip.line, estimated: train.estimatedSince !== null, opacity, ...point };
 }
 
 export function drawFleet(fleet: Fleet, t: number): DrawnTrain[] {
