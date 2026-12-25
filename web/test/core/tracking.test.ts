@@ -158,6 +158,14 @@ describe("trains that have not left yet (RF-19)", () => {
     expect(draw(go(left, 620, [waiting, other]), 622)).not.toBeNull();
   });
 
+  it("do not go back to it once they are past their second station: they end where they were going", () => {
+    let fleet = go(EMPTY_FLEET, 600, [train(500), other]);
+    fleet = go(fleet, 700, [train(11_900), other]);
+    for (let s = 720; s <= 1400; s += 20) fleet = go(fleet, s, [waiting, other]); // expected there at 1320
+    expect(fleet.trains.has("10T")).toBe(false);
+    expect(lostCount(fleet, T + 1400)).toBe(0);
+  });
+
   it("do not count as trains: with only those, the model is empty", () => {
     expect(go(EMPTY_FLEET, 0, [waiting]).gap).toEqual({ since: T, endsAt: T + 180 });
     expect(go(EMPTY_FLEET, 0, [waiting], { inService: false }).gap).toEqual({ since: T, endsAt: T });

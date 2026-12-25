@@ -231,10 +231,13 @@ export function applySnapshot(previous: Fleet, snapshot: Snapshot, context: Cont
   const { ts, trips } = snapshot;
   const { now, book, inService } = context;
   if (previous.ts !== null && ts <= previous.ts) return previous;
-  // The ones that had left stay, even if Renfe puts them back at the station for a while.
+  // The ones that had just left stay, even if Renfe puts them back at the station for a while.
+  // Past the second one it is Renfe that starts the trip again, often once it has ended: they count as absent.
   const vehicles = snapshot.vehicles.filter((vehicle) => {
-    const info = previous.trains.has(vehicle.tripId) ? null : book.get(vehicle.tripId);
-    return !info || !hasNotLeft(info, vehicle);
+    const info = book.get(vehicle.tripId);
+    if (!info || !hasNotLeft(info, vehicle)) return true;
+    const train = previous.trains.get(vehicle.tripId);
+    return train !== undefined && train.realM < info.path.stopM[1];
   });
 
   const pause = previous.ts === null ? 0 : ts - previous.ts;
