@@ -74,7 +74,7 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 
 ## Hora de los datos y fuentes
 
-- **Cartela de museo** (opción B, elegida el 25/12/2026): una tarjeta crema (`#fbf4e6`) apoyada en la mesa, abajo a la izquierda, con el título «Cercanías de Madrid», la hora y la antigüedad de los datos, «Origen de los datos: Renfe Operadora» y las fuentes del mapa. Sustituye a la caja blanca de atribución. Al acercarse se encoge, y las fuentes del mapa pasan a un botón «Fuentes». Descartados: texto escrito en la mesa, que cuesta leer sobre los edificios, y placa sepia.
+- **Cartela de museo** (opción B, elegida el 25/12/2026): una tarjeta crema (`#fbf4e6`) apoyada en la mesa, abajo a la izquierda, con el título «Cercanías de Madrid», la hora y la antigüedad de los datos, «Origen de los datos: Renfe Operadora» y las fuentes del mapa. Sustituye a la caja blanca de atribución. Al acercarse se encoge, y las fuentes del mapa pasan a un botón «Fuentes» (ver «Fuentes y privacidad»). Descartados: texto escrito en la mesa, que cuesta leer sobre los edificios, y placa sepia.
 - **Avisos de estado, en una franja sepia sobre la cartela** (opción B, elegida el 25/12/2026): fondo `#3b2a1c` y texto crema, con el título de la spec (RF-26) y una segunda línea que explica qué pasa. Mientras hay un aviso, las fuentes del mapa pasan al botón «Fuentes», para no tapar la maqueta. Descartados: dentro de la cartela, demasiado discreto, y placa aparte arriba.
 
 ## Ficha del tren
@@ -90,10 +90,10 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Señal, una pastilla sepia arriba a la izquierda** (opción B, elegida el 25/12/2026): «4 avisos», a juego con «Vista general», que sale a la derecha. Cuenta los de las líneas y los de las estaciones de la maqueta. Sin avisos no aparece; si Renfe deja de darlos, dice solo «Avisos» y el panel lo explica. Descartados: una línea dentro de la cartela, que la hace más alta, y una lengüeta sobre la cartela, que roza la maqueta.
 - **Panel:** una hoja crema bajo la pastilla, con la hora y la antigüedad de los avisos; primero los de las líneas, con su número en su color, y después los de las estaciones, con su nombre. El texto es el de Renfe, sin retocar. Ocupa como mucho media pantalla y se desplaza por dentro. Abrirlo cierra la ficha del tren, y al revés.
 
-## Pendiente de decidir
+## Fuentes y privacidad
 
-Se decidirá en la v1, paso a paso:
-- La atribución en el móvil.
+- **Los créditos del mapa, a la vista en la vista general y plegados al moverse** (opción A, elegida el 25/12/2026): en la cartela, con un botón «Más»; al acercarse, con un aviso de estado o con la ficha de un tren abierta, pasan al botón «Fuentes». «Origen de los datos: Renfe Operadora» no se pliega nunca. Descartados: plegarlos también solos a los 8 segundos, porque la cartela cambiaba sin tocar nada, y dejarlos siempre a la vista, que tapa más de cerca.
+- **Hoja «Fuentes y privacidad»:** los dos botones abren la misma hoja crema que los avisos, encima de la cartela, con cada fuente, su licencia y qué pasa con la privacidad. Solo hay una cosa abierta a la vez: la ficha, los avisos o las fuentes.
 
 ## Para el futuro
 

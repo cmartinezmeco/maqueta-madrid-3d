@@ -101,6 +101,12 @@ También, un aviso de estado para cuando no se pueda cargar el horario (aprobado
 - **RF:** RF-20–RF-24, RF-31–RF-35.
 - **Decisiones de diseño:** la ficha, el panel de avisos y su señal, y la atribución en el móvil.
 - **Hecho cuando:** los tests de `card` y de los avisos están en verde; la ficha se mantiene al día y se cierra con su aviso; la duda sobre los trenes que no salen en el feed de viajes está resuelta con la captura (en una muestra de uno de cada diez ficheros, casi todos los trenes con posición salían también en el de viajes) y el texto de la ficha cerrado; `docs/credits.md` está al día; las decisiones están aprobadas y apuntadas.
+- **Resultado (25/12/2026):**
+  - **La duda, resuelta con la captura:** los 953 viajes con posición salen también en el feed de viajes; solo los cancelados no tienen posición. El feed ya no trae el retraso, y se calcula con la hora prevista en la próxima parada (RF-20).
+  - **Trenes fantasma:** algunos viajes anunciados no salen nunca. Ya no se dibujan hasta que Renfe dice que han salido (RF-19).
+  - **Diseño:** cinco decisiones, todas en `docs/design.md`: la ficha, el resumen al pasar el cursor, los trenes que están juntos, los avisos y las fuentes.
+  - **Para verlo en local:** `?simular=` admite también `dia`, `sin-horario`, `sin-avisos` y `avisos-perdidos`.
+  - **Pendiente:** el enlace a los pasos del repositorio (RF-35), cuando sea público.
 
 ## 10. Medidas y cierre
 
