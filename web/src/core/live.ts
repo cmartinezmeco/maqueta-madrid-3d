@@ -12,13 +12,13 @@ import { serverSeconds, updateClock, type Clock } from "./clock.js";
 import { FADE_S } from "./motion.js";
 import type { Reading } from "./reading.js";
 import type { ServiceStatus } from "./schedule.js";
-import { LATE_S, lookForAge, noticeFor, trainsLook, type Notice, type TrainsLook } from "./status.js";
-import { applySnapshot, EMPTY_FLEET, lostCount, showAgain, type Context, type Fleet, type TripBook } from "./tracking.js";
+import { LATE_S, lookForAge, noticeFor, trainsLook, type Needed, type Notice, type TrainsLook } from "./status.js";
+import { allOutside, applySnapshot, EMPTY_FLEET, lostCount, showAgain, type Context, type Fleet, type TripBook } from "./tracking.js";
 
 /** Requests in a row that do not reach the server before saying there is no connection. */
 export const OFFLINE_AFTER = 2;
-/** Answers in a row without the schedule before saying that it does not load. */
-export const NO_SCHEDULE_AFTER = 2;
+/** Answers in a row without the tracks or the schedule before saying that they do not load. */
+export const NOT_LOADED_AFTER = 2;
 
 export interface Live {
   clock: Clock | null;
@@ -28,8 +28,11 @@ export interface Live {
   /** Requests in a row that got no answer, and that got no usable one. */
   unreachable: number;
   failed: number;
-  /** Answers in a row that could not be used because the schedule had not loaded. */
-  unscheduled: number;
+  /** Answers in a row that could not be used because something they need had not loaded, and what it was. */
+  unplaced: number;
+  missing: Needed | null;
+  /** Since when all the trains that run are out of the model. */
+  outsideSince: number | null;
   /** Server time from which the trains no longer move; null while they do. */
   stillAt: number | null;
   /** From the moment the page goes to the background until the next answer. */
@@ -37,7 +40,7 @@ export interface Live {
 }
 
 export const NEW_VISIT: Live = {
-  clock: null, fleet: EMPTY_FLEET, feedTs: null, unreachable: 0, failed: 0, unscheduled: 0, stillAt: null, away: false,
+  clock: null, fleet: EMPTY_FLEET, feedTs: null, unreachable: 0, failed: 0, unplaced: 0, missing: null, outsideSince: null, stillAt: null, away: false,
 };
 
 export interface Timetables {
@@ -56,14 +59,16 @@ export function statusOf(live: Live, tables: Timetables | null, deviceMs: number
   // Just back from the background everything is old until the first answer. That
   // deserves no notice yet, but the trains cannot pass for current ones.
   if (live.away) return { notice: null, look: lookForAge(age) };
+  const outside = live.outsideSince === null ? null : allOutside(live.fleet, now);
   const notice = noticeFor({
     now,
     offline: live.unreachable >= OFFLINE_AFTER,
     feedTs: live.feedTs,
     feedMissing: live.failed >= OFFLINE_AFTER || (live.clock !== null && live.feedTs === null),
     service: tables?.serviceAt(now) ?? null,
-    scheduleMissing: !tables && live.unscheduled >= NO_SCHEDULE_AFTER,
+    missing: !tables && live.unplaced >= NOT_LOADED_AFTER ? live.missing : null,
     gap: live.fleet.gap,
+    outside: outside === null ? null : { since: live.outsideSince!, count: outside },
     lostTrains: lostCount(live.fleet, now),
   });
   return { notice, look: trainsLook(notice, age) };
@@ -82,7 +87,7 @@ export const needsPast = (live: Live): boolean =>
 /**
  * `past` are the readings before this one, oldest first: the trains go through
  * them as if the page had been open. `appliedAtMs` is now, if the answer had to
- * wait for something else since it came.
+ * wait for something else since it came. `missing` is what there is not, if there are no timetables.
  */
 export function onReading(
   live: Live,
@@ -90,12 +95,13 @@ export function onReading(
   times: { sentAtMs: number; receivedAtMs: number; appliedAtMs?: number },
   tables: Timetables | null,
   past: Reading[] = [],
+  missing: Needed = "schedule",
 ): Live {
   const deviceMs = times.appliedAtMs ?? times.receivedAtMs;
   const clock = updateClock(live.clock, reading.serverTimeMs, times.sentAtMs, times.receivedAtMs);
   const now = serverSeconds(clock, deviceMs);
   const feedTs = Math.max(live.feedTs ?? 0, reading.positions?.ts ?? 0) || null;
-  const next: Live = { ...live, clock, feedTs, unreachable: 0, failed: 0, unscheduled: tables ? 0 : live.unscheduled + 1, away: false };
+  const next: Live = { ...live, clock, feedTs, unreachable: 0, failed: 0, unplaced: tables ? 0 : live.unplaced + 1, missing: tables ? null : missing, away: false };
   // Without the schedule no train can be placed: the reading is not used up.
   if (!tables || !reading.positions) return settle(next, tables, deviceMs);
 
@@ -107,6 +113,8 @@ export function onReading(
   if (wasStill && !fresh && !live.away && !wasHidden) return next;
 
   let resume: Context["resume"] = !wasStill ? undefined : live.away ? "background" : "cut";
+  // Nobody knows what went by during a cut.
+  let outsideSince = resume ? null : live.outsideSince;
   const apply = (fleet: Fleet, one: Reading): Fleet => {
     if (!one.positions) return fleet;
     const at = one.serverTimeMs / 1000;
@@ -116,6 +124,7 @@ export function onReading(
     const snapshot = { ...one.positions, trips, tripsTs };
     const next = applySnapshot(fleet, snapshot, { now: at, book: tables.book, inService, resume });
     if (next !== fleet) resume = undefined; // only the first one goes over the cut
+    if (!next.gap) outsideSince = allOutside(next, at) === null ? null : (outsideSince ?? at);
     return next;
   };
   // With late data the trains stand still at once: they go straight to their last position.
@@ -124,7 +133,9 @@ export function onReading(
   const fleet = apply(before, { ...reading, serverTimeMs: now * 1000 });
   const starts = live.fleet.ts === null;
   return settle(
-    wasStill || starts ? { ...next, fleet: showAgain(live.fleet, wasHidden || starts ? null : live.stillAt, fleet, now), stillAt: null } : { ...next, fleet },
+    wasStill || starts
+      ? { ...next, outsideSince, fleet: showAgain(live.fleet, wasHidden || starts ? null : live.stillAt, fleet, now), stillAt: null }
+      : { ...next, outsideSince, fleet },
     tables,
     deviceMs,
   );

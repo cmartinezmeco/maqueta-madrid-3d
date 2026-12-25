@@ -76,6 +76,8 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 
 - **Cartela de museo** (opción B, elegida el 25/12/2026): una tarjeta crema (`#fbf4e6`) apoyada en la mesa, abajo a la izquierda, con el título «Cercanías de Madrid», la hora y la antigüedad de los datos, «Origen de los datos: Renfe Operadora» y las fuentes del mapa. Sustituye a la caja blanca de atribución. Al acercarse se encoge, y las fuentes del mapa pasan a un botón «Fuentes» (ver «Fuentes y privacidad»). Descartados: texto escrito en la mesa, que cuesta leer sobre los edificios, y placa sepia.
 - **Avisos de estado, en una franja sepia sobre la cartela** (opción B, elegida el 25/12/2026): fondo `#3b2a1c` y texto crema, con el título de la spec (RF-26) y una segunda línea que explica qué pasa. Mientras hay un aviso, las fuentes del mapa pasan al botón «Fuentes», para no tapar la maqueta. Descartados: dentro de la cartela, demasiado discreto, y placa aparte arriba.
+- **Dos avisos más** (25/12/2026), en la misma franja: «No se han podido cargar las vías» y «Ahora no hay trenes dentro de la maqueta», con cuántos hay en marcha fuera de la M-30.
+- **El número de la C8, en tinta** (opción A, elegida el 25/12/2026): sobre su gris, la letra oscura contrasta más (4,3:1) que la crema (3,6:1). Descartado: oscurecer el gris, porque dejaría de ser el color de Renfe.
 
 ## Ficha del tren
 

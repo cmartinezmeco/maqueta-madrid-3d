@@ -426,6 +426,13 @@ export function drawFleet(fleet: Fleet, t: number): DrawnTrain[] {
   return [...fleet.trains.values()].map((train) => drawTrain(fleet, train, t)).filter((drawn) => drawn !== null);
 }
 
+/** How many trains run if none of them is in the model; null if some is, or if none runs. */
+export function allOutside(fleet: Fleet, now: number): number | null {
+  const trains = [...fleet.trains.values()].filter((train) => !train.end || train.end.at > now);
+  if (trains.some((train) => isInModel(train.info.path, drawnAt(train, now)))) return null;
+  return trains.filter((train) => train.estimatedSince === null).length || null;
+}
+
 /** Trains we stopped following inside the model in the last 5 min (RF-26, the last notice). */
 export function lostCount(fleet: Fleet, now: number): number {
   const recent = [...fleet.trains.values()].filter((train) => wentMissing(fleet, train, now)).map((train) => train.end!.at);

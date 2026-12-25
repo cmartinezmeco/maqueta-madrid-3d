@@ -11,5 +11,5 @@ export const lineColor = (line: string): string => COLORS[line.replace(/[ab]$/, 
 const light = (color: string): number =>
   [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
 
-/** Ink or paper, whichever reads better over the colour of the line. */
-export const textOn = (color: string): string => (light(color) > 0.3 ? INK : PAPER);
+/** Ink over the light colours, up to the grey of the C8, and paper over the rest (design.md). */
+export const textOn = (color: string): string => (light(color) > 0.23 ? INK : PAPER);

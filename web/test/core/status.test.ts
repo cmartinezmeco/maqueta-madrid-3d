@@ -7,7 +7,7 @@ const CLOSED = { inService: false, next: { at: NOW + 3600, stopId: "18000" } } a
 
 /** Everything is fine, with what is said changed. */
 const facts = (changes: Partial<Facts> = {}): Facts => ({
-  now: NOW, offline: false, feedTs: NOW - 25, feedMissing: false, service: IN_SERVICE, scheduleMissing: false, gap: null, lostTrains: 0, ...changes,
+  now: NOW, offline: false, feedTs: NOW - 25, feedMissing: false, service: IN_SERVICE, missing: null, gap: null, outside: null, lostTrains: 0, ...changes,
 });
 const kind = (changes: Partial<Facts>) => noticeFor(facts(changes))?.kind ?? null;
 const emptyFor = (seconds: number) => ({ since: NOW - seconds, endsAt: NOW - seconds + 180 });
@@ -27,13 +27,32 @@ describe("noticeFor", () => {
   });
 
   it("says that the schedule is missing, after the notices about the data and before the ones that need it", () => {
-    const missing = { service: null, scheduleMissing: true };
+    const missing = { service: null, missing: "schedule" } as const;
     expect(kind(missing)).toBe("no_schedule");
     expect(kind({ ...missing, feedTs: NOW - 200 })).toBe("feed_late");
     expect(kind({ ...missing, offline: true })).toBe("offline");
     expect(kind({ ...missing, gap: emptyFor(900), lostTrains: 2 })).toBe("no_schedule");
     expect(noticeText({ kind: "no_schedule" }, {})).toEqual({
       title: "No se ha podido cargar el horario", detail: "Sin él no se pueden colocar los trenes. Se está volviendo a intentar",
+    });
+  });
+
+  it("says that the tracks are missing in the same place of the list", () => {
+    const missing = { service: null, missing: "tracks" } as const;
+    expect(kind(missing)).toBe("no_tracks");
+    expect(kind({ ...missing, feedTs: NOW - 200 })).toBe("feed_late");
+    expect(noticeText({ kind: "no_tracks" }, {})).toEqual({
+      title: "No se han podido cargar las vías", detail: "Sin ellas no se pueden colocar los trenes. Se está volviendo a intentar",
+    });
+  });
+
+  it("says that all the trains are outside after 3 min, before the ones we stopped following", () => {
+    const outside = (seconds: number) => ({ since: NOW - seconds, count: 4 });
+    expect(kind({ outside: outside(179) })).toBeNull();
+    expect(noticeFor(facts({ outside: outside(180), lostTrains: 2 }))).toEqual({ kind: "all_outside", count: 4 });
+    expect(kind({ outside: outside(900), gap: emptyFor(180) })).toBe("no_trains");
+    expect(noticeText({ kind: "all_outside", count: 4 }, {})).toEqual({
+      title: "Ahora no hay trenes dentro de la maqueta", detail: "Hay 4 en marcha fuera de la M-30",
     });
   });
 

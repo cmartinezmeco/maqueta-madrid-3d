@@ -123,6 +123,28 @@ describe("the notices of RF-26, one by one", () => {
     expect(back.trains.length).toBeGreaterThan(9);
   });
 
+  it("sin-vias: tells that the tracks are missing, not that Renfe is, and brings the trains", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { tracks } = simulation("sin-vias"); // it fails by itself until second 60
+    const visit = await open("sin-vias", { tracks: async () => (Date.now() < Date.UTC(2026, 11, 24, 17, 1) ? tracks() : REAL_TRACKS) });
+    expect((await visit.at(2)).notice).toBeNull();
+    expect(await visit.at(8)).toMatchObject({ notice: { kind: "no_tracks" }, trains: [] });
+    const back = await visit.at(90);
+    expect(back.notice).toBeNull();
+    expect(back.trains.length).toBeGreaterThan(9);
+  });
+
+  it("fuera: tells how many trains run out of the model, until one comes in", async () => {
+    const visit = await open("fuera");
+    const { notice, trains } = await visit.at(5);
+    expect(trains).toEqual([]);
+    expect(notice).toMatchObject({ kind: "all_outside" });
+    expect((notice as { count: number }).count).toBeGreaterThan(3);
+    const back = await visit.at(110);
+    expect(back.notice).toBeNull();
+    expect(back.trains.length).toBeGreaterThan(9);
+  });
+
   it("dia, sin-avisos and avisos-perdidos: what the panel of Renfe's alerts has to show (RF-31 to RF-33)", async () => {
     const shown = async (name: string) => {
       const visit = await open(name);
@@ -138,7 +160,7 @@ describe("the notices of RF-26, one by one", () => {
   });
 
   it("has a test for every scenario", () => {
-    expect(Object.keys(SCENARIOS)).toEqual(["dia", "sin-red", "retraso", "perdida", "noche", "sin-trenes", "perdidos", "estimados", "sin-avisos", "avisos-perdidos", "sin-horario"]);
+    expect(Object.keys(SCENARIOS)).toEqual(["dia", "sin-red", "retraso", "perdida", "noche", "sin-trenes", "perdidos", "estimados", "sin-avisos", "avisos-perdidos", "sin-vias", "fuera", "sin-horario"]);
   });
 });
 

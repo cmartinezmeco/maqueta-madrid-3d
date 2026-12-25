@@ -67,7 +67,7 @@ export class Engine {
     void this.loadNames();
     try {
       const answer = this.source.snapshot().then((reading) => ({ reading, receivedAtMs: Date.now() }));
-      const [{ reading, receivedAtMs }, past] = await Promise.all([answer, this.loadPast(), this.loadTracks()]);
+      const [{ reading, receivedAtMs }, past] = await Promise.all([answer, this.loadPast(), this.tryTracks()]);
       // While the page is hidden nothing is applied: coming back asks again.
       if (this.visible) await this.apply(reading, past, { sentAtMs, receivedAtMs });
     } catch (error) {
@@ -76,8 +76,8 @@ export class Engine {
     }
     this.polling = false;
     if (!this.visible) return;
-    const { failed, unscheduled } = this.live;
-    const wait = failed === 1 || (failed === 0 && unscheduled === 1) ? RETRY_MS : POLL_MS - (Date.now() - sentAtMs);
+    const { failed, unplaced } = this.live;
+    const wait = failed === 1 || (failed === 0 && unplaced === 1) ? RETRY_MS : POLL_MS - (Date.now() - sentAtMs);
     this.nextPoll = setTimeout(() => void this.poll(), Math.max(0, wait));
   }
 
@@ -89,12 +89,12 @@ export class Engine {
       this.post({ type: "alerts", feed: alerts });
     }
     try {
-      await this.loadSchedule(now);
+      if (this.paths) await this.loadSchedule(now);
     } catch (error) {
       // The days already loaded still serve; if there are none, it is tried again with the next snapshot.
       console.warn("schedule:", error);
     }
-    if (this.visible) this.change(onReading(this.live, reading, { ...times, appliedAtMs: Date.now() }, this.tables, past));
+    if (this.visible) this.change(onReading(this.live, reading, { ...times, appliedAtMs: Date.now() }, this.tables, past, this.paths ? "schedule" : "tracks"));
   }
 
   private async loadPast(): Promise<Reading[]> {
@@ -104,6 +104,15 @@ export class Engine {
     } catch (error) {
       console.warn("recent positions:", error);
       return []; // the trains start from still
+    }
+  }
+
+  /** Without the tracks there are data all the same, and the notice says what is missing. */
+  private async tryTracks(): Promise<void> {
+    try {
+      await this.loadTracks();
+    } catch (error) {
+      console.warn("tracks:", error);
     }
   }
 

@@ -27,8 +27,11 @@ interface Scenario {
   missing?: { from: number; trips: string[] };
   /** The feed of alerts stopped this many seconds before the visit; null if it brings none. */
   alertsStuck?: number | null;
-  /** The schedule does not load until that second of the visit. */
+  /** The schedule, or the tracks, do not load until that second of the visit. */
   noSchedule?: number;
+  noTracks?: number;
+  /** Until that second, Renfe only has the trains that stay out of the M-30. */
+  outside?: number;
 }
 
 /** Every scenario shows its notice in the first 25 s, and most of them get over it after a minute. */
@@ -54,6 +57,8 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   "sin-avisos": { what: "Renfe no tiene ningún aviso", alertsStuck: null },
   "avisos-perdidos": { what: "los avisos de Renfe tienen más de 10 min", alertsStuck: 700 },
+  "sin-vias": { what: "las vías no se cargan hasta el segundo 60", noTracks: 60 },
+  fuera: { what: "solo hay trenes fuera de la M-30, hasta el segundo 60", outside: 60 },
   "sin-horario": { what: "el horario no se carga hasta el segundo 60", noSchedule: 60 },
 };
 
@@ -89,6 +94,10 @@ export function simulation(name: string): Source {
   const openedMs = Date.now();
   const within = (t: number, range?: [number, number]) => !!range && t >= range[0] && t < range[1];
 
+  const near = ([, lat, lon]: WindowFile["snapshots"][0]["vehicles"][0]) => lat !== null && lon !== null && lat > 40.36 && lat < 40.51 && lon > -3.77 && lon < -3.63;
+  /** The trains that come near the model at some moment of the recording. */
+  const visitors = new Set(snapshots.flatMap(({ vehicles }) => vehicles.filter(near).map(([tripId]) => tripId)));
+
   /** What the server would answer at second `t` of the visit. */
   const readingAt = (t: number): Reading => {
     const { stuck, empty, missing } = scenario;
@@ -96,7 +105,7 @@ export function simulation(name: string): Source {
     const until = start + (isStuck ? -stuck.before : t - DELAY_S);
     const snapshot = snapshots.filter(({ ts }) => ts <= until).pop() ?? snapshots[0];
     const vehicles = snapshot.vehicles
-      .filter(([tripId]) => !within(t, empty) && !(missing && t >= missing.from && missing.trips.includes(tripId)))
+      .filter(([tripId]) => !within(t, empty) && !(missing && t >= missing.from && missing.trips.includes(tripId)) && !(scenario.outside && t < scenario.outside && visitors.has(tripId)))
       .map(([tripId, lat, lon, status, stopId]) => ({
         tripId, status, stopId, position: lat === null || lon === null ? null : { lat, lon },
       }));
@@ -127,6 +136,10 @@ export function simulation(name: string): Source {
   };
   return {
     ...server,
+    tracks: async () => {
+      if ((Date.now() - openedMs) / 1000 < (scenario.noTracks ?? 0)) throw new Unreachable("simulated");
+      return server.tracks();
+    },
     scheduleIndex: async () => {
       if ((Date.now() - openedMs) / 1000 < (scenario.noSchedule ?? 0)) throw new Unreachable("simulated");
       return index;

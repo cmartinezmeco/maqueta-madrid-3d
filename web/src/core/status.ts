@@ -9,7 +9,7 @@ import type { ServiceStatus } from "./schedule.js";
 export const LATE_S = 3 * 60;
 /** Older than this, they are not drawn. */
 export const LOST_S = 10 * 60;
-/** Snapshots without any Madrid train, during service hours, before saying so. */
+/** Without any Madrid train during service hours, or with all of them out of the model, before saying so. */
 export const EMPTY_S = 3 * 60;
 
 export type Notice =
@@ -17,11 +17,17 @@ export type Notice =
   /** `never`: this visit has not had any data yet, so nobody knows how old they are. */
   | { kind: "feed_lost"; never?: true }
   | { kind: "feed_late" }
-  /** There are data, but not the schedule that places the trains. */
+  /** There are data, but not the tracks or the schedule that place the trains. */
+  | { kind: "no_tracks" }
   | { kind: "no_schedule" }
   | { kind: "no_service"; next: { at: number; stopId: string } | null }
   | { kind: "no_trains" }
+  /** All the trains that run are out of the model. */
+  | { kind: "all_outside"; count: number }
   | { kind: "trains_lost"; count: number };
+
+/** Without them no train can be placed. */
+export type Needed = "tracks" | "schedule";
 
 export interface Facts {
   now: number;
@@ -33,10 +39,12 @@ export interface Facts {
   feedMissing: boolean;
   /** Null until the schedule is loaded. */
   service: ServiceStatus | null;
-  /** It has been tried enough to say that it does not load. */
-  scheduleMissing: boolean;
+  /** What the trains need and does not load, once it has been tried enough to say so. */
+  missing: Needed | null;
   /** Since when the snapshots come without Madrid trains, and when the ones on screen go. */
   gap: { since: number; endsAt: number } | null;
+  /** Trains that run, all of them out of the model, and since when. */
+  outside: { since: number; count: number } | null;
   /** Trains we stopped following in the last 5 min. */
   lostTrains: number;
 }
@@ -48,12 +56,13 @@ export function noticeFor(facts: Facts): Notice | null {
   if (feedTs === null) return facts.feedMissing ? { kind: "feed_lost", never: true } : null;
   if (now - feedTs > LOST_S) return { kind: "feed_lost" };
   if (now - feedTs > LATE_S) return { kind: "feed_late" };
-  if (facts.scheduleMissing) return { kind: "no_schedule" };
+  if (facts.missing) return { kind: facts.missing === "tracks" ? "no_tracks" : "no_schedule" };
   if (gap && now >= gap.endsAt) {
     if (service && !service.inService) return { kind: "no_service", next: service.next };
     // Counted within service hours: at 5:32 the first train may take a moment to show up.
     if (service?.inService && now - Math.max(gap.since, service.since) >= EMPTY_S) return { kind: "no_trains" };
   }
+  if (facts.outside && now - facts.outside.since >= EMPTY_S) return { kind: "all_outside", count: facts.outside.count };
   return facts.lostTrains > 0 ? { kind: "trains_lost", count: facts.lostTrains } : null;
 }
 
@@ -118,6 +127,8 @@ export function noticeText(notice: Notice, stations: Record<string, { name: stri
       };
     case "feed_late":
       return { title: "Datos con retraso", detail: "Los trenes esperan a que lleguen datos nuevos" };
+    case "no_tracks":
+      return { title: "No se han podido cargar las vías", detail: "Sin ellas no se pueden colocar los trenes. Se está volviendo a intentar" };
     case "no_schedule":
       return { title: "No se ha podido cargar el horario", detail: "Sin él no se pueden colocar los trenes. Se está volviendo a intentar" };
     case "no_service": {
@@ -128,6 +139,8 @@ export function noticeText(notice: Notice, stations: Record<string, { name: stri
     }
     case "no_trains":
       return { title: "No hay trenes en circulación", detail: `Renfe no da ningún tren en marcha desde hace más de 3 min${alerts ? ". Mira si sus avisos lo explican" : ""}` };
+    case "all_outside":
+      return { title: "Ahora no hay trenes dentro de la maqueta", detail: `Hay ${notice.count} en marcha fuera de la M-30` };
     case "trains_lost":
       return {
         title:

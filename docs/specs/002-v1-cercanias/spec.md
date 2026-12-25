@@ -1,6 +1,6 @@
 # 002 · v1: Cercanías de Madrid en vivo
 
-Estado: aprobada · v9 (25/12/2026: RNF-2, los fps se miden con una hora punta grabada; la v8, del mismo día: RF-19, los trenes no se dibujan hasta que salen; RF-20, retraso calculado con la hora prevista; RF-26, aviso de horario no cargado, y RF-31, avisos de estación; la v7, del mismo día: RF-19, trenes que aún no han salido, y RF-40, posiciones recientes al abrir la web; la v6, del 24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
+Estado: aprobada · v10 (25/12/2026: RF-26, avisos de vías no cargadas y de trenes solo fuera de la maqueta; la v9, del mismo día: RNF-2, los fps se miden con una hora punta grabada; la v8, del mismo día: RF-19, los trenes no se dibujan hasta que salen; RF-20, retraso calculado con la hora prevista; RF-26, aviso de horario no cargado, y RF-31, avisos de estación; la v7, del mismo día: RF-19, trenes que aún no han salido, y RF-40, posiciones recientes al abrir la web; la v6, del 24/12/2026: RF-11, tope de 120 km/h; RF-12, espera de hasta 3 min, y RF-19, viajes fuera de su trazado y posiciones imposibles; la v5, del 11/11/2026, cambió la RF-1)
 
 ## Contexto y objetivo
 
@@ -129,10 +129,11 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
   1. **«Sin conexión»:** el dispositivo del visitante no tiene red. Los trenes se quedan quietos en gris, y dejan de dibujarse cuando los datos que tenía tienen más de 10 min.
   2. **«Conexión perdida con Renfe»:** el feed de posiciones tiene más de 10 min de antigüedad. Los trenes dejan de dibujarse.
   3. **«Datos con retraso»:** el feed de posiciones tiene más de 3 min de antigüedad. Los trenes, también los estimados, se quedan quietos en gris en su última posición dibujada.
-  4. **«No se ha podido cargar el horario»:** hay datos de Renfe, pero no el horario, y sin él no se puede colocar ningún tren. Explica: «Sin él no se pueden colocar los trenes. Se está volviendo a intentar». Se muestra tras dos intentos fallidos seguidos, y solo si no hay ningún horario cargado (25/12/2026).
+  4. **«No se han podido cargar las vías»** o **«No se ha podido cargar el horario»:** hay datos de Renfe, pero no las vías o el horario, y sin ellos no se puede colocar ningún tren. Explica: «Sin ellas (o Sin él) no se pueden colocar los trenes. Se está volviendo a intentar». Se muestra tras dos intentos fallidos seguidos, y solo si no hay ninguno cargado (25/12/2026). Si faltan los dos, se nombran las vías.
   5. **«No hay servicio»:** está fuera del horario de servicio y no hay trenes de Madrid en el feed. Indica la hora del próximo primer tren de Madrid según el horario y su estación de origen, por ejemplo «Según el horario, el primero sale a las 5:32 de Atocha».
   6. **«No hay trenes en circulación»:** está dentro del horario de servicio y las instantáneas válidas llevan más de 3 min sin trenes de Madrid que hayan salido de su origen. Si hay avisos de Renfe, el aviso de estado remite al panel.
-  7. **«N trenes se han dejado de seguir por falta de datos»:** N son los trenes dejados de seguir (RF-15) en los últimos 5 min.
+  7. **«Ahora no hay trenes dentro de la maqueta»:** hay trenes de Madrid en marcha, pero desde hace 3 min o más ninguno está dentro de la M-30. Dice cuántos: «Hay 4 en marcha fuera de la M-30» (25/12/2026).
+  8. **«N trenes se han dejado de seguir por falta de datos»:** N son los trenes dejados de seguir (RF-15) en los últimos 5 min.
 - **RF-27.** SI una instantánea válida llega sin ningún tren de Madrid durante el horario de servicio, ENTONCES EL SISTEMA seguirá mostrando los trenes de la anterior, moviéndolos según RF-11, durante un máximo de 3 min, y no contará a nadie como desaparecido a efectos de RF-13. SI se cumplen los 3 min, ENTONCES los desvanecerá (RF-17) y se aplicará el caso 6 de RF-26.
 
   > Nota: en la captura, estos huecos duran 10–33 s.
@@ -211,7 +212,7 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 ## Casos límite
 
 - **De madrugada:** el feed llega vacío y es normal (RF-26, caso 5).
-- **Huelga:** el feed llega bien, pero sin trenes o con muchos menos, y los avisos lo explican (RF-26, caso 6, y RF-31). La hora del primer tren sale del horario y puede no cumplirse, y por eso se dice «según el horario».
+- **Huelga:** el feed llega bien, pero sin trenes o con muchos menos, y los avisos lo explican (RF-26, casos 6 y 7, y RF-31). La hora del primer tren sale del horario y puede no cumplirse, y por eso se dice «según el horario».
 - **Huecos de Madrid de 10–33 s**, con la cabecera avanzando y ningún tren de Madrid (RF-27).
 - **El feed no se puede leer, no avanza o trae una fecha en el futuro** (RF-2).
 - **Las posiciones al día pero los viajes viejos:** el retraso de la ficha es el último conocido, y la ficha no lo presenta como actual. Se resuelve en el plan con la hora de cada feed.
@@ -222,7 +223,7 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
 - **Viajes que cruzan la medianoche** (definición de día de servicio).
 - **Un tren sin línea o sin viaje en el horario** (RF-19).
 - **Un tren anunciado que no llega a salir** de su origen (RF-19).
-- **El horario no se puede cargar** (RF-26, caso 4).
+- **Las vías o el horario no se pueden cargar** (RF-26, caso 4).
 - **Un tren parado en una estación del borde** (RF-17).
 - **Varios trenes juntos** en un andén o un tramo compartido (RF-21).
 - **La pestaña en segundo plano** (RF-38).
