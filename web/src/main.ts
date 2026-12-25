@@ -7,6 +7,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clampToOutline, fitOutline, isAwayFromOverview, LIMITS, type Camera, type LngLat } from "./core/camera.js";
 import { formatReport, summarizeLoad } from "./core/loadReport.js";
+import { addSlab } from "./map/slabLayer.js";
 import { modelStyle } from "./map/style.js";
 import { startTrains } from "./trains.js";
 import { addBackButton, cameraOf } from "./ui/backButton.js";
@@ -97,7 +98,10 @@ async function start(): Promise<void> {
     map.setMinZoom(overview.zoom - LIMITS.zoomOutMargin);
     if (!isAwayFromOverview(cameraOf(map), before)) map.jumpTo(overview);
   });
-  map.once("style.load", () => startTrains(map));
+  map.once("style.load", () => {
+    addSlab(map, ring);
+    startTrains(map);
+  });
   if (import.meta.env.DEV) (window as unknown as { map: maplibregl.Map }).map = map; // for debugging in local only
   // Marks the first complete drawing, for screenshots and load measurements.
   map.once("idle", () => {

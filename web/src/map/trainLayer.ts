@@ -21,6 +21,7 @@ import { CIVIA, type Mesh } from "../core/trainMesh.js";
 import { trainCars, type Car } from "../core/trainShape.js";
 import type { DrawnTrain } from "../core/tracking.js";
 import { stack, toTheRight } from "../core/overlap.js";
+import { buildProgram, matrixInMetres } from "./webgl.js";
 
 type Rgb = [number, number, number];
 const hex = (color: string): Rgb => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255) as Rgb;
@@ -209,17 +210,7 @@ export class TrainLayer {
     if (this.cars.length === 0) return;
     gl.useProgram(this.program);
     const uniform = (name: string) => this.uniform(gl, name);
-    // Metres from the origin to the screen. In doubles: the map's units are the whole Earth.
-    const { x, y } = this.origin;
-    const m = this.metre;
-    const matrix = new Float32Array(16);
-    for (let row = 0; row < 4; row++) {
-      matrix[row] = main[row] * m;
-      matrix[4 + row] = -main[4 + row] * m;
-      matrix[8 + row] = main[8 + row] * m;
-      matrix[12 + row] = main[row] * x + main[4 + row] * y + main[12 + row];
-    }
-    gl.uniformMatrix4fv(uniform("matrix"), false, matrix);
+    gl.uniformMatrix4fv(uniform("matrix"), false, matrixInMetres(main, this.origin, this.metre));
     gl.uniform3fv(uniform("parts"), PARTS.flat());
     gl.uniform3fv(uniform("ink"), INK);
     gl.uniform1f(uniform("far"), this.far);
@@ -270,17 +261,7 @@ export class TrainLayer {
   }
 
   private prepare(gl: WebGL2RenderingContext): void {
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error("trains shader:", gl.getShaderInfoLog(shader));
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) console.error("trains program:", gl.getProgramInfoLog(program));
-    this.program = program;
+    this.program = buildProgram(gl, "trains", VERTEX, FRAGMENT);
     const { end, middle } = CIVIA;
     for (const mesh of [end, middle]) {
       this.drawables.set(mesh, { faces: this.upload(gl, mesh.faces, gl.TRIANGLES), edges: this.upload(gl, mesh.edges, gl.LINES) });

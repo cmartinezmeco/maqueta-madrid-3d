@@ -74,11 +74,12 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 ## Hora de los datos y fuentes
 
 - **Cartela de museo** (opción B, elegida el 25/12/2026): una tarjeta crema (`#fbf4e6`) apoyada en la mesa, abajo a la izquierda, con el título «Cercanías de Madrid», la hora y la antigüedad de los datos, «Origen de los datos: Renfe Operadora» y las fuentes del mapa. Sustituye a la caja blanca de atribución. Al acercarse se encoge, y las fuentes del mapa pasan a un botón «Fuentes». Descartados: texto escrito en la mesa, que cuesta leer sobre los edificios, y placa sepia.
+- **Avisos de estado, en una franja sepia sobre la cartela** (opción B, elegida el 25/12/2026): fondo `#3b2a1c` y texto crema, con el título de la spec (RF-26) y una segunda línea que explica qué pasa. Mientras hay un aviso, las fuentes del mapa pasan al botón «Fuentes», para no tapar la maqueta. Descartados: dentro de la cartela, demasiado discreto, y placa aparte arriba.
 
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- La ficha del tren, los avisos de estado y el panel de avisos de Renfe.
+- La ficha del tren y el panel de avisos de Renfe.
 
 ## Para el futuro
 

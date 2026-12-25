@@ -1,15 +1,8 @@
 /**
  * The time and age of the data, always in sight (RF-25), the sources (RF-34),
  * and the notice, if there is one (RF-26), on a card like the ones of a museum.
- *
- * Design decision 10 in progress (?opcion=), the notices: in A they take the
- * place of the title of the card, in B they are a sepia band over it, and in C
- * a plate of their own at the top of the screen.
  */
 import { ageText, clockText, noticeText, type Notice } from "../core/status.js";
-import { OPTION } from "../dev/option.js";
-
-const LOOK = OPTION === "B" || OPTION === "C" ? OPTION : "A";
 
 /** Kept free around the model, in pixels: below it goes the card, unless there is room at its side. */
 export const marginFor = (width: number) => ({ side: 12, top: 18, bottom: width < 900 ? 112 : 24 });
@@ -25,7 +18,7 @@ export class StatusLine {
 
   constructor() {
     const box = this.box;
-    box.className = `status notice-${LOOK}`;
+    box.className = "status";
     this.notice.setAttribute("role", "status"); // read aloud when it changes; the age is not
     this.notice.append(this.noticeTitle, this.noticeDetail);
     const title = element("p", "title", "Cercanías de Madrid");
