@@ -21,6 +21,7 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 
 - **Alturas medidas**, sacadas de OpenStreetMap y del LiDAR del PNOA 2024 ([tools/heights](../tools/heights/README.md)).
 - **Tonos terracota y ocre**, distintos de un edificio a otro, elegidos por su posición para que no cambien entre visitas: `#efd9b6`, `#e7c49b`, `#ddb084`, `#e9cba6`, `#d39d72` y `#f2e2c6`.
+- **De lejos, tonos apagados** (opción A, elegida el 25/12/2026): en la vista general los mismos tonos se acercan al del suelo y las sombras se suavizan, para que destaquen las vías y los trenes. Entre los zooms 12,3 y 13,6 recuperan poco a poco sus colores. Descartados: un solo color de arcilla y ocultar los edificios de lejos.
 - **Monumentos históricos en piedra blanca** (`#f7f2e8`), con moderación: solo nueve.
   - Palacio Real
   - Catedral de la Almudena
