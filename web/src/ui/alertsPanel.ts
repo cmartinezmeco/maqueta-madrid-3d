@@ -16,7 +16,7 @@ export class AlertsPanel {
   private readonly list = element("div", "list");
   private written = "";
 
-  constructor(look: AlertsLook, private readonly onOpen: () => void) {
+  constructor(private readonly look: AlertsLook, private readonly onOpen: () => void) {
     const icon = element("span", "icon", "!");
     icon.setAttribute("aria-hidden", "true");
     this.signal.type = "button";
@@ -50,12 +50,13 @@ export class AlertsPanel {
   show(alerts: AlertsShown | null, now: number, stations: Stations): void {
     this.signal.hidden = !alerts;
     if (!alerts) return this.close();
+    const short = this.look === "B"; // it shares the width of a phone with "Vista general"
     if (!alerts.available) {
-      setText(this.count, "Avisos no disponibles");
+      setText(this.count, short ? "Avisos" : "Avisos no disponibles");
       setText(this.age, "");
     } else {
       const total = alerts.lines.length + alerts.stations.length;
-      setText(this.count, total === 1 ? "1 aviso de Renfe" : `${total} avisos de Renfe`);
+      setText(this.count, `${total} ${total === 1 ? "aviso" : "avisos"}${short ? "" : " de Renfe"}`);
       setText(this.age, `${clockText(alerts.ts)} · ${ageText(now - alerts.ts)}`);
     }
     // Only when they change, not to lose the place where it was being read.
