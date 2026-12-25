@@ -19,6 +19,8 @@ export interface Card {
   kind: "real" | "estimated";
   /** How sure the position is: «Dato real · posición de hace 35 s». */
   position: string;
+  /** The same in fewer words, for the summary under the cursor (RF-22): «Dato real · hace 35 s». */
+  brief: string;
 }
 
 /** What is known of its delay, without passing an old one off as current. */
@@ -36,6 +38,12 @@ function positionText(train: Train, now: number): string {
   const age = ageText(positionAge(train, now));
   if (train.estimatedSince !== null) return `Posición estimada · la última real es de ${age}`;
   return isDoubtful(train, now) ? `Dato real · posición sin renovar desde ${age}` : `Dato real · posición de ${age}`;
+}
+
+function briefText(train: Train, now: number): string {
+  const age = ageText(positionAge(train, now));
+  if (train.estimatedSince !== null) return `Estimado · último dato real, ${age}`;
+  return isDoubtful(train, now) ? `Dato real · sin renovar desde ${age}` : `Dato real · ${age}`;
 }
 
 /** Drawn within this distance of a station, the train is at it. */
@@ -60,6 +68,7 @@ export function cardOf(train: Train, now: number, at: number, stations: Stations
     next: name(nextStop(train, at)),
     kind: train.estimatedSince === null ? "real" : "estimated",
     position: positionText(train, now),
+    brief: briefText(train, now),
   };
 }
 

@@ -25,7 +25,7 @@ const card = (fleet: Fleet, s: number) => cardOf(fleet.trains.get("10T")!, T + s
 describe("the card of a train (RF-20)", () => {
   it("tells everything about a real one", () => {
     expect(card(send(EMPTY_FLEET, 0, [vehicle(3500)], trips(240)), 35)).toEqual({
-      line: "C1", destination: "Parla", delay: "va con 4 min de retraso", next: "Atocha", kind: "real", position: "Dato real · posición de hace 35 s",
+      line: "C1", destination: "Parla", delay: "va con 4 min de retraso", next: "Atocha", kind: "real", position: "Dato real · posición de hace 35 s", brief: "Dato real · hace 35 s",
     });
   });
 
@@ -58,7 +58,7 @@ describe("the card of a train (RF-20)", () => {
   it("says that an estimated one is an estimation, with the age of its last real position (RF-23)", () => {
     let fleet = send(EMPTY_FLEET, 0, [vehicle(3500), vehicle(4000, "10X")]);
     for (let s = 20; s <= 60; s += 20) fleet = send(fleet, s, [vehicle(4000, "10X")]);
-    expect(card(fleet, 90)).toMatchObject({ kind: "estimated", position: "Posición estimada · la última real es de hace 1 min" });
+    expect(card(fleet, 90)).toMatchObject({ kind: "estimated", position: "Posición estimada · la última real es de hace 1 min", brief: "Estimado · último dato real, hace 1 min" });
     expect(card(send(fleet, 100, [vehicle(4500), vehicle(4000, "10X")]), 105)).toMatchObject({ kind: "real", position: "Dato real · posición de hace 5 s" });
   });
 

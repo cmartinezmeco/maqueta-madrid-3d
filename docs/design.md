@@ -77,10 +77,15 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Cartela de museo** (opción B, elegida el 25/12/2026): una tarjeta crema (`#fbf4e6`) apoyada en la mesa, abajo a la izquierda, con el título «Cercanías de Madrid», la hora y la antigüedad de los datos, «Origen de los datos: Renfe Operadora» y las fuentes del mapa. Sustituye a la caja blanca de atribución. Al acercarse se encoge, y las fuentes del mapa pasan a un botón «Fuentes». Descartados: texto escrito en la mesa, que cuesta leer sobre los edificios, y placa sepia.
 - **Avisos de estado, en una franja sepia sobre la cartela** (opción B, elegida el 25/12/2026): fondo `#3b2a1c` y texto crema, con el título de la spec (RF-26) y una segunda línea que explica qué pasa. Mientras hay un aviso, las fuentes del mapa pasan al botón «Fuentes», para no tapar la maqueta. Descartados: dentro de la cartela, demasiado discreto, y placa aparte arriba.
 
+## Ficha del tren
+
+- **Una cartela propia encima de la de los datos** (opción A, elegida el 25/12/2026): el mismo papel crema, con el lado izquierdo del color de la línea. Lleva la línea y el destino en grande, el retraso en negrita, la próxima estación y, más pequeño, si la posición es real o estimada y su antigüedad. Mientras está abierta, las fuentes del mapa pasan al botón «Fuentes», y si tapa al tren elegido, la maqueta sube. Descartados: etiqueta que acompaña al tren, que tapa la maqueta, y ficha unida a la cartela, que oculta su título.
+- **Un alfiler marca el tren elegido:** bola del color de su línea y aguja de tinta sepia. Acompaña al tren mientras la ficha está abierta.
+
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- La ficha del tren y el panel de avisos de Renfe.
+- El resumen al pasar el cursor, la elección entre varios trenes, el panel de avisos de Renfe con su señal y la atribución en el móvil.
 
 ## Para el futuro
 

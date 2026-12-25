@@ -7,17 +7,18 @@ import type maplibregl from "maplibre-gl";
 import { FleetReceiver } from "./core/fleetMessage.js";
 import { cardOf, closingText, type Stations } from "./core/card.js";
 import { framesPerSecond } from "./core/pace.js";
-import { CURSOR_PX, FINGER_PX, trainsUnder } from "./core/pick.js";
+import { CURSOR_PX, FINGER_PX, trainsUnder, type ScreenPoint } from "./core/pick.js";
 import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
 import { TrainLayer } from "./map/trainLayer.js";
 import { StatusLine } from "./ui/statusLine.js";
-import { TrainCard, type CardLook } from "./ui/trainCard.js";
+import { TrainCard } from "./ui/trainCard.js";
+import { TrainSummary, type SummaryLook } from "./ui/trainSummary.js";
 import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
 /** In development, ?opcion=<letter> shows one of the looks of the decision that is being taken. */
-const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as CardLook;
+const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as SummaryLook;
 
 export function startTrains(map: maplibregl.Map): void {
   const line = new StatusLine();
@@ -54,6 +55,7 @@ export function startTrains(map: maplibregl.Map): void {
     const now = serverNow();
     line.show(state?.feedTs && now ? { ts: state.feedTs, ageS: now - state.feedTs } : null, state?.notice ?? null, stations);
     updateCard();
+    updateSummary();
   };
   setInterval(tell, 1000);
 
@@ -67,7 +69,7 @@ export function startTrains(map: maplibregl.Map): void {
 
   /** The train of the card. */
   let chosen: string | null = null;
-  const card = new TrainCard(LOOK, () => choose(null));
+  const card = new TrainCard(() => choose(null));
   const choose = (id: string | null) => {
     chosen = id;
     if (id === null) return card.hide();
@@ -95,8 +97,31 @@ export function startTrains(map: maplibregl.Map): void {
     const finger = originalEvent instanceof PointerEvent ? originalEvent.pointerType !== "mouse" : matchMedia("(pointer: coarse)").matches;
     choose(trainsUnder([point.x, point.y], layer.onScreen(), finger ? FINGER_PX : CURSOR_PX)[0] ?? null);
   });
+
+  /** Where the mouse is over the map, while it is not moving the map. */
+  let cursor: ScreenPoint | null = null;
+  const summary = new TrainSummary(LOOK);
+  const updateSummary = () => {
+    const [now, moment] = [serverNow(), momentNow()];
+    const id = cursor && now !== null && moment !== null ? trainsUnder(cursor, layer.onScreen(), CURSOR_PX)[0] : undefined;
+    map.getCanvas().style.cursor = id ? "pointer" : "";
+    const train = id === undefined || id === chosen ? undefined : fleet.trains.get(id); // the chosen one has its card already
+    if (train) summary.show(cardOf(train, now!, moment!, stations), cursor!);
+    else summary.hide();
+  };
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    map.on("mousemove", ({ point, originalEvent }) => {
+      cursor = originalEvent.buttons === 0 ? [point.x, point.y] : null;
+      updateSummary();
+    });
+    map.getCanvasContainer().addEventListener("mouseleave", () => {
+      cursor = null;
+      updateSummary();
+    });
+  }
   map.on("render", () => {
     if (chosen !== null) card.moveTo(placeOf(chosen));
+    if (cursor) updateSummary(); // the trains move under a mouse that is still
   });
 
   const layer = new TrainLayer(map, () => {
