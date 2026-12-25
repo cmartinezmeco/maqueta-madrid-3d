@@ -123,6 +123,18 @@ describe("the notices of RF-26, one by one", () => {
 });
 
 describe("requests", () => {
+  it("does not keep asking every 5 s when the server fails after an answer without the schedule", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { snapshot } = simulation("dia");
+    let answers = 0;
+    const visit = await open("dia", {
+      snapshot: () => (answers++ === 0 ? snapshot() : Promise.reject(new Unreachable("down"))),
+      scheduleIndex: () => Promise.reject(new Unreachable("down")),
+    });
+    await visit.at(121);
+    expect(visit.requests.mock.calls.length).toBeLessThanOrEqual(9); // 0, 5, 10 and then every 20 s
+  });
+
   it("asks every 20 s while in sight, never in the background, and at once on coming back", async () => {
     const visit = await open("dia");
     expect(visit.requests).toHaveBeenCalledTimes(1);

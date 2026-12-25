@@ -74,7 +74,8 @@ export class Engine {
     }
     this.polling = false;
     if (!this.visible) return;
-    const wait = this.live.failed === 1 || this.live.unscheduled === 1 ? RETRY_MS : POLL_MS - (Date.now() - sentAtMs);
+    const { failed, unscheduled } = this.live;
+    const wait = failed === 1 || (failed === 0 && unscheduled === 1) ? RETRY_MS : POLL_MS - (Date.now() - sentAtMs);
     this.nextPoll = setTimeout(() => void this.poll(), Math.max(0, wait));
   }
 
