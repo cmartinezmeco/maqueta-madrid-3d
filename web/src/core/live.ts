@@ -72,18 +72,22 @@ function settle(live: Live, tables: Timetables | null, deviceMs: number): Live {
 
 /** Whether the trains start from still, and need the positions before the next ones to be already moving (RF-40). */
 export const needsPast = (live: Live): boolean =>
-  live.fleet.ts === null || live.away || live.unreachable >= OFFLINE_AFTER;
+  live.fleet.ts === null || live.away || live.failed >= OFFLINE_AFTER;
 
-/** `past` are the readings before this one, oldest first: the trains go through them as if the page had been open. */
+/**
+ * `past` are the readings before this one, oldest first: the trains go through
+ * them as if the page had been open. `appliedAtMs` is now, if the answer had to
+ * wait for something else since it came.
+ */
 export function onReading(
   live: Live,
   reading: Reading,
-  times: { sentAtMs: number; receivedAtMs: number },
+  times: { sentAtMs: number; receivedAtMs: number; appliedAtMs?: number },
   tables: Timetables | null,
   past: Reading[] = [],
 ): Live {
-  const deviceMs = times.receivedAtMs;
-  const clock = updateClock(live.clock, reading.serverTimeMs, times.sentAtMs, deviceMs);
+  const deviceMs = times.appliedAtMs ?? times.receivedAtMs;
+  const clock = updateClock(live.clock, reading.serverTimeMs, times.sentAtMs, times.receivedAtMs);
   const now = serverSeconds(clock, deviceMs);
   const feedTs = Math.max(live.feedTs ?? 0, reading.positions?.ts ?? 0) || null;
   const next: Live = { ...live, clock, feedTs, unreachable: 0, failed: 0, away: false };
@@ -108,7 +112,9 @@ export function onReading(
     if (next !== fleet) resume = undefined; // only the first one goes over the cut
     return next;
   };
-  const before = past.filter((one) => one.positions && one.positions.ts < ts).reduce(apply, live.fleet);
+  // With late data the trains stand still at once: they go straight to their last position.
+  const earlier = fresh ? past.filter((one) => one.positions && one.positions.ts < ts) : [];
+  const before = earlier.reduce(apply, live.fleet);
   const fleet = apply(before, { serverTimeMs: now * 1000, positions: { ts, vehicles }, trips: reading.trips });
   const starts = live.fleet.ts === null;
   return settle(

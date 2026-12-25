@@ -123,7 +123,8 @@ describe("daysToLoad", () => {
 
   it("loads a day from a little before its first train, and both days around midnight", () => {
     expect(daysToLoad(INDEX, utc(2026, 11, 11, 22, 40))).toEqual(["2026-11-11", "2026-11-12"]); // 23:40
-    expect(daysToLoad(INDEX, utc(2026, 11, 11, 22, 30))).toEqual(["2026-11-11"]); // 23:30, first of the 12th at 00:04
+    expect(daysToLoad(INDEX, utc(2026, 11, 11, 21, 40))).toEqual(["2026-11-11", "2026-11-12"]); // 22:40, first of the 12th at 00:04
+    expect(daysToLoad(INDEX, utc(2026, 11, 11, 21, 30))).toEqual(["2026-11-11"]); // 22:30
   });
 });
 

@@ -52,8 +52,12 @@ export type ServiceStatus =
   | { inService: true; since: number }
   | { inService: false; next: { at: number; stopId: string } | null };
 
-/** How long before a day's first train its schedule is loaded. */
-export const PRELOAD_S = 30 * 60;
+/**
+ * How long before a day's first train its schedule is loaded. Renfe lists the
+ * trips up to an hour early, and without their schedule nobody knows that they
+ * are still waiting.
+ */
+export const PRELOAD_S = 90 * 60;
 
 /** Service hours: while some Madrid train is scheduled to run (RF-26, case 4). */
 export function serviceStatus(index: ScheduleIndex, nowS: number): ServiceStatus {

@@ -77,6 +77,31 @@ describe("with the positions of the minutes before (RF-40)", () => {
     expect(drawn(live, 406)!.m).toBeGreaterThan(drawn(live, 402)!.m);
   });
 
+  it("does not leave it short of its last position when the data are already late", () => {
+    const old = (s: number, m: number) => ({ ...reading(s, m), positions: { ts: T + s - 300, vehicles: [metres(m)] } });
+    const now = { sentAtMs: device(60), receivedAtMs: device(60) };
+    const live = onReading(NEW_VISIT, old(60, 2400), now, tables, [old(0, 1200), old(40, 1800)]);
+    expect(status(live, 60).look).toBe("still");
+    expect(drawn(live, 90)).toEqual({ m: 2400, opacity: 1 });
+  });
+
+  it("uses the delays of now for them, which come without their own", () => {
+    // It left at 0, but is 10 min late: 9 min before leaving it is not at the platform yet.
+    const waiting = (s: number) => ({ serverTimeMs: (T + s) * 1000, trips: null,
+      positions: { ts: T + s - 20, vehicles: [{ tripId: "10T", position: north(0), status: "STOPPED_AT" as const, stopId: "A" }] } });
+    const trips = new Map([["10T", { delayS: 600, canceled: false, skipped: [] }]]);
+    const live = onReading(NEW_VISIT, { ...waiting(60), trips }, { sentAtMs: device(60), receivedAtMs: device(60) }, tables, [waiting(20), waiting(40)]);
+    expect(live.fleet.trains.size).toBe(0);
+  });
+
+  it("starts to move from when it is applied, with the clock of when the answer came", () => {
+    const times = { sentAtMs: device(60), receivedAtMs: device(60), appliedAtMs: device(63) };
+    const live = onReading(NEW_VISIT, reading(60, 1800), times, tables, past);
+    expect(live.clock!.offsetMs).toBe(100_000);
+    expect(drawn(live, 63)).toBeNull();
+    expect(drawn(live, 63.5)!.opacity).toBeCloseTo(0.5);
+  });
+
   it("ignores the ones it had already seen", () => {
     const live = visit(); // the last feed is from second 40
     expect(openWith(onOffline(live, tables, device(61)), 80, 1800, [reading(20, 1200), reading(60, 1600)]).fleet.ts).toBe(T + 60);
@@ -87,6 +112,9 @@ describe("with the positions of the minutes before (RF-40)", () => {
     expect(needsPast(visit())).toBe(false);
     expect(needsPast(onHide(visit(), device(65)))).toBe(true);
     expect(needsPast(onOffline(visit(), tables, device(65)))).toBe(true);
+    // Also when the cut is on our server.
+    const failing = (live: Live, s: number) => onFailure(live, "unusable", tables, device(s));
+    expect(needsPast(failing(failing(visit(), 80), 85))).toBe(true);
   });
 });
 

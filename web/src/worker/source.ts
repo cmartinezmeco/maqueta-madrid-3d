@@ -22,7 +22,7 @@ export class Unreachable extends Error {}
 
 const LIMIT_MS = 10_000;
 /** The past is only for a better start: the trains do not wait for long for it. */
-const PAST_LIMIT_MS = 3_000;
+const PAST_LIMIT_MS = 1_500;
 
 async function get(path: string, limitMs = LIMIT_MS): Promise<Response> {
   let response: Response;

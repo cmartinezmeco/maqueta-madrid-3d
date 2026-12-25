@@ -64,8 +64,8 @@ export class Engine {
     const sentAtMs = Date.now();
     void this.loadNames();
     try {
-      const [reading, past] = await Promise.all([this.source.snapshot(), this.loadPast(), this.loadTracks()]);
-      const receivedAtMs = Date.now();
+      const answer = this.source.snapshot().then((reading) => ({ reading, receivedAtMs: Date.now() }));
+      const [{ reading, receivedAtMs }, past] = await Promise.all([answer, this.loadPast(), this.loadTracks()]);
       // While the page is hidden nothing is applied: coming back asks again.
       if (this.visible) await this.apply(reading, past, { sentAtMs, receivedAtMs });
     } catch (error) {
@@ -86,7 +86,7 @@ export class Engine {
       // The days already loaded still serve; if there are none, it is tried again with the next snapshot.
       console.warn("schedule:", error);
     }
-    if (this.visible) this.change(onReading(this.live, reading, times, this.tables, past));
+    if (this.visible) this.change(onReading(this.live, reading, { ...times, appliedAtMs: Date.now() }, this.tables, past));
   }
 
   private async loadPast(): Promise<Reading[]> {

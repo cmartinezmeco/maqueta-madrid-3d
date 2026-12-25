@@ -5,6 +5,7 @@ import { FleetReceiver } from "../../src/core/fleetMessage.js";
 import { SCENARIOS, simulation } from "../../src/dev/simulation.js";
 import { Engine } from "../../src/worker/engine.js";
 import { Unreachable, type Source } from "../../src/worker/source.js";
+import { server } from "../../src/worker/source.js";
 import type { FromWorker, StateMessage } from "../../src/worker/messages.js";
 import { REAL_OUTLINE, REAL_TRACKS } from "../support/tracks.js";
 
@@ -150,6 +151,17 @@ describe("requests", () => {
     visit.engine.setVisible(true);
     expect((await visit.at(125)).notice).toBeNull();
     expect(past).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not wait for long for the earlier positions", async () => {
+    const never = vi.spyOn(globalThis, "fetch").mockImplementation((_, options) =>
+      new Promise((_done, fail) => options!.signal!.addEventListener("abort", () => fail(new Error("timeout")))));
+    vi.useRealTimers();
+    const start = Date.now();
+    await expect(server.past()).rejects.toThrow();
+    expect(Date.now() - start).toBeLessThan(2_000);
+    expect(never.mock.calls[0][0]).toBe("/api/recent");
+    never.mockRestore();
   });
 
   it("drops an answer that arrives with the page already hidden", async () => {
