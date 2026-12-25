@@ -23,8 +23,8 @@
      "que": "Cada mañana GitHub pregunta a la web cómo fue la ingesta y cuánto se ha gastado del plan gratuito. Si algo falla, te llega un correo."},
     {"id": "maqueta", "col": 3, "fila": 0.4, "nombre": "La maqueta en 3D", "estado": "hecho", "tareas": "6",
      "que": "Lo que ves en el móvil: Madrid dentro de la M-30 sobre la mesa, con edificios a su altura real, vías, túneles fantasma y nombres. Dibujado con MapLibre."},
-    {"id": "trenes", "col": 3, "fila": 1.6, "nombre": "Trenes en movimiento", "estado": "pendiente", "tareas": "7 y 8",
-     "que": "Lo siguiente: leer la instantánea cada 20 s, colocar cada tren sobre su vía real y moverlo con suavidad entre posiciones. Si un tren desaparece del feed, estimarlo con el horario, marcado como estimado."},
+    {"id": "trenes", "col": 3, "fila": 1.6, "nombre": "Trenes en movimiento", "estado": "hecho", "tareas": "7 y 8",
+     "que": "Tu móvil lee la instantánea cada 20 s, coloca cada tren sobre su vía real y lo mueve con suavidad entre posiciones. Si un tren desaparece del feed, se estima con el horario y se dibuja semitransparente. Si los datos se retrasan, los trenes se paran en gris y un aviso lo explica."},
     {"id": "ficha", "col": 3, "fila": 2.8, "nombre": "Ficha, avisos y atribución", "estado": "pendiente", "tareas": "9",
      "que": "Tocar un tren para ver su línea, destino, retraso y antigüedad; el panel con los avisos de Renfe; y los créditos de las fuentes siempre a mano."}
   ],
