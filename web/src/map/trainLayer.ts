@@ -8,14 +8,18 @@
  *
  * Their noses, a stripe and an edge all around have the colour of the line.
  *
- * Design decision 6 in progress (?opcion=), the trains inside tunnels: A looks
- * the same as outside, B is see-through like the tunnels, and C is hollow.
+ * They look the same inside tunnels, where they go over the buildings.
+ *
+ * Design decision 7 in progress (?opcion=), trains together and names: in A
+ * they go one over another, under the names of the places; in B, each on the
+ * right of its track; in C, also like that, but over the names.
  */
 import maplibregl from "maplibre-gl";
 import { metresPerPixel } from "../core/pace.js";
 import { CIVIA, type Mesh } from "../core/trainMesh.js";
 import { trainCars, type Car } from "../core/trainShape.js";
 import type { DrawnTrain } from "../core/tracking.js";
+import { stack, toTheRight } from "../core/overlap.js";
 
 type Rgb = [number, number, number];
 const hex = (color: string): Rgb => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255) as Rgb;
@@ -36,16 +40,11 @@ const lineColor = (line: string): Rgb => LINES[line.replace(/[ab]$/, "")] ?? INK
 const EDGE_PX = 1.4;
 const INK_PX = 2.1;
 
-/** How solid the car and its edge are inside a tunnel, from 0 to 1. */
-interface Look {
-  car: number;
-  edge: number;
-}
-const OUTSIDE: Look = { car: 1, edge: 1 };
-const OPTIONS: Record<string, Look> = {
-  A: OUTSIDE,
-  B: { car: 0.6, edge: 0.6 },
-  C: { car: 0.25, edge: 1 },
+/** Whether each train keeps to its right, and the first layer of the map that goes over the trains. */
+const OPTIONS: Record<string, { aside: boolean; under?: string }> = {
+  A: { aside: false, under: "label-dots" },
+  B: { aside: true, under: "label-parks" },
+  C: { aside: true },
 };
 
 /** Always a little larger than life, and from far away at least this size on the screen. */
@@ -56,8 +55,8 @@ const MIN_WIDTH_PX = 7;
 const MIN_GAP_PX = 1.3;
 
 const STRIDE = 7;
-/** East, north, heading east, heading north, three scales, paint, opacity, state. */
-const INSTANCE = 12;
+/** East, north, heading east, heading north, three scales, paint, opacity, state, level over other trains. */
+const INSTANCE = 13;
 const STATE = { real: 0, estimated: 1, grey: 2 };
 
 const PASS = { faces: 0, lines: 1, edge: 2, outline: 3 };
@@ -65,8 +64,8 @@ const PASS = { faces: 0, lines: 1, edge: 2, outline: 3 };
 const VERTEX = `#version 300 es
 const int FACES = ${PASS.faces}; const int LINES = ${PASS.lines}; const int EDGE = ${PASS.edge}; const int OUTLINE = ${PASS.outline};
 layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in float part;
-layout(location=3) in vec4 place; layout(location=4) in vec3 scale; layout(location=5) in vec4 paint; layout(location=6) in float state;
-uniform mat4 matrix; uniform vec3 parts[7]; uniform float far; uniform bool end; uniform float solid; uniform int pass; uniform float outline; uniform vec3 ink;
+layout(location=3) in vec4 place; layout(location=4) in vec3 scale; layout(location=5) in vec4 paint; layout(location=6) in vec2 status;
+uniform mat4 matrix; uniform vec3 parts[7]; uniform float far; uniform bool end; uniform vec3 up; uniform int pass; uniform float outline; uniform vec3 ink;
 out vec4 color; out vec4 painted; out float ahead; flat out int paintable;
 vec4 finish(vec3 base, float state, float opacity) {
   if (state == 1.0) base = mix(base, vec3(0.96, 0.92, 0.84), 0.55);
@@ -75,10 +74,15 @@ vec4 finish(vec3 base, float state, float opacity) {
 }
 vec2 turn(vec2 v) { return vec2(v.x * place.z - v.y * place.w, v.x * place.w + v.y * place.z); }
 void main() {
+  float state = status.x;
   vec3 p = position * scale;
   // The outline is the same car a little larger, seen from inside.
   if (pass >= EDGE) p += vec3(sign(p.xy), step(1.0, position.z)) * outline;
-  gl_Position = matrix * vec4(place.xy + turn(p.xy), p.z, 1.0);
+  vec3 world = vec3(place.xy + turn(p.xy), p.z);
+  gl_Position = matrix * vec4(world, 1.0);
+  // A train over another: the same place on the screen, but as if it were nearer.
+  vec4 nearer = matrix * vec4(world + up * status.y, 1.0);
+  gl_Position.z = nearer.z / nearer.w * gl_Position.w;
   int which = int(part + 0.5);
   vec3 base = which == 1 ? paint.rgb : parts[which];
   vec3 n = normalize(normal / scale);
@@ -88,8 +92,8 @@ void main() {
   if (pass == LINES) { base = mix(ink, base * light, far); light = 1.0; }
   if (pass == OUTLINE) { base = ink; light = 1.0; }
   if (pass == EDGE) { base = paint.rgb; light = 1.0; }
-  color = finish(base * light, state, paint.a * solid);
-  painted = finish(paint.rgb * light, state, paint.a * solid);
+  color = finish(base * light, state, paint.a);
+  painted = finish(paint.rgb * light, state, paint.a);
   ahead = position.x;
   // The colour of the line may cover it, unless it is a window.
   paintable = pass == FACES && which != 2 ? 1 : 0;
@@ -117,7 +121,7 @@ export interface Scene {
 }
 
 export class TrainLayer {
-  private readonly inTunnel: Look;
+  private readonly option: (typeof OPTIONS)[string];
   private program: WebGLProgram | null = null;
   private readonly drawables = new Map<Mesh, { faces: Drawable; edges: Drawable }>();
   private readonly origin: maplibregl.MercatorCoordinate;
@@ -126,24 +130,36 @@ export class TrainLayer {
 
   /** `scene` is asked on every drawing of the map, so the trains always go with the camera. */
   constructor(private readonly map: maplibregl.Map, option: string | null, private readonly scene: () => Scene) {
-    this.inTunnel = OPTIONS[option ?? ""] ?? OPTIONS.A;
+    this.option = OPTIONS[option ?? ""] ?? OPTIONS.A;
     this.origin = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter());
     this.metre = this.origin.meterInMercatorCoordinateUnits();
-    map.addLayer(this.layer("trains", false), "roofs");
-    // Like the tunnels, over the buildings.
-    map.addLayer(this.layer("trains-tunnel", true), "track-names");
+    map.addLayer(this.layer("trains", (gl, matrix) => {
+      this.place();
+      this.draw(gl, matrix, () => this.drawCars(gl, false));
+    }), "roofs");
+    // Again over the tunnels and the names of the lines, but still behind the buildings.
+    map.addLayer(this.layer("trains-top", (gl, matrix) => {
+      this.draw(gl, matrix, () => {
+        this.drawCars(gl, false);
+        // The ones in tunnels go over the buildings, but behind the cars that are already outside.
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.colorMask(false, false, false, false);
+        this.drawCars(gl, false);
+        gl.colorMask(true, true, true, true);
+        this.drawCars(gl, true);
+      });
+    }), this.option.under);
   }
 
-  private layer(id: string, tunnel: boolean): maplibregl.CustomLayerInterface {
+  private layer(id: string, draw: (gl: WebGL2RenderingContext, matrix: ArrayLike<number>) => void): maplibregl.CustomLayerInterface {
     return {
       id,
       type: "custom",
       renderingMode: "3d",
-      render: (gl, { defaultProjectionData }) => {
-        const context = gl as WebGL2RenderingContext;
-        if (!this.program) this.prepare(context);
-        if (!tunnel) this.place(); // drawn first
-        this.draw(context, defaultProjectionData.mainMatrix, tunnel);
+      render: (context, { defaultProjectionData }) => {
+        const gl = context as WebGL2RenderingContext;
+        if (!this.program) this.prepare(gl);
+        draw(gl, defaultProjectionData.mainMatrix);
       },
     };
   }
@@ -157,18 +173,31 @@ export class TrainLayer {
     const longer = Math.max(LARGER, (MIN_LENGTH_PX * px) / whole);
     const wider = Math.max(LARGER, (MIN_WIDTH_PX * px) / realWidth);
     const height = Math.max(LARGER, (realWidth * wider * 0.85) / realHeight);
-    this.cars = trains.flatMap((train) => {
+    const width = realWidth * wider;
+    const carLength = realLength * longer;
+    // Enough to pass each other from far away; nothing close up, where the tracks are already apart.
+    const aside = this.option.aside ? 0.62 * realWidth * (wider - LARGER) : 0;
+    const placed = [...trains]
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .map((train) => ({
+        train,
+        cars: trainCars(train.path, train.m, CIVIA.cars, carLength, Math.max(CIVIA.gap * longer, MIN_GAP_PX * px)).map((car: Car) => {
+          const { x, y } = maplibregl.MercatorCoordinate.fromLngLat(car.at);
+          return { car, at: toTheRight([(x - this.origin.x) / this.metre, (this.origin.y - y) / this.metre], car.heading, aside) };
+        }),
+      }));
+    const levels = stack(placed.map(({ cars }) => cars.map(({ at }) => at)), Math.max(carLength, width));
+    this.cars = placed.flatMap(({ train, cars }, i) => {
       const state = grey ? STATE.grey : train.estimated ? STATE.estimated : STATE.real;
       const paint = lineColor(train.line);
-      return trainCars(train.path, train.m, CIVIA.cars, realLength * longer, Math.max(CIVIA.gap * longer, MIN_GAP_PX * px)).map((car: Car) => {
-        const { x, y } = maplibregl.MercatorCoordinate.fromLngLat(car.at);
+      return cars.map(({ car, at }) => {
         const back = car.last && !car.first ? -1 : 1; // the last car has its nose behind
         return {
           tunnel: car.tunnel,
           end: car.first || car.last,
           data: [
-            (x - this.origin.x) / this.metre, (this.origin.y - y) / this.metre, car.heading[0] * back, car.heading[1] * back,
-            car.length / realLength, wider, height, ...paint, train.opacity, state,
+            ...at, car.heading[0] * back, car.heading[1] * back,
+            car.length / realLength, wider, height, ...paint, train.opacity, state, levels[i] * width * (car.tunnel ? 1.6 : 0.6),
           ],
         };
       });
@@ -179,10 +208,14 @@ export class TrainLayer {
   private far = 0;
   private px = 0;
 
-  private draw(gl: WebGL2RenderingContext, main: ArrayLike<number>, tunnel: boolean): void {
-    if (!this.cars.some((car) => car.tunnel === tunnel)) return;
+  private uniform(gl: WebGL2RenderingContext, name: string): WebGLUniformLocation | null {
+    return gl.getUniformLocation(this.program!, name);
+  }
+
+  private draw(gl: WebGL2RenderingContext, main: ArrayLike<number>, drawCars: () => void): void {
+    if (this.cars.length === 0) return;
     gl.useProgram(this.program);
-    const uniform = (name: string) => gl.getUniformLocation(this.program!, name);
+    const uniform = (name: string) => this.uniform(gl, name);
     // Metres from the origin to the screen. In doubles: the map's units are the whole Earth.
     const { x, y } = this.origin;
     const m = this.metre;
@@ -197,6 +230,8 @@ export class TrainLayer {
     gl.uniform3fv(uniform("parts"), PARTS.flat());
     gl.uniform3fv(uniform("ink"), INK);
     gl.uniform1f(uniform("far"), this.far);
+    const [bearing, pitch] = [this.map.getBearing(), this.map.getPitch()].map((degrees) => (degrees * Math.PI) / 180);
+    gl.uniform3f(uniform("up"), -Math.sin(bearing) * Math.sin(pitch), -Math.cos(bearing) * Math.sin(pitch), Math.cos(pitch));
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
@@ -204,36 +239,28 @@ export class TrainLayer {
     gl.frontFace(gl.CCW);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1, 1);
-    if (tunnel) {
-      // Over the buildings, but still behind the cars of the same train that are already outside.
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.colorMask(false, false, false, false);
-      this.drawCars(gl, uniform, false);
-      gl.colorMask(true, true, true, true);
-    }
-    this.drawCars(gl, uniform, tunnel);
+    drawCars();
     gl.bindVertexArray(null);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.cullFace(gl.BACK);
     gl.disable(gl.CULL_FACE);
   }
 
-  private drawCars(gl: WebGL2RenderingContext, uniform: (name: string) => WebGLUniformLocation | null, tunnel: boolean): void {
+  private drawCars(gl: WebGL2RenderingContext, tunnel: boolean): void {
+    const uniform = (name: string) => this.uniform(gl, name);
     const groups = [true, false].map((end) => ({
       end,
       data: new Float32Array(this.cars.filter((car) => car.tunnel === tunnel && car.end === end).flatMap((car) => car.data)),
       ...this.drawables.get(end ? CIVIA.end : CIVIA.middle)!,
     }));
-    const look = tunnel ? this.inTunnel : OUTSIDE;
-    // From the inside out, so that what is behind a see-through car does not show in it.
-    for (const { pass, outline, solid } of [
-      { pass: PASS.faces, outline: 0, solid: look.car },
-      { pass: PASS.lines, outline: 0, solid: look.car },
-      { pass: PASS.edge, outline: EDGE_PX, solid: look.edge },
-      { pass: PASS.outline, outline: INK_PX, solid: look.edge },
+    // From the inside out, so that nothing shows through a train that is fading.
+    for (const { pass, outline } of [
+      { pass: PASS.faces, outline: 0 },
+      { pass: PASS.lines, outline: 0 },
+      { pass: PASS.edge, outline: EDGE_PX },
+      { pass: PASS.outline, outline: INK_PX },
     ]) {
       gl.uniform1i(uniform("pass"), pass);
-      gl.uniform1f(uniform("solid"), solid);
       gl.uniform1f(uniform("outline"), outline * this.px);
       gl.cullFace(outline > 0 ? gl.FRONT : gl.BACK);
       for (const { end, data, faces, edges } of groups) {
@@ -283,7 +310,7 @@ export class TrainLayer {
     attribute(3, 4, INSTANCE, 0, 1);
     attribute(4, 3, INSTANCE, 4, 1);
     attribute(5, 4, INSTANCE, 7, 1);
-    attribute(6, 1, INSTANCE, 11, 1);
+    attribute(6, 2, INSTANCE, 11, 1);
     gl.bindVertexArray(null);
     return { vao, instances, count: corners.length / STRIDE, mode };
   }

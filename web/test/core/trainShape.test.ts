@@ -28,6 +28,27 @@ describe("trainCars", () => {
     expect(trainCars(pathIn(-1000), 0, 3, 20, 2).map(({ at }) => metres(at))).toEqual([22, 0, -22]);
   });
 
+  it("does not zigzag between platforms where the trip changes routes", () => {
+    const paths = new PathBuilder(REAL_TRACKS, REAL_OUTLINE);
+    let changes = 0;
+    for (const one of REAL_WINDOW.schedule.trips) {
+      const path = paths.build(one);
+      path.legs.slice(1).forEach((leg, i) => {
+        if (!leg.route || !path.legs[i].route || leg.route === path.legs[i].route) return;
+        for (const m of [leg.start - 40, leg.start, leg.start + 40]) {
+          const cars = trainCars(path, m, 5, 26, 1);
+          if (cars.length < 5) continue;
+          changes++;
+          for (let j = 1; j < 5; j++) {
+            const [[ax, ay], [bx, by]] = [cars[j - 1].heading, cars[j].heading];
+            expect(ax * bx + ay * by).toBeGreaterThan(0.95);
+          }
+        }
+      });
+    }
+    expect(changes).toBeGreaterThan(0);
+  });
+
   it("bends with the real tracks, without stretching the cars", () => {
     const paths = new PathBuilder(REAL_TRACKS, REAL_OUTLINE);
     let bent = 0;

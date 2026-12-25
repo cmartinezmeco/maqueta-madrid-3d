@@ -253,13 +253,22 @@ export interface TrackPoint {
   tunnel: boolean;
 }
 
-/** The point of the real track at a position of the path, or null if no route covers it. */
-export function trackPoint(path: TripPath, m: number): TrackPoint | null {
+/** The stretch of the path where the train is at `m`: a route, and the place along its real tracks. */
+export function onRoute(path: TripPath, m: number): { route: Route; at: number } | null {
   const covered = path.legs.filter((one) => one.route);
   const leg = covered.find((one) => m <= one.end) ?? covered[covered.length - 1];
   if (!leg?.route) return null;
-  const { real } = leg.route;
-  const at = leg.real[0] + Math.max(0, Math.min(leg.end - leg.start, m - leg.start));
+  return { route: leg.route, at: leg.real[0] + Math.max(0, Math.min(leg.end - leg.start, m - leg.start)) };
+}
+
+/** The point of the real track at a position of the path, or null if no route covers it. */
+export function trackPoint(path: TripPath, m: number): TrackPoint | null {
+  const place = onRoute(path, m);
+  return place && routePoint(place.route, place.at);
+}
+
+/** A place of the real tracks of a route. */
+export function routePoint({ real }: Route, at: number): TrackPoint {
   const [lon, lat] = pointAt(real, at);
   const i = Math.min(indexBelow(real.m, at), real.coords.length - 2);
   const dx = (real.coords[i + 1][0] - real.coords[i][0]) * Math.cos((lat * Math.PI) / 180);
