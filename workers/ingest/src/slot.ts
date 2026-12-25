@@ -1,7 +1,7 @@
 /**
  * Three ingestion Workers share the minute. Each one has a slot (0, 1 or 2)
- * and a target second of the clock (:02, :22 or :42, a few seconds after
- * Renfe publishes at :57, :17 and :37), set in wrangler.jsonc. One round per
+ * and a target second of the clock (:08, :28 or :48, a few seconds after
+ * Renfe publishes: at :03, :23 and :43 since December 2026), set in wrangler.jsonc. One round per
  * invocation keeps each one inside the 10 ms CPU limit of the free plan; one
  * Worker doing three rounds used about 16 ms.
  *

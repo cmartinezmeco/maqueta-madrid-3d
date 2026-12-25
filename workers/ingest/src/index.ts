@@ -1,7 +1,7 @@
 /**
  * Ingestion Worker: a cron each minute downloads Renfe's Cercanías feeds once,
  * at this Worker's second of the minute (three Workers share the code, at
- * :02, :22 and :42; alerts only in one of them), and keeps the latest valid
+ * :08, :28 and :48; alerts only in one of them), and keeps the latest valid
  * snapshot of each feed in D1, with a log row per attempt. Visitors never
  * reach Renfe.
  */

@@ -26,9 +26,9 @@ describe("the three ingestion Workers", () => {
     expect(new Set(workers.map((w) => w.name)).size).toBe(3);
   });
 
-  it("download 20 s apart, a few seconds after Renfe publishes (:57, :17, :37)", () => {
+  it("download 20 s apart, a few seconds after Renfe publishes (:03, :23, :43)", () => {
     const seconds = workers.map((w) => Number(w.vars?.TARGET_SECOND)).sort((a, b) => a - b);
-    expect(seconds).toEqual([2, 22, 42]);
+    expect(seconds).toEqual([8, 28, 48]);
   });
 
   it("all run every minute and use the same database", () => {
