@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from shapely.geometry import LineString, Point, Polygon, box, shape
 
@@ -12,6 +14,7 @@ from build_basemap import (
     osm_places,
     tone,
     track_features,
+    forget_command,
 )
 
 AREA = box(-3.72, 40.40, -3.66, 40.45)  # stands in for the M-30 outline
@@ -192,3 +195,10 @@ class TestRoofIds:
             {"type": "relation", "id": 4, "tags": {"building": "roof"}},
         ]
         assert roof_ids(elements) == {"way/1", "way/2", "relation/4"}
+
+
+def test_the_tiles_do_not_say_which_folders_they_were_made_in(tmp_path):
+    metadata = tmp_path / "metadata.json"
+    metadata.write_text('{"name": "Maqueta", "attribution": "© OSM", "generator_options": "tippecanoe /home/someone"}')
+    forget_command(metadata)
+    assert json.loads(metadata.read_text()) == {"name": "Maqueta", "attribution": "© OSM"}

@@ -48,3 +48,8 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 - **Atribución:** "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", con enlaces a openfreemap.org, openmaptiles.org y openstreetmap.org/copyright. El estilo la añade solo en el control de atribución del mapa, que debe quedar visible también en el móvil.
 - **En el repositorio:** nada. El estilo se carga desde su URL al abrir la página y no se copia; si algún día se copia o se modifica dentro del repositorio, habrá que incluir sus avisos de licencia.
 - **Condiciones:** [condiciones de uso](https://openfreemap.org/tos/). Sin clave ni registro. Es un servicio sin garantías que puede cerrar sin aviso; la alternativa sería alojar las teselas y el estilo, que tienen licencias abiertas.
+
+## Librerías que viajan con la web
+
+- **Qué:** [MapLibre GL JS](https://maplibre.org/) (BSD de 3 cláusulas), que dibuja el mapa, y [gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) (Apache 2.0), con protobufjs y long, que lee los datos de Renfe.
+- **Licencias:** los avisos completos, también los de las librerías que MapLibre lleva dentro, se publican con la web en `/licenses.txt`. Los genera `web/scripts/licenses.mjs` en cada compilación.

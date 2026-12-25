@@ -285,6 +285,14 @@ def make_tiles(layers: dict[str, Path], out: Path) -> None:
     for name, path in layers.items():
         command += ["--named-layer", f"{name}:{path}"]
     subprocess.run(command, check=True)
+    forget_command(out / "metadata.json")
+
+
+def forget_command(metadata: Path) -> None:
+    """tippecanoe writes down its whole command, with the folders of this computer. The site does not need it."""
+    content = json.loads(metadata.read_text())
+    content.pop("generator_options", None)
+    metadata.write_text(json.dumps(content, ensure_ascii=False, indent=1) + "\n")
 
 
 def main(argv: list[str] | None = None) -> int:
