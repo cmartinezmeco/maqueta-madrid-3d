@@ -85,10 +85,15 @@ Decisiones de diseño aprobadas hasta ahora. Se decidieron sobre maquetas de pru
 - **Varios trenes juntos: se abre la ficha del más cercano, con los demás debajo** (opción C, elegida el 25/12/2026): una línea «También aquí:» con el número de cada una de las otras líneas en su color; al tocar uno, la ficha y el alfiler pasan a ese tren. Si dos trenes son de la misma línea, se añade su destino. Descartados: una lista previa para elegir, que siempre pide un toque más, y un menú junto al dedo, que tapa la maqueta.
 - **Resumen al pasar el cursor, una etiqueta crema junto a él** (opción A, elegida el 25/12/2026): la ficha en pequeño, con el lado del color de la línea, la línea y el destino, y si la posición es real o estimada con su antigüedad. Solo en ordenador: en el móvil, tocar un tren abre directamente la ficha. Descartados: etiqueta sepia, que se confunde con los avisos y los nombres, y fijo sobre la cartela, que obliga a apartar la vista del tren.
 
+## Avisos de Renfe
+
+- **Señal, una pastilla sepia arriba a la izquierda** (opción B, elegida el 25/12/2026): «4 avisos», a juego con «Vista general», que sale a la derecha. Cuenta los de las líneas y los de las estaciones de la maqueta. Sin avisos no aparece; si Renfe deja de darlos, dice solo «Avisos» y el panel lo explica. Descartados: una línea dentro de la cartela, que la hace más alta, y una lengüeta sobre la cartela, que roza la maqueta.
+- **Panel:** una hoja crema bajo la pastilla, con la hora y la antigüedad de los avisos; primero los de las líneas, con su número en su color, y después los de las estaciones, con su nombre. El texto es el de Renfe, sin retocar. Ocupa como mucho media pantalla y se desplaza por dentro. Abrirlo cierra la ficha del tren, y al revés.
+
 ## Pendiente de decidir
 
 Se decidirá en la v1, paso a paso:
-- El panel de avisos de Renfe con su señal y la atribución en el móvil.
+- La atribución en el móvil.
 
 ## Para el futuro
 

@@ -1,12 +1,9 @@
-/** The alerts of Renfe (RF-31 to RF-33): a signal that there are some, and the panel with them. */
+/** The alerts of Renfe (RF-31 to RF-33): a sepia pill at the top left when there are some, and the panel that it opens (design.md). */
 import type { Alert, AlertsShown } from "../core/alerts.js";
 import type { Stations } from "../core/card.js";
 import { ageText, clockText, stationName } from "../core/status.js";
 import { lineColor, textOn } from "../map/lineColors.js";
 import { element, setText } from "./elements.js";
-
-/** While it is being decided (design.md): A a row in the card of the data, B a pill at the top, C a tab on the card of the data. */
-export type AlertsLook = "A" | "B" | "C";
 
 export class AlertsPanel {
   private readonly signal = element("button", "alerts-signal") as HTMLButtonElement;
@@ -16,7 +13,7 @@ export class AlertsPanel {
   private readonly list = element("div", "list");
   private written = "";
 
-  constructor(private readonly look: AlertsLook, private readonly onOpen: () => void) {
+  constructor(private readonly onOpen: () => void) {
     const icon = element("span", "icon", "!");
     icon.setAttribute("aria-hidden", "true");
     this.signal.type = "button";
@@ -33,30 +30,22 @@ export class AlertsPanel {
     head.append(element("h2", "", "Avisos de Renfe"), this.age, close);
     this.list.tabIndex = 0; // so that it can be scrolled with the keyboard
     this.panel.append(head, this.list);
-    for (const one of [this.signal, this.panel]) one.classList.add(`look-${look}`);
     this.signal.hidden = true;
     this.close();
     addEventListener("keydown", ({ key }) => key === "Escape" && this.close());
-
-    const cards = document.getElementById("cards")!;
-    const status = cards.querySelector(".status")!;
-    if (look === "A") status.querySelector(".credits")!.before(this.signal);
-    if (look === "B") document.body.append(this.signal, this.panel);
-    if (look === "C") status.before(this.signal);
-    if (look !== "B") cards.prepend(this.panel);
+    document.body.append(this.signal, this.panel);
   }
 
   /** Null when there is nothing to tell: neither the signal nor the panel (RF-32). */
   show(alerts: AlertsShown | null, now: number, stations: Stations): void {
     this.signal.hidden = !alerts;
     if (!alerts) return this.close();
-    const short = this.look === "B"; // it shares the width of a phone with "Vista general"
     if (!alerts.available) {
-      setText(this.count, short ? "Avisos" : "Avisos no disponibles");
+      setText(this.count, "Avisos");
       setText(this.age, "");
     } else {
       const total = alerts.lines.length + alerts.stations.length;
-      setText(this.count, `${total} ${total === 1 ? "aviso" : "avisos"}${short ? "" : " de Renfe"}`);
+      setText(this.count, `${total} ${total === 1 ? "aviso" : "avisos"}`);
       setText(this.age, `${clockText(alerts.ts)} · ${ageText(now - alerts.ts)}`);
     }
     // Only when they change, not to lose the place where it was being read.

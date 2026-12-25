@@ -12,7 +12,7 @@ import { framesPerSecond } from "./core/pace.js";
 import { CURSOR_PX, FINGER_PX, trainsUnder, type ScreenPoint } from "./core/pick.js";
 import { drawFleet, EMPTY_FLEET, type DrawnTrain, type Fleet } from "./core/tracking.js";
 import { TrainLayer } from "./map/trainLayer.js";
-import { AlertsPanel, type AlertsLook } from "./ui/alertsPanel.js";
+import { AlertsPanel } from "./ui/alertsPanel.js";
 import { StatusLine } from "./ui/statusLine.js";
 import { TrainCard } from "./ui/trainCard.js";
 import { TrainChoice } from "./ui/trainChoice.js";
@@ -21,13 +21,11 @@ import type { FromWorker, StateMessage, ToWorker } from "./worker/messages.js";
 
 /** In development, ?simular=<name> replays a scenario of src/dev/simulation.ts. */
 const SIMULATE = import.meta.env.DEV ? new URLSearchParams(location.search).get("simular") : null;
-/** In development, ?opcion=<letter> shows one of the looks of the decision that is being taken. */
-const LOOK = ((import.meta.env.DEV && new URLSearchParams(location.search).get("opcion")) || "A") as AlertsLook;
 
 /** `outline` is the edge of the model. */
 export function startTrains(map: maplibregl.Map, outline: LngLat[]): void {
   const line = new StatusLine();
-  const panel = new AlertsPanel(LOOK, () => choose(null));
+  const panel = new AlertsPanel(() => choose(null));
   let receiver: FleetReceiver | null = null;
   let stations: Stations = {};
   let state: StateMessage | null = null;
