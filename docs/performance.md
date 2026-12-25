@@ -147,3 +147,14 @@ La primera versión medida no cumplía: 44,2, 43,8, 41,0 y 45,5 fps de media, pe
 - **Veredicto de RNF-3: cumple** (objetivo ≤ 5 s y ≤ 5 MB). En el Vivo hay una sola medida con trenes.
 - De los 1,50 MB, 0,35 son de la web, 0,23 de datos y 0,92 de teselas. Con los edificios ligeros las teselas bajan a 0,78 MB.
 - **Los 15,2 s de noviembre no se han repetido** y su causa no se puede saber: aquella medida no repartía el tiempo. Si vuelve a pasar, `?medir=1` ya dice qué petición fue.
+
+## Spec 002 · Navegadores (25/12/2026)
+
+Comprobado por Carlos en la web publicada (RNF-9):
+
+| Navegador | Resultado |
+|---|---|
+| Chrome para Android, Vivo Y28 | Bien: se ve la maqueta con sus trenes, y es donde se han hecho las medidas |
+| Chrome 159, Windows | Bien: maqueta, resumen al pasar el ratón, ficha del tren, zoom y giro, «Vista general», avisos y fuentes |
+| Firefox | Sin probar |
+| Safari (Mac, iPhone y iPad) | Sin probar |
