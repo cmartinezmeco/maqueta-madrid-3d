@@ -142,7 +142,8 @@ La primera versión medida no cumplía: 44,2, 43,8, 41,0 y 45,5 fps de media, pe
 |---|---|---|---|---|
 | Vivo Y28, Wi-Fi, incógnito (hacia las 19:57) | **3,8 s** | 1,9 s | 1,50 MB | 17 |
 | Portátil, 6 cargas | 3,2–3,7 s | 1,7–2,4 s | 1,50 MB | 17 |
+| Portátil, 3 cargas, ya con los edificios ligeros publicados | 2,1–2,4 s | 1,3–2,1 s | 1,36 MB | 17 |
 
 - **Veredicto de RNF-3: cumple** (objetivo ≤ 5 s y ≤ 5 MB). En el Vivo hay una sola medida con trenes.
-- De los 1,50 MB, 0,35 son de la web, 0,23 de datos y 0,92 de teselas. Con los edificios ligeros las teselas bajan algo más; se medirá al publicarlos.
+- De los 1,50 MB, 0,35 son de la web, 0,23 de datos y 0,92 de teselas. Con los edificios ligeros las teselas bajan a 0,78 MB.
 - **Los 15,2 s de noviembre no se han repetido** y su causa no se puede saber: aquella medida no repartía el tiempo. Si vuelve a pasar, `?medir=1` ya dice qué petición fue.
