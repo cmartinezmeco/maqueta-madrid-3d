@@ -127,6 +127,20 @@ tools/
 | Ficheros estáticos | sin límite de peticiones; ~1.000 ficheros | 20.000 ficheros, 25 MiB cada uno |
 | GitHub Actions | 2 tareas al día | gratis en repositorio público |
 
+### Uso real (26/12/2026, el primer día completo con las posiciones recientes)
+
+| Servicio | Real | Frente al plan | Parte del límite |
+|---|---|---|---|
+| CPU de la ingesta | mediana 4,6 ms, p99 11,4 ms; ninguna ejecución cortada | por debajo de los ~6 ms de mediana, con los picos ya aceptados | 46 % la mediana |
+| D1, filas escritas | 27.281 | menos de las 39.000–52.000 previstas | 27 % |
+| D1, filas leídas | 63.230 | menos de las 100.000 previstas | 1,3 % |
+| Workers, peticiones (toda la cuenta) | 4.312, casi todas de la propia ingesta | aún hay muy pocas visitas | 4,3 % |
+| GitHub Actions, del 1 al 27 de diciembre | 66 ejecuciones, unos 95 min | 2 tareas al día, más los despliegues | 5 % de los 2.000 min al mes de un repositorio privado; en uno público es gratis |
+
+Ningún servicio se acerca al 80 % que pide avisar (RNF-1). El 26 era sábado: un laborable tiene más trenes, pero las rondas y las filas por ronda son las mismas.
+
+**24 h de ingesta** (del 26/12 a las 0:00 al 27/12 a las 0:00, UTC): 4.320 de 4.320 intentos hechos, 0 fallos propios y 32 fallos de Renfe. **Frescura (RNF-4):** 288 comprobaciones, una cada 5 min, todas por debajo de 60 s; mediana de 19 s y máximo de 21 s. Sale del registro de la ingesta (`tools/health/freshness.py`). Cinco peticiones reales a la web el 27/12 dieron entre 14 y 25 s.
+
 Si se pasa del límite de peticiones del Worker «web», el visitante no recibe datos y ve los avisos de RF-26. El mensaje diría «Conexión perdida con Renfe» aunque el límite sea nuestro. Se acepta en la v1 y se apunta como limitación.
 
 ## Riesgos
