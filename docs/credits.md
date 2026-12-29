@@ -53,3 +53,9 @@ Cada fuente que usa el proyecto, con su licencia y la atribución que pide. Los 
 
 - **Qué:** [MapLibre GL JS](https://maplibre.org/) (BSD de 3 cláusulas), que dibuja el mapa, y [gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) (Apache 2.0), con protobufjs y long, que lee los datos de Renfe.
 - **Licencias:** los avisos completos, también los de las librerías que MapLibre lleva dentro, se publican con la web en `/licenses.txt`. Los genera `web/scripts/licenses.mjs` en cada compilación.
+
+## Tipografía de las láminas del README
+
+- **Qué:** [Archivo](https://github.com/Omnibus-Type/Archivo), de Omnibus-Type (© 2020 The Archivo Project Authors). Las láminas de `docs/images/readme/` llevan dentro solo las letras que usan. La web no la utiliza.
+- **Licencia:** [SIL Open Font License 1.1](https://openfontlicense.org/).
+- **El resto de las láminas** sale del propio proyecto: la maqueta de la web, media hora de trenes reales (09/11/2026), los contornos de OpenStreetMap y las alturas del PNOA. Llevan las mismas atribuciones que la web, al pie de las láminas en el README.
