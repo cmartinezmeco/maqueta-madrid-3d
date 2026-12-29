@@ -4,6 +4,12 @@ Los trenes de Cercanías de Madrid, en vivo, sobre una maqueta 3D de la ciudad: 
 
 La maqueta es lo que hay dentro de la M-30, con sus edificios en 3D y su altura medida con láser desde el aire o tomada de OpenStreetMap. Los trenes circulan por las vías de verdad, con las posiciones que publica Renfe cada 20 segundos. Toca uno y verás su línea, su destino, su retraso y su próxima estación.
 
+![La maqueta entera, con los trenes de cada línea en su color](docs/images/overview.jpg)
+
+![Atocha y el Retiro de cerca, con varios trenes](docs/images/atocha.jpg)
+
+<sub>Origen de los datos: Renfe Operadora, 29/12/2026 · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · Obra derivada de PNOA 2024 CC-BY scne.es</sub>
+
 Es un proyecto personal. Renfe no participa en él ni lo respalda.
 
 ## Qué intenta hacer bien
