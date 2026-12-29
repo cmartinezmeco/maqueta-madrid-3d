@@ -106,7 +106,7 @@ También, un aviso de estado para cuando no se pueda cargar el horario (aprobado
   - **Trenes fantasma:** algunos viajes anunciados no salen nunca. Ya no se dibujan hasta que Renfe dice que han salido (RF-19).
   - **Diseño:** cinco decisiones, todas en `docs/design.md`: la ficha, el resumen al pasar el cursor, los trenes que están juntos, los avisos y las fuentes.
   - **Para verlo en local:** `?simular=` admite también `dia`, `sin-horario`, `sin-avisos` y `avisos-perdidos`.
-  - **Pendiente:** el enlace a los pasos del repositorio (RF-35), cuando sea público.
+  - El enlace a los pasos del repositorio (RF-35) se añadió el 29/12/2026, al hacerlo público.
 
 ## 10. Medidas y cierre · hecha (29/12/2026)
 
@@ -121,4 +121,4 @@ Rendimiento y carga en el Vivo Y28, navegadores, 24 h de ingesta, frescura y uso
   - **Navegadores:** Chrome en el Vivo y en Windows. Firefox y Safari, sin probar.
   - **QA:** cuatro fallos, corregidos: la maqueta vacía con el horario caducado, dos avisos que salían o se iban a destiempo y los pasos del README.
   - **Limitación conocida:** si hay horario pero ningún tren de Renfe casa con él, la maqueta queda vacía sin aviso en pantalla. El aviso diario de salud sí lo cuenta.
-  - **Pendiente:** el enlace al repositorio (RF-35), que se sube en cuanto sea público.
+  - **Repositorio público** desde el 29/12/2026, con el enlace en la hoja «Fuentes y privacidad» (RF-35).

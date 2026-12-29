@@ -161,7 +161,7 @@ La v1 es la primera versión pública: **una maqueta 3D de Madrid dentro de la M
   No mostrará logos de operadores ni nada que sugiera que Renfe respalda el proyecto (principio 7).
 - **RF-35.** EL SISTEMA servirá los datos derivados de OpenStreetMap (edificios con alturas, vías, mapa) con licencia ODbL, y lo indicará junto a la atribución, con un enlace a la forma de reproducirlos: el código y los pasos del repositorio público, como `tools/heights/`.
 
-  > Nota (25/12/2026): el repositorio aún es privado y el enlace daría error, así que falta. Se añadirá al publicarlo. Mientras tanto, la web enlaza la licencia y la descarga de las vías.
+  > Nota (29/12/2026): el repositorio ya es público, y la hoja «Fuentes y privacidad» enlaza el código y los pasos.
 
 ### Cámara
 
