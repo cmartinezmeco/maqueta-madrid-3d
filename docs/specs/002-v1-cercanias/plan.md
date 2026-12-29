@@ -162,7 +162,7 @@ Si se pasa del límite de peticiones del Worker «web», el visitante no recibe 
 | RF-25–RF-30 | `status`, `clock`, `schedule`, `tracking` |
 | RF-31–RF-33 | `madrid`, `web/src/ui` |
 | RF-34–RF-35 | `web/src/ui`, `tools/basemap` (licencias) |
-| RF-36–RF-37 | `web/src/map` |
+| RF-36–RF-37 | `web/src/map` y los límites de `web/src/core/camera.ts` (zoom máximo 17,5 e inclinación máxima 65°) |
 | RF-38–RF-39 | `motion`, `web/src/map` |
 | RNF-1, RNF-12 | `health.yml`, `data.yml` |
 | RNF-2, RNF-3 | medidas en el Vivo Y28 |

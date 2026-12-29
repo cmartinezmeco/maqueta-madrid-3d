@@ -108,10 +108,17 @@ También, un aviso de estado para cuando no se pueda cargar el horario (aprobado
   - **Para verlo en local:** `?simular=` admite también `dia`, `sin-horario`, `sin-avisos` y `avisos-perdidos`.
   - **Pendiente:** el enlace a los pasos del repositorio (RF-35), cuando sea público.
 
-## 10. Medidas y cierre
+## 10. Medidas y cierre · hecha (29/12/2026)
 
 Rendimiento y carga en el Vivo Y28, navegadores, 24 h de ingesta, frescura y uso real frente al previsto. El reviewer valida la versión RF por RF.
 
 - **RF:** RNF-1–RNF-4, RNF-9 y los criterios de finalización.
 - **Cambio aprobado (25/12/2026):** los fps (RNF-2) se miden con la hora punta grabada del lunes 09/11/2026, de 17:00 a 20:00, en vez de esperar a un laborable. `docs/performance.md` dirá que la medida es con datos grabados.
 - **Hecho cuando:** RNF-2 y RNF-3 están medidos y apuntados en `docs/performance.md`; el resumen de 24 h cumple los criterios; RNF-4 está comprobado; el uso real está comparado con el plan; la revisión de QA no deja nada pendiente. El push y la publicación los hace Carlos.
+- **Resultado:**
+  - **Vivo Y28:** 46,6 fps de mediana y 27 en el peor segundo, con la hora punta grabada. Para llegar ahí se aligeraron los edificios de los niveles 11 y 12. La carga con trenes tarda 3,8 s y ocupa 1,50 MB (una medida). Todo en [docs/performance.md](../../performance.md).
+  - **24 h de ingesta (26/12):** 4.320 de 4.320 intentos, 0 fallos propios y todas las comprobaciones de frescura por debajo de 60 s. El uso real está comparado en el [plan](plan.md#uso-real-26122026-el-primer-día-completo-con-las-posiciones-recientes).
+  - **Navegadores:** Chrome en el Vivo y en Windows. Firefox y Safari, sin probar.
+  - **QA:** cuatro fallos, corregidos: la maqueta vacía con el horario caducado, dos avisos que salían o se iban a destiempo y los pasos del README.
+  - **Limitación conocida:** si hay horario pero ningún tren de Renfe casa con él, la maqueta queda vacía sin aviso en pantalla. El aviso diario de salud sí lo cuenta.
+  - **Pendiente:** el enlace al repositorio (RF-35), que se sube en cuanto sea público.
