@@ -17,11 +17,18 @@ const DECLARED = {
 };
 const inMapLibre = Object.keys(manifest("maplibre-gl").dependencies).filter((name) => !name.startsWith("@types/"));
 
+/** Some libraries only write their licence at the end of their README. */
+function licenceInReadme(name) {
+  const file = readdirSync(join(modules, name)).find((entry) => /^readme/i.test(entry));
+  const text = file && readFileSync(join(modules, name, file), "utf8");
+  return text?.match(/^#+ licen[cs]e.*\n([\s\S]*Permission is hereby granted[\s\S]*)/im)?.[1].trim();
+}
+
 const parts = ["maplibre-gl", "gtfs-realtime-bindings", "protobufjs", "long", ...inMapLibre].map((name) => {
-  const { version, license } = manifest(name);
+  const { version } = manifest(name);
   const file = readdirSync(join(modules, name)).find((entry) => /^licen[cs]e/i.test(entry));
-  const text = DECLARED[name] ?? (file ? readFileSync(join(modules, name, file), "utf8").trim() : license && `Licence: ${license}`);
-  if (!text) throw new Error(`${name} does not say its licence`);
+  const text = DECLARED[name] ?? (file ? readFileSync(join(modules, name, file), "utf8").trim() : licenceInReadme(name));
+  if (!text) throw new Error(`${name} does not include its licence`);
   return `${name} ${version}\n\n${text}`;
 });
 writeFileSync(join(web, "dist/licenses.txt"), `Libraries in this site and their licences\n\n${parts.join(`\n\n${"-".repeat(72)}\n\n`)}\n`);
